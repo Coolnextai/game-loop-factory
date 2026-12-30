@@ -6858,7 +6858,7 @@
         "实拍对照骑战动作、参战人数和城镇活动，留存可玩版本、真实操作与尚未解决的差距。",
         "保留原城小队战役，核对野战常备军能否影响另一据点的争夺和后续选择。"
       ],
-      "note": "12-30 从 V11 继续用工厂实际修改《烽原》。同一场景追改，V12 改变守城结果，V13 真实扩军，V14 侧骑挥剑，V15 从盐场取盐到熔炉锻剑，重开保有。已复测木栏聚焦。继续核对野战冲阵、召回和常备军争夺领地。",
+      "note": "12-30 从 V11 继续用工厂实际修改《烽原》。守城、野战、动作、街景已可对照。V13 同一组指令第 9 秒剩 1 骑，V16 有 6 骑回到身边，第 14 秒还有 4 骑。继续检验野战常备军争夺另一处领地。",
       "factory": {
         "layer": "创作流程",
         "gain": "可以拿旧作的实战问题回到同一个工程，回看修改前后的操作差异。",
@@ -7053,7 +7053,7 @@
   ],
   "fromSince": "SC",
   "entry": {
-    "now": "[直接玩《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1) · [逐版试玩、看截图和开发过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers)。同一场景追改，V12 改变守城结果，V13 真实扩军，V14 侧骑挥剑，V15 从盐场取盐到熔炉锻剑，重开保有。已复测木栏聚焦。继续核对野战冲阵、召回和常备军争夺领地。",
+    "now": "[直接玩《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1) · [逐版试玩、看截图和开发过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers)。守城、野战、动作、街景已可对照。V13 同一组指令第 9 秒剩 1 骑，V16 有 6 骑回到身边，第 14 秒还有 4 骑。继续检验野战常备军争夺另一处领地。",
     "read": [
       {
         "path": "docs/00-主线.md",

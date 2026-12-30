@@ -7451,6 +7451,382 @@
         }
       ],
       "cover": "stage-16.jpg"
+    },
+    {
+      "ms": 6965002,
+      "command": "message",
+      "detail": "V15 已发布。M 选城，抵达后 G → 8 试当地差事。按你给的路线停在 z=13.38，聚焦后骑手、弓和前靶都在画面里，松弦命中；另测闭门，准星提示受阻，箭停在门板。现在单独处理 V16 的骑兵脱离和二次投入。"
+    },
+    {
+      "ms": 6965164,
+      "command": "exec",
+      "detail": "cd src/act/feng; cp -r . /tmp/v15copy; sed -n '97,330p' muster.js",
+      "number": 60,
+      "by": "Codex"
+    },
+    {
+      "ms": 6965317,
+      "command": "exit",
+      "detail": "   deck.say('赤原会战　·　'+(corps.hungry?'缺粮':'两翼包抄'))\n }\n function settle(win){\n   if(!corps.active)return\n   party.cmd.set(false);party.cmd.clear()\n   let cost=0\n   data.battles++\n   if(win){data.wins++;war.reward+=53;w.coins+=53;w.food+=5}\n   for(let e of corps.ours)if(e.dead&&e.own){\n     data.men[e.role]--\n     if((++cost+data.battles)%3)data.wounded[e.role]++\n   }\n   corps.result=true;after='会战'+(win?'胜':'败')+'　亲斩 '+corps.kills+'　常备军伤亡 '+cost\n   save()\n   war.enemies.splice(0,war.enemies.length,...old)\n   for(let e of old)e.out=false\n   corps.active=false;armed=false;trail=6\n }\n function selected(r){return corps.selected===3||corps.selected===r}\n function issue(mode,point,yaw=ch.yaw){\n  for(let r=0;r<3;r++)if(selected(r)){\n   let g=corps.orders[r]\n   if(mode===-1){g.form=(g.form+1)%3;if(g.mode===2)g.mode=0}\n   else{\n    g.mode=mode;g.yaw=yaw\n    if(mode===1){\n     let p=point||ch.feet,d=corps.selected===3&&r===1?7:0\n     g.point=[p[0]-sin(yaw)*d,p[2]-cos(yaw)*d]\n    }\n   }\n  }\n  sound('horn',.34)\n }\n function handle(i){\n  const has=k=>i.pressed.has(k)\n  if(!corps.active){\n   if(gap(ch.feet,[59,0,-6])>29)ridingIn=true\n   if(ok()&&(has('KeyV')||(ridingIn&&!trail&&war.state==='roam'&&gap(ch.feet,[59,0,-6])<22&&abs(ch.feet[2]+6)<18)))join(has('KeyV'))\n   return\n  }\n  if(!party.cmd.active){\n   for(let r=0;r<=3;r++)if(has('Digit'+(r+1)))corps.selected=r\n   for(let [k,m] of [['KeyX',-1],['KeyC',2],['KeyG',1],['KeyV',3],['KeyZ',0]])if(has(k))issue(m)\n  }\n }\n const hero={ch,hero:true,role:-1,side:0}\n const pos=f=>f.ch.feet,angle=(p,q)=>Math.atan2(q[0]-p[0],q[2]-p[2])\n function harm(f,to,n,type){\n   if(to.dead||war.state!=='fight')return\n   let rear=cos(to.ch.yaw-angle(pos(to),pos(f)))<.24\n   if(!rear&&((to.hero?deck.player.block:to.block)>.5)&&(type==='arrow'||type==='charge'||type==='slash'&&to.legion&&to.cd>.95)){\n     corps.blocks++\n     if(type==='charge'){f.stun=.64;f.speed=0;f.hp-=2;if(f.hp<=0)f.dead=true}\n     if(budget<=0){sound('clang',.18);budget=.12}\n     return\n   }\n   if(to.hero){\n    if(war.inv<=0){war.hit(f);deck.player.stun=.18;deck.burst(V(...ch.feet).add(V(0,1.5,0)),'chop','受击')}\n    return\n   }\n   if(!to.legion){party.struck(to,f);return}\n   if(type==='charge'){to.stun=.62;to.push=[sin(f.ch.yaw)*8,cos(f.ch.yaw)*8];corps.charges++}\n   to.hp=max(0,to.hp-n);to.hit=.265\n   if(!to.hp){to.dead=true;to.swing=0}\n   if(budget<=0){sound(type==='charge'?'ram':'chop',.16);budget=.065}\n }\n function shoot(f,q,d){\n  let p=[...pos(f)],b=pos(q);p[1]+=1.47\n  const t=d/26,vel=q.ch.vel\n  let v=[(b[0]-p[0])/t+vel[0]*.72,(b[1]+(q.role===2?1.66:1.17)-p[1])/t+4.91*t,(b[2]-p[2])/t+vel[2]*.72]\n  corps.arrows.push({p,v,f,life:1.64})\n  if((corps.volley++%5)===0)sound('swish',.11)\n }\n function fly(teams){\n   let list=corps.arrows\n   for(let i=list.length-1;i>=0;i--){\n    const a=list[i],{p,v,f}=a\n    for(let j=0;j<3;j++)p[j]+=v[j]*h\n    v[1]-=9.81*h\n    if((a.life-=h)<0||p[1]<H(p[0],p[2])){list.splice(i,1);continue}\n    for(let e of teams[1-f.side]){\n     const q=pos(e)\n     if(e.dead||abs(q[0]-p[0])>.63||abs(q[2]-p[2])>.63||gap(p,q)>(e.role===2?.64:.452))continue\n     if(p[1]>q[1]+.26&&p[1]<q[1]+(e.role===2||e.hero&&ride.mounted?2.63:1.89)){\n      harm(f,e,e.role===1?2:1,'arrow');list.splice(i,1);break\n     }\n    }\n   }\n }\n function target(f,others){\n   const p=pos(f);let best=Infinity\n   f.lock=null\n   for(let e of others){\n    if(e.dead)continue\n    const q=pos(e),d=(q[0]-p[0])**2+(q[2]-p[2])**2\n    let score=d*(f.role===2&&e.role===1?.24:f.role===1&&e.role===2?.69:1)\n    if(score<best){best=score;f.lock=e}\n   }\n   f.think=.18+(f.id%7)*.021\n }\n function step(f,teams){\n  if(f.dead){f.fall=sat(f.fall+2.34*h);return}\n  f.ram-=h;f.stun-=h;f.hit=max(0,f.hit-h);f.cd-=h;f.think-=h\n  if(f.think<=0||!f.lock||f.lock.dead)target(f,teams[1-f.side])\n  const r=f.role,horse=r===2,bow=r===1,p=pos(f),q=f.lock,b=q&&pos(q),d=b?gap(p,b):1e5\n  const order=f.side?null:corps.orders[r],mode=order?.mode||0\n  let [x,z]=slot(f,war.t),l=hypot(x-p[0],z-p[2]),a=Math.atan2(x-p[0],z-p[2])\n  let goal=l<.5?order?.yaw??-PI/2:a,speed=min(l*3,horse?8:4.75)\n  const hungry=!f.side&&corps.hungry,range=horse?2.82:1.97\n  const charge=mode===2||(!mode&&(war.t>(horse?2.7:8.2)||d<6))\n  if(q&&(charge||d<(bow?30:mode?3.5:5.8)&&(!mode||l<4))){\n   a=goal=angle(p,b)\n   if(bow&&d>3.55){\n    speed=d>27?3.71:d<7&&mode!==1?-2.28:0\n    f.draw=sat(1-f.cd)\n    if(d<=30&&f.cd<=0&&f.stun<=0){shoot(f,q,d);f.cd=hungry?3.29:2.39+(f.id%6)*.088;f.draw=0}\n   }else{\n    speed=d>range*.84?horse?10.8:3.96:d<range*.55?-1.3:0\n    if(horse&&f.speed>6.9&&d<range+.36&&cos(f.ch.yaw-a)>.72&&f.stun<=0){\n     harm(f,q,3,'charge');f.speed=0;f.cd=1.58;f.swing=.292;f.struck=true\n    }else if(f.cd<=0&&d<range+.18&&f.stun<=0){\n     f.swing=.57;f.struck=false;f.cd=(bow?2.05:horse?1.54:1.49)+(f.id%8)*.055+(hungry?.66:0)\n    }\n   }\n  }\n  if(f.swing>0){\n   f.swing-=h\n   if(f.swing<=.294&&!f.struck){\n    if(q&&d<range+.28&&cos(f.ch.yaw-angle(p,b))>.51&&f.stun<=0)harm(f,q,horse||q.role===1?2:1,'slash')\n    f.struck=true\n   }\n  }\n  f.block=r===0&&f.swing<=0&&f.stun<=0&&mode!==2&&(f.cd>.52||d>3.4||mode===1)?1:0\n  f.ch.yaw=dampAngle(f.ch.yaw,goal,horse?5.8:10,h)\n  if(f.stun>0)f.speed=0\n  else f.speed+=clamp(speed*(hungry?.82:1)-f.speed,-h*27,h*(horse?8:13))\n  let vx=sin(a)*f.speed+f.push[0],vz=cos(a)*f.speed+f.push[1]\n  f.push[0]*=.87;f.push[1]*=.87\n  // Small moving exclusion discs keep the front dense without a Rapier body per soldier.\n  for(let e of teams[f.side]){\n   if(e===f||e.dead)continue\n   const u=pos(e),dx=p[0]-u[0],dz=p[2]-u[2]\n   if(abs(dx)>2||abs(dz)>2)continue\n   let r=horse||e.role===2?1.67:e.hero?1.49:1.04\n   let l=hypot(dx,dz)\n   if(l<r&&l>.001){vx+=dx*(r/l-1)*5;vz+=dz*(r/l-1)*5}\n  }\n  p[0]=clamp(p[0]+vx*h,19,102);p[2]=clamp(p[2]+vz*h,-35,18)\n  p[1]=H(p[0],p[2]);f.ch.vel[0]=vx;f.ch.vel[2]=vz\n  f.phase+=h*min(14,abs(f.speed)*(horse?1.4:2.96))\n }\n function tick(){\n  if(!corps.active){trail=max(0,trail-h);return}\n  let teams=[corps.ours.filter(e=>!e.dead),corps.foes.filter(e=>!e.dead)]\n  if(!teams[1].length||gap(ch.feet,[59,0,-6])>56){war.end(!teams[1].length);return}\n  const counts=[0,0,0,0,0,0]\n  for(let arr of teams)for(let e of arr)e.n=counts[e.side*3+e.role]++\n  for(let arr of teams)for(let e of arr)e.total=counts[e.side*3+e.role]\n  teams[0].push(hero,...party.ready())\n  budget-=h\n  for(let f of corps.units){step(f,teams);if(!corps.active)return}\n  fly(teams)\n }\n function draw(t){\n  let active=corps.active,waiting=ok()&&!trail&&ridingIn&&gap(ch.feet,[59,0,-6])<84\n  if(waiting&&!armed)stage()\n  let marks=[]\n  if(active&&party.cmd.active){\n   const {aim,cameraYaw:yaw}=party.cmd\n   for(let f of corps.ours)if(!f.dead&&selected(f.role)){\n     let d=corps.selected===3&&f.role===1?7:0\n     marks.push(slot(f,war.t,{mode:1,form:corps.orders[f.role].form,point:[aim.x-sin(yaw)*d,aim.z-cos(yaw)*d],yaw}))\n   }\n  }\n  show(active||trail||waiting?corps.units:[],active?corps.arrows:[],t,marks)\n  hud.classList.toggle('lineBattle',active)\n  if(active){\n    let a=corps.ours.filter(e=>!e.dead),b=corps.foes.filter(e=>!e.dead)\n    const distant=gap(ch.feet,[59,0,-6])>42\n    banner.innerHTML='<div class=\"strength\"><strong>赤鬃　'+a.length+'</strong>　◆　鸦军　'+b.length+'<i style=\"width:'+a.length/max(1,a.length+b.length)*100+'%\"></i></div><div class=\"corps\">'+labels.map((n,i)=>'<span class=\"'+(selected(i)?'lit':'')+'\">'+(i+1)+' '+n+' '+a.filter(e=>e.role===i).length+'<small>'+forms[corps.orders[i].form]+' · '+names[corps.orders[i].mode]+'</small></span>').join('')+'<small>'+(distant?'远离战场将败退':party.cmd.active?'点地驻守　右键突击　Tab 返回':'4 全军　X 变阵　C 突击　V 随行　Tab 军令')+'</small></div>'\n  }else banner.innerHTML=trail?'<div class=\"rally\">'+after+'</div>':ok()?'<div class=\"rally\"><b>V</b> 赤原会战　<span>N → V 募军</span></div>':''\n }\n function reset(){data=defaults();armed=false;trail=0;save()}\n return Object.assign(corps,{handle,tick,draw,issue,join,settle,manifest,barracks,reset,save})\n}\n",
+      "number": 60,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 7029998,
+      "command": "exec",
+      "detail": "cat >/tmp/rally.js <<'EOF'\nconst count=()=>ev(()=>{\n const {corps:c,battle:{war:w},ch}=__act\n const list=army=>army.filter(x=>x.role===2&&!x.dead),u=list(c.ours),v=list(c.foes)\n const avg=(u,f)=>+(u.reduce((a,b)=>a+f(b),0)/(u.length||1)).toFixed(1)\n return [w.state,+w.t.toFixed(2),c.ours.filter(x=>!x.dead).length,c.foes.filter(x=>!x.dead).length,u.length,v.length,avg(u,x=>x.speed),avg(v,x=>x.speed),avg(u,x=>x.ch.feet[0]),u.filter(x=>Math.hypot(ch.feet[0]-x.ch.feet[0],ch.feet[2]-x.ch.feet[2])<15).length,c.charges,c.blocks,w.hp,u.map(x=>[x.hp,x.rideState,Math.round(x.ch.feet[0]),Math.round(x.ch.feet[2])].join('/')).join(' ')]\n})\nif(mode.includes('big')){\n await key('KeyN');await wait(()=>__act.tent.active);await key('KeyV');await wait(()=>__act.tent.army)\n for(let k of [3,2,1]){await key('Digit'+k);await page.waitForTimeout(220)}\n await key('KeyN');await wait(()=>!__act.tent.active)\n}\nawait tap('KeyV');await tap('Digit1');await tap('KeyX');await tap('Digit3')\nif(mode==='danger')await tap('KeyX')\nawait tap('KeyC')\nfor(let t of [2.8,4.5,7,9,11.5,14,18]){\n await frame().waitForFunction(t=>!__act.corps.active||__act.battle.war.t>=t,t)\n if(t===4.5&&!mode.includes('charge'))await key('KeyV')\n if(t===9&&!mode.includes('charge'))await key('KeyC')\n console.log(JSON.stringify(await count()))\n if(t===4.5||t===9||t===14)await shot(mode+t)\n if(!await ev(()=>__act.corps.active))break\n}\nEOF\ntimeout 37 node /tmp/run.mjs rally old",
+      "number": 61,
+      "by": "Codex"
+    },
+    {
+      "ms": 7052569,
+      "command": "exit",
+      "detail": "[\"fight\",2.88,37,40,7,7,10.8,3.8,53.4,0,0,0,100,\"4//54/6 4//54/-18 4//53/7 4//53/-19 4//53/8 4//53/-21 4//53/10\"]\n[\"fight\",4.7,33,38,3,5,1,4.2,64.1,0,9,0,100,\"3//65/5 4//65/7 1//63/8\"]\n[\"fight\",7.03,32,36,3,3,5.8,-0.2,50.9,0,14,1,100,\"3//50/2 1//55/4 1//48/2\"]\n[\"fight\",9.1,28,34,3,1,8.8,-1.3,38.7,2,14,2,100,\"3//37/-2 1//44/1 1//35/-4\"]\n[\"fight\",11.53,18,28,2,0,-0.7,0,52.3,0,18,5,100,\"3//53/1 1//52/0\"]\n[\"fight\",14.03,9,25,0,0,0,0,0,0,18,8,100,\"\"]\n[\"fight\",18.02,3,25,0,0,0,0,0,0,18,19,100,\"\"]\n",
+      "number": 61,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 7100515,
+      "command": "exec",
+      "detail": "cd src/act/feng; cat > cavalry.js <<'EOF'\nimport {PI,cos,sin,sat,clamp,abs,min,max,hypot} from './form.js'\nconst angle=a=>Math.atan2(sin(a),cos(a))\n// A lance is committed to one pass. Steering, reach, and the escape arc are\n// measured in metres. Retreating riders remain in the projectile and melee tests.\nexport function rideLine(f,enemies,group,slot,h,harm){\n const [x,,z]=f.ch.feet,s=f.side?-1:1,wing=f.wing??=(f.n%2?1:-1)\n const issue=group?.mode||0,form=group?.form||0\n const line=group?.road||[59,-6]\n const mid=line[0],cz=line[1],u=(x-mid)*s\n const lane=wing*(13.8+Math.floor(f.file/2)%4*1.96)\n if(issue!==f.command||form!==f.pattern){\n   f.command=issue;f.pattern=form;f.rideState=issue===3?'归队':issue===1?'驻守':'突进'\n   f.target=null\n }\n const gap=(x1,z1)=>hypot(x-x1,z-z1)\n let speed=10.2,goal=s*PI/2,aim=(a,b)=>Math.atan2(a-x,b-z)\n const at=(a,b,v)=>{goal=aim(a,b);speed=min(v,gap(a,b)*2.56)}\n if(issue===3||issue===1){\n   let [a,b]=slot\n   at(a,b,issue===3?12.25:9.8)\n   if(gap(a,b)<1.9){f.rideState=issue===1?'驻守':'列队';goal=group.yaw;speed=0}\n   else if(issue===3)f.rideState='归队'\n }else{\n   const run=f.rideState\n   if(run==='回旋'){\n    const exit=cz+wing*20.5\n    at(mid-s*12,exit,10.5)\n    if(u<-8||gap(mid-s*12,exit)<4){f.rideState='突进';f.target=null}\n   }else if(run==='穿出'){\n    goal=f.course\n    if(gap(f.throughX,f.throughZ)>7.61||u>25||abs(z-cz)>22)f.rideState='回旋'\n   }else{\n    // Wide wings bypass the spear wall. Wedge / column deliberately commit\n    // down the centre. Once abreast, a rider picks a rear-rank target.\n    if(!f.target||f.target.dead){\n     let best=Infinity;f.target=null\n     for(let e of enemies)if(!e.dead){\n      let [a,,b]=e.ch.feet\n      if((a-x)*s< -1)continue\n      let score=abs((b-cz)-(form?lane*.29:lane))+.22*gap(a,b)+(e.role===1?0:e.role===2?13:8)\n      if(score<best){best=score;f.target=e}\n     }\n    }\n    let offset=form===0?lane:form===1?lane*.32:wing*(1+(f.file%3)*1.47)\n    let to=mid+s*19,across=cz+offset\n    if(f.target&&(u>-.65||form&&u> -9)){\n     let [a,,b]=f.target.ch.feet\n     if((a-x)*s>0){to=a;across=b}\n    }else if(u<-6)to=mid+s*3.5\n    if(u>18||u>1&&!f.target){f.rideState='回旋'}\n    goal=aim(to,across)\n    speed=issue===2?11.21:9.48\n   }\n }\n // Momentum limits heading changes; never translate backwards at full gallop.\n let delta=angle(goal-f.ch.yaw)\n if(abs(delta)>2.49&&issue===3&&abs(z-cz)<20)delta=-s*wing*abs(delta)\n const turn=clamp(delta,-1,1)*h*(3.72-.165*f.speed)\n f.ch.yaw+=turn\n f.bank=turn/h*.109\n speed*=.52+.48*max(0,cos(delta))\n f.speed+=clamp(speed*(group?.hungry?.84:1)-f.speed,-15*h,h*7.32)\n if(f.stun>0)f.speed=0\n f.swing=max(0,f.swing-h)\n const a=f.ch.yaw,dx=sin(a),dz=cos(a)\n let hit=null,near=3.19\n for(let enemy of enemies){\n  if(enemy.dead)continue\n  const p=enemy.ch.feet,X=p[0]-x,Z=p[2]-z\n  if(abs(X)>3.36||abs(Z)>3.36)continue\n  let ahead=X*dx+Z*dz,across=X*dz-Z*dx\n  // Horses cross on opposing reins rather than stopping nose to nose.\n  if(enemy.role===2&&ahead>0&&abs(across)<1.41){\n    f.push[0]+=dz*.36;f.push[1]-=dx*.36\n  }\n  if(ahead<.13||ahead>near||abs(across)>1.17||abs(p[1]-f.ch.feet[1])>1.6)continue\n  if(enemy.role===0&&enemy.block>.5&&enemy.stun<=0&&f.speed>6&&ahead<2.54&&cos(a-enemy.ch.yaw)<-.62){\n    // A formed, facing spear line arrests a charge; a rear or side hit does not.\n    harm(f,enemy,3,'charge')\n    f.rideState='回旋';f.push[0]=-dx*4;f.push[1]=-dz*4;f.cd=1.64;hit=null;break\n  }\n  if(f.cd<=0&&f.stun<=0&&issue!==3&&ahead<(f.speed>=6?2.82:2.11)){hit=enemy;near=ahead}\n }\n if(hit){\n  f.cd=2.35;f.swing=.408\n  if(f.speed>=6){\n    harm(f,hit,hit.role===2?1:3,'charge')\n    f.speed*=hit.role===2?.92:.74\n    if(f.rideState==='突进'&&hit.role!==2){\n     f.rideState='穿出';f.course=a;f.throughX=x;f.throughZ=z\n    }\n  }else harm(f,hit,1,'slash')\n }\n return {a:f.ch.yaw,speed:f.speed}\n}\nEOF\ncat >/tmp/16.cjs <<'EOF'\nrequire('/tmp/edit.cjs')\nlet fs=require('fs'),f=fs.readFileSync('muster.js','utf8')\nedit('muster.js',['import {ranks}',\"import {rideLine} from './cavalry.js'\\nimport {ranks}\"],['role,n,total,id','role,n,file:n,total,id'],['side?2.48:2.33','side?1.7:1.66'],['if(g?.mode===3){a=ch.yaw;',`if(g?.mode===3&&r===2){\n    let far=4.2+Math.floor(f.file/2)%5*1.88,wing=f.wing||1\n    return [ch.feet[0]+sin(ch.yaw)*4.6+cos(ch.yaw)*far*wing,ch.feet[2]+cos(ch.yaw)*4.6-sin(ch.yaw)*far*wing]\n   }\n   if(g?.mode===3){a=ch.yaw;`],[\"if(type==='charge'){to.stun=.62;to.push=[sin(f.ch.yaw)*8,cos(f.ch.yaw)*8];corps.charges++}\",\"if(type==='charge'){if(to.role!==2){to.stun=.62;to.push=[sin(f.ch.yaw)*8,cos(f.ch.yaw)*8]}corps.charges++}\"],['if(e.dead)continue\\n    const q=pos(e),d=', 'if(e.dead)continue\\n    const q=pos(e),d='],[\"let score=d*(f.role===2&&e.role===1?.24:f.role===1&&e.role===2?.69:1)\",`let score=d*(e.role===2?1.33:1)\n    if(f.role===1){\n      score+=53*(e.press||0)+2*abs(p[2]-q[2])**2\n      if(e.role===2)score+=62\n    }`],['   f.think=.18','   if(f.role===1&&f.lock)f.lock.press=(f.lock.press||0)+1\\n   f.think=.18'],\n['const charge=mode===2||(!mode&&(war.t>(horse?2.7:8.2)||d<6))',`if(horse){\n   if(order)order.hungry=hungry\n   const plan=rideLine(f,teams[1-f.side],order,[x,z],h,harm)\n   a=plan.a\n  }else{\n  const charge=mode===2||(!mode&&(war.t>11.45||d<4.44))`],\n['f.cd=hungry?3.29:2.39+(f.id%6)*.088','f.cd=(hungry?4.81:3.72)+(f.id%7)*.133'],['speed=d>range*.84?horse?10.8:3.96:d<range*.55?-1.3:0','speed=d>range*.92?(mode===2?3.46:2.51):d<range*.75?-1.42:0'],\n[f.slice(f.indexOf('    if(horse&&f.speed'),f.indexOf('   }\\n  }\\n  if(f.swing>0)')),`    if(f.cd<=0&&d<range+.14&&f.stun<=0){\n     f.swing=.57;f.struck=false;f.cd=(bow?2.59:2.12)+(f.id%8)*.096+(hungry?.68:0)\n    }\n`],\n['f.cd>.52||d>3.4','f.cd>.64||d>2.7'],['  let vx=sin(a)',`  }\n  let vx=sin(a)`],['   if(abs(dx)>2||abs(dz)>2)continue','   if(abs(dx)>2||abs(dz)>2)continue'],['?1.49:1.04','?1.49:1.25'],['  p[0]=clamp(p[0]',`  if(!horse)for(let e of teams[1-f.side]){\n   if(e.dead||e.role===2)continue\n   const u=pos(e),dx=p[0]-u[0],dz=p[2]-u[2]\n   if(abs(dx)>1.54||abs(dz)>1.54)continue\n   const l=hypot(dx,dz)\n   if(l>0&&l<1.52){vx+=dx*(1.52/l-1)*6;vz+=dz*(1.52/l-1)*6}\n  }\n  p[0]=clamp(p[0]`],['  budget-=h','  if(frame++%19===0)for(let arr of teams)for(let e of arr)e.press=0\\n  budget-=h'],['  if(active){\\n    let a=', '  if(active){\\n    let a='],[\"    banner.innerHTML=\",`    let horseJobs={}\n    for(let f of a)if(f.role===2&&f.rideState)horseJobs[f.rideState]=(horseJobs[f.rideState]||0)+1\n    const action=Object.entries(horseJobs).sort((a,b)=>b[1]-a[1])[0]?.[0]\n    banner.innerHTML=`],[\"+names[corps.orders[i].mode]+\", \"+(i===2&&action?action:names[corps.orders[i].mode])+\"],['V 随行　Tab 军令','V 召回　5 观阵'])\nedit('ranks.js',['instance(b.body,x,h,z,a,-1.56*down-recoil+.24*stab,0)','instance(b.body,x,h,z,a,-1.56*down-recoil+.24*stab,f.bank||0)'],['instance(horse,x,y+dy,z,a,.031*sin(phase),0','instance(horse,x,y+dy,z,a,.031*sin(phase),f.bank||0'])\nEOF\nnode /tmp/16.cjs\ncd /work;node /kit/build.mjs",
+      "number": 62,
+      "by": "Codex"
+    },
+    {
+      "ms": 7101091,
+      "command": "exit",
+      "detail": "play.html ready 16007256 bytes\n",
+      "number": 62,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 7101189,
+      "command": "diff",
+      "detail": "修改 src/act/feng/muster.js，修改 src/act/feng/ranks.js，新增 src/act/feng/cavalry.js",
+      "number": 62,
+      "changed": [
+        {
+          "file": "src/act/feng/muster.js",
+          "op": "修改",
+          "patch": "@@ -1,3 +1,4 @@\n+import {rideLine} from './cavalry.js'\n import {ranks} from './ranks.js'\n import {V,sin,cos,PI,sat,min,max,hypot,abs,clamp} from './form.js'\n import {dampAngle} from '../camera-math.js'\n@@ -42,7 +43,7 @@\n  }\n  function make(side,role,n,total,own){\n    let hp=[4,2,4][role],id=corps.units.length\n-   const f={legion:true,own,side,role,n,total,id,name:labels[role],idx:role===2?0:2,dead:false,max:hp,hp,fall:0,speed:0,phase:id*.41,ram:0,hit:0,stun:0,push:[0,0],guard:0,block:0,swings:0,cd:.3+(id%9)*.11,swing:0,ranged:role===1,lock:null,think:0,ch:{feet:[0,0,0],yaw:side?-PI/2:PI/2,vel:[0,0,0]}}\n+   const f={legion:true,own,side,role,n,file:n,total,id,name:labels[role],idx:role===2?0:2,dead:false,max:hp,hp,fall:0,speed:0,phase:id*.41,ram:0,hit:0,stun:0,push:[0,0],guard:0,block:0,swings:0,cd:.3+(id%9)*.11,swing:0,ranged:role===1,lock:null,think:0,ch:{feet:[0,0,0],yaw:side?-PI/2:PI/2,vel:[0,0,0]}}\n    corps.units.push(f);(side?corps.foes:corps.ours).push(f)\n    let [x,z]=slot(f,0)\n    Object.assign(f.ch,{feet:[x,H(x,z),z]})\n@@ -67,10 +68,14 @@\n     let wing=Math.ceil(n/2)\n     shift=(n%2?1:-1)*(wing%9)*1.83;back=(wing%9)*1.31+Math.floor(wing/9)*4.3\n    }\n+   if(g?.mode===3&&r===2){\n+    let far=4.2+Math.floor(f.file/2)%5*1.88,wing=f.wing||1\n+    return [ch.feet[0]+sin(ch.yaw)*4.6+cos(ch.yaw)*far*wing,ch.feet[2]+cos(ch.yaw)*4.6-sin(ch.yaw)*far*wing]\n+   }\n    if(g?.mode===3){a=ch.yaw;front=[ch.feet[0]-sin(a)*3,ch.feet[2]-cos(a)*3]}\n    else if(g?.mode===1){front=g.point;a=g.yaw}\n    else{\n-    let advance=min(19,t*(side?2.48:2.33))\n+    let advance=min(19,t*(side?1.7:1.66))\n     front=[side?78-advance:40+advance,-6]\n     if(cav&&form===0){\n       shift=(n%2?1:-1)*(14+Math.floor(n/2)%4*1.9)\n@@ -155,7 +160,7 @@\n     return\n    }\n    if(!to.legion){party.struck(to,f);return}\n-   if(type==='charge'){to.stun=.62;to.push=[sin(f.ch.yaw)*8,cos(f.ch.yaw)*8];corps.charges++}\n+   if(type==='charge'){if(to.role!==2){to.stun=.62;to.push=[sin(f.ch.yaw)*8,cos(f.ch.yaw)*8]}corps.charges++}\n    to.hp=max(0,to.hp-n);to.hit=.265\n    if(!to.hp){to.dead=true;to.swing=0}\n    if(budget<=0){sound(type==='charge'?'ram':'chop',.16);budget=.065}\n@@ -189,9 +194,14 @@\n    for(let e of others){\n     if(e.dead)continue\n     const q=pos(e),d=(q[0]-p[0])**2+(q[2]-p[2])**2\n-    let score=d*(f.role===2&&e.role===1?.24:f.role===1&&e.role===2?.69:1)\n+    let score=d*(e.role===2?1.33:1)\n+    if(f.role===1){\n+      score+=53*(e.press||0)+2*abs(p[2]-q[2])**2\n+      if(e.role===2)score+=62\n+    }\n     if(score<best){best=score;f.lock=e}\n    }\n+   if(f.role===1&&f.lock)f.lock.press=(f.lock.press||0)+1\n    f.think=.18+(f.id%7)*.021\n  }\n  function step(f,teams){\n@@ -203,19 +213,22 @@\n   let [x,z]=slot(f,war.t),l=hypot(x-p[0],z-p[2]),a=Math.atan2(x-p[0],z-p[2])\n   let goal=l<.5?order?.yaw??-PI/2:a,speed=min(l*3,horse?8:4.75)\n   const hungry=!f.side&&corps.hungry,range=horse?2.82:1.97\n-  const charge=mode===2||(!mode&&(war.t>(horse?2.7:8.2)||d<6))\n+  if(horse){\n+   if(order)order.hungry=hungry\n+   const plan=rideLine(f,teams[1-f.side],order,[x,z],h,harm)\n+   a=plan.a\n+  }else{\n+  const charge=mode===2||(!mode&&(war.t>11.45||d<4.44))\n   if(q&&(charge||d<(bow?30:mode?3.5:5.8)&&(!mode||l<4))){\n    a=goal=angle(p,b)\n    if(bow&&d>3.55){\n     speed=d>27?3.71:d<7&&mode!==1?-2.28:0\n     f.draw=sat(1-f.cd)\n-    if(d<=30&&f.cd<=0&&f.stun<=0){shoot(f,q,d);f.cd=hungry?3.29:2.39+(f.id%6)*.088;f.draw=0}\n+    if(d<=30&&f.cd<=0&&f.stun<=0){shoot(f,q,d);f.cd=(hungry?4.81:3.72)+(f.id%7)*.133;f.draw=0}\n    }else{\n-    speed=d>range*.84?horse?10.8:3.96:d<range*.55?-1.3:0\n-    if(horse&&f.speed>6.9&&d<range+.36&&cos(f.ch.yaw-a)>.72&&f.stun<=0){\n-     harm(f,q,3,'charge');f.speed=0;f.cd=1.58;f.swing=.292;f.struck=true\n-    }else if(f.cd<=0&&d<range+.18&&f.stun<=0){\n-     f.swing=.57;f.struck=false;f.cd=(bow?2.05:horse?1.54:1.49)+(f.id%8)*.055+(hungry?.66:0)\n+    speed=d>range*.92?(mode===2?3.46:2.51):d<range*.75?-1.42:0\n+    if(f.cd<=0&&d<range+.14&&f.stun<=0){\n+     f.swing=.57;f.struck=false;f.cd=(bow?2.59:2.12)+(f.id%8)*.096+(hungry?.68:0)\n     }\n    }\n   }\n@@ -226,10 +239,11 @@\n     f.struck=true\n    }\n   }\n-  f.block=r===0&&f.swing<=0&&f.stun<=0&&mode!==2&&(f.cd>.52||d>3.4||mode===1)?1:0\n+  f.block=r===0&&f.swing<=0&&f.stun<=0&&mode!==2&&(f.cd>.64||d>2.7||mode===1)?1:0\n   f.ch.yaw=dampAngle(f.ch.yaw,goal,horse?5.8:10,h)\n   if(f.stun>0)f.speed=0\n   else f.speed+=clamp(speed*(hungry?.82:1)-f.speed,-h*27,h*(horse?8:13))\n+  }\n   let vx=sin(a)*f.speed+f.push[0],vz=cos(a)*f.speed+f.push[1]\n   f.push[0]*=.87;f.push[1]*=.87\n   // Small moving exclusion discs keep the front dense without a Rapier body per soldier.\n@@ -237,10 +251,17 @@\n    if(e===f||e.dead)continue\n    const u=pos(e),dx=p[0]-u[0],dz=p[2]-u[2]\n    if(abs(dx)>2||abs(dz)>2)continue\n-   let r=horse||e.role===2?1.67:e.hero?1.49:1.04\n+   let r=horse||e.role===2?1.67:e.hero?1.49:1.25\n    let l=hypot(dx,dz)\n    if(l<r&&l>.001){vx+=dx*(r/l-1)*5;vz+=dz*(r/l-1)*5}\n   }\n+  if(!horse)for(let e of teams[1-f.side]){\n+   if(e.dead||e.role===2)continue\n+   const u=pos(e),dx=p[0]-u[0],dz=p[2]-u[2]\n+   if(abs(dx)>1.54||abs(dz)>1.54)continue\n+   const l=hypot(dx,dz)\n+   if(l>0&&l<1.52){vx+=dx*(1.52/l-1)*6;vz+=dz*(1.52/l-1)*6}\n+  }\n   p[0]=clamp(p[0]+vx*h,19,102);p[2]=clamp(p[2]+vz*h,-35,18)\n   p[1]=H(p[0],p[2]);f.ch.vel[0]=vx;f.ch.vel[2]=vz\n   f.phase+=h*min(14,abs(f.speed)*(horse?1.4:2.96))\n@@ -253,6 +274,7 @@\n   for(let arr of teams)for(let e of arr)e.n=counts[e.side*3+e.role]++\n   for(let arr of teams)for(let e of arr)e.total=counts[e.side*3+e.role]\n   teams[0].push(hero,...party.ready())\n+  if(frame++%19===0)for(let arr of teams)for(let e of arr)e.press=0\n   budget-=h\n   for(let f of corps.units){step(f,teams);if(!corps.active)return}\n   fly(teams)\n@@ -273,7 +295,10 @@\n   if(active){\n     let a=corps.ours.filter(e=>!e.dead),b=corps.foes.filter(e=>!e.dead)\n     const distant=gap(ch.feet,[59,0,-6])>42\n-    banner.innerHTML='<div class=\"strength\"><strong>赤鬃　'+a.length+'</strong>　◆　鸦军　'+b.length+'<i style=\"width:'+a.length/max(1,a.length+b.length)*100+'%\"></i></div><div class=\"corps\">'+labels.map((n,i)=>'<span class=\"'+(selected(i)?'lit':'')+'\">'+(i+1)+' '+n+' '+a.filter(e=>e.role===i).length+'<small>'+forms[corps.orders[i].form]+' · '+names[corps.orders[i].mode]+'</small></span>').join('')+'<small>'+(distant?'远离战场将败退':party.cmd.active?'点地驻守　右键突击　Tab 返回':'4 全军　X 变阵　C 突击　V 随行　Tab 军令')+'</small></div>'\n+    let horseJobs={}\n+    for(let f of a)if(f.role===2&&f.rideState)horseJobs[f.rideState]=(horseJobs[f.rideState]||0)+1\n+    const action=Object.entries(horseJobs).sort((a,b)=>b[1]-a[1])[0]?.[0]\n+    banner.innerHTML='<div class=\"strength\"><strong>赤鬃　'+a.length+'</strong>　◆　鸦军　'+b.length+'<i style=\"width:'+a.length/max(1,a.length+b.length)*100+'%\"></i></div><div class=\"corps\">'+labels.map((n,i)=>'<span class=\"'+(selected(i)?'lit':'')+'\">'+(i+1)+' '+n+' '+a.filter(e=>e.role===i).length+'<small>'+forms[corps.orders[i].form]+' · '+(i===2&&action?action:names[corps.orders[i].mode])+'</small></span>').join('')+'<small>'+(distant?'远离战场将败退':party.cmd.active?'点地驻守　右键突击　Tab 返回':'4 全军　X 变阵　C 突击　V 召回　5 观阵')+'</small></div>'\n   }else banner.innerHTML=trail?'<div class=\"rally\">'+after+'</div>':ok()?'<div class=\"rally\"><b>V</b> 赤原会战　<span>N → V 募军</span></div>':''\n  }\n  function reset(){data=defaults();armed=false;trail=0;save()}\n",
+          "hash": "906cc99da123bb0a6a4bba69c02aec36ce47c4610f1da07d6bd980e2ec9d6de0"
+        },
+        {
+          "file": "src/act/feng/ranks.js",
+          "op": "修改",
+          "patch": "@@ -103,7 +103,7 @@\n    let h=y+(ride?1.72:.93)+dy+.017*sin(t*3+f.id)-down*(ride?1.48:.72)\n    let stab=f.swing>0?sin(PI*f.swing/.57):0,recoil=f.hit*.95\n    instance(shadow,x,y+.055,z,a,0,0,ride?.67:.478,1,ride?1.34:.457)\n-   instance(b.body,x,h,z,a,-1.56*down-recoil+.24*stab,0)\n+   instance(b.body,x,h,z,a,-1.56*down-recoil+.24*stab,f.bank||0)\n    if(f.dead)continue\n    const id=f.side*10+r\n    if(!carried.has(id)&&Math.hypot(camera.position.x-x,camera.position.z-z,camera.position.y-y)>7.1){\n@@ -112,7 +112,7 @@\n    }\n    if(ride){\n     const paint=tint[f.id%4]\n-    instance(horse,x,y+dy,z,a,.031*sin(phase),0,1,1,1,paint)\n+    instance(horse,x,y+dy,z,a,.031*sin(phase),f.bank||0,1,1,1,paint)\n     for(let k of [-1,1])for(let j of [-1,1]){\n       instance(hoof,x+c*k*.223+u*j*.618,y+1.132+dy,z-u*k*.223+c*j*.618,a,cos(phase+k*.43)*speed*j*.61,0,1,1,1,paint)\n     }\n",
+          "hash": "f466cbd23df6eca2b929bad8e3c10a438a4596571154349d50c8bb779ab67942"
+        },
+        {
+          "file": "src/act/feng/cavalry.js",
+          "op": "新增",
+          "patch": "+import {PI,cos,sin,sat,clamp,abs,min,max,hypot} from './form.js'\n+const angle=a=>Math.atan2(sin(a),cos(a))\n+// A lance is committed to one pass. Steering, reach, and the escape arc are\n+// measured in metres. Retreating riders remain in the projectile and melee tests.\n+export function rideLine(f,enemies,group,slot,h,harm){\n+ const [x,,z]=f.ch.feet,s=f.side?-1:1,wing=f.wing??=(f.n%2?1:-1)\n+ const issue=group?.mode||0,form=group?.form||0\n+ const line=group?.road||[59,-6]\n+ const mid=line[0],cz=line[1],u=(x-mid)*s\n+ const lane=wing*(13.8+Math.floor(f.file/2)%4*1.96)\n+ if(issue!==f.command||form!==f.pattern){\n+   f.command=issue;f.pattern=form;f.rideState=issue===3?'归队':issue===1?'驻守':'突进'\n+   f.target=null\n+ }\n+ const gap=(x1,z1)=>hypot(x-x1,z-z1)\n+ let speed=10.2,goal=s*PI/2,aim=(a,b)=>Math.atan2(a-x,b-z)\n+ const at=(a,b,v)=>{goal=aim(a,b);speed=min(v,gap(a,b)*2.56)}\n+ if(issue===3||issue===1){\n+   let [a,b]=slot\n+   at(a,b,issue===3?12.25:9.8)\n+   if(gap(a,b)<1.9){f.rideState=issue===1?'驻守':'列队';goal=group.yaw;speed=0}\n+   else if(issue===3)f.rideState='归队'\n+ }else{\n+   const run=f.rideState\n+   if(run==='回旋'){\n+    const exit=cz+wing*20.5\n+    at(mid-s*12,exit,10.5)\n+    if(u<-8||gap(mid-s*12,exit)<4){f.rideState='突进';f.target=null}\n+   }else if(run==='穿出'){\n+    goal=f.course\n+    if(gap(f.throughX,f.throughZ)>7.61||u>25||abs(z-cz)>22)f.rideState='回旋'\n+   }else{\n+    // Wide wings bypass the spear wall. Wedge / column deliberately commit\n+    // down the centre. Once abreast, a rider picks a rear-rank target.\n+    if(!f.target||f.target.dead){\n+     let best=Infinity;f.target=null\n+     for(let e of enemies)if(!e.dead){\n+      let [a,,b]=e.ch.feet\n+      if((a-x)*s< -1)continue\n+      let score=abs((b-cz)-(form?lane*.29:lane))+.22*gap(a,b)+(e.role===1?0:e.role===2?13:8)\n+      if(score<best){best=score;f.target=e}\n+     }\n+    }\n+    let offset=form===0?lane:form===1?lane*.32:wing*(1+(f.file%3)*1.47)\n+    let to=mid+s*19,across=cz+offset\n+    if(f.target&&(u>-.65||form&&u> -9)){\n+     let [a,,b]=f.target.ch.feet\n+     if((a-x)*s>0){to=a;across=b}\n+    }else if(u<-6)to=mid+s*3.5\n+    if(u>18||u>1&&!f.target){f.rideState='回旋'}\n+    goal=aim(to,across)\n+    speed=issue===2?11.21:9.48\n+   }\n+ }\n+ // Momentum limits heading changes; never translate backwards at full gallop.\n+ let delta=angle(goal-f.ch.yaw)\n+ if(abs(delta)>2.49&&issue===3&&abs(z-cz)<20)delta=-s*wing*abs(delta)\n+ const turn=clamp(delta,-1,1)*h*(3.72-.165*f.speed)\n+ f.ch.yaw+=turn\n+ f.bank=turn/h*.109\n+ speed*=.52+.48*max(0,cos(delta))\n+ f.speed+=clamp(speed*(group?.hungry?.84:1)-f.speed,-15*h,h*7.32)\n+ if(f.stun>0)f.speed=0\n+ f.swing=max(0,f.swing-h)\n+ const a=f.ch.yaw,dx=sin(a),dz=cos(a)\n+ let hit=null,near=3.19\n+ for(let enemy of enemies){\n+  if(enemy.dead)continue\n+  const p=enemy.ch.feet,X=p[0]-x,Z=p[2]-z\n+  if(abs(X)>3.36||abs(Z)>3.36)continue\n+  let ahead=X*dx+Z*dz,across=X*dz-Z*dx\n+  // Horses cross on opposing reins rather than stopping nose to nose.\n+  if(enemy.role===2&&ahead>0&&abs(across)<1.41){\n+    f.push[0]+=dz*.36;f.push[1]-=dx*.36\n+  }\n+  if(ahead<.13||ahead>near||abs(across)>1.17||abs(p[1]-f.ch.feet[1])>1.6)continue\n+  if(enemy.role===0&&enemy.block>.5&&enemy.stun<=0&&f.speed>6&&ahead<2.54&&cos(a-enemy.ch.yaw)<-.62){\n+    // A formed, facing spear line arrests a charge; a rear or side hit does not.\n+    harm(f,enemy,3,'charge')\n+    f.rideState='回旋';f.push[0]=-dx*4;f.push[1]=-dz*4;f.cd=1.64;hit=null;break\n+  }\n+  if(f.cd<=0&&f.stun<=0&&issue!==3&&ahead<(f.speed>=6?2.82:2.11)){hit=enemy;near=ahead}\n+ }\n+ if(hit){\n+  f.cd=2.35;f.swing=.408\n+  if(f.speed>=6){\n+    harm(f,hit,hit.role===2?1:3,'charge')\n+    f.speed*=hit.role===2?.92:.74\n+    if(f.rideState==='突进'&&hit.role!==2){\n+     f.rideState='穿出';f.course=a;f.throughX=x;f.throughZ=z\n+    }\n+  }else harm(f,hit,1,'slash')\n+ }\n+ return {a:f.ch.yaw,speed:f.speed}\n+}\n+",
+          "hash": "0507e93ad3d886c4c5b18c483b1fa5271a910b80c6f09454907a42bfc1161e63"
+        }
+      ]
+    },
+    {
+      "ms": 7208026,
+      "command": "exec",
+      "detail": "cd src/act/feng; node -r /tmp/edit.cjs <<'EOF'\nedit('muster.js',['   Object.assign(corps,{active:true','   Object.assign(corps,{watch:false,active:true'],['   for(let r=0;r<=3;r++)','   if(has(\"Digit5\"))corps.watch=!corps.watch\\n   if(i.stick.some(x=>x)||has(\"KeyU\")||has(\"KeyR\")||i.look[0]||i.look[1])corps.watch=false\\n   for(let r=0;r<=3;r++)'])\nedit('ride.js',['  fort.counter.view();cmd.view()',`  if(corps.active&&corps.watch&&!cmd.active&&!battle.player.bow){\n   camera.position.set(23,H(53,-6)+26,-5)\n   camera.lookAt(56,H(56,-6),-6);camera.fov=52;camera.updateProjectionMatrix()\n  }\n  fort.counter.view();cmd.view()`])\nEOF\ncd /work; sed -i \"/^await tap('KeyC')/a await tap('Digit5')\" /tmp/rally.js;timeout 39 node /tmp/run.mjs rally loop16",
+      "number": 63,
+      "by": "Codex"
+    },
+    {
+      "ms": 7230242,
+      "command": "exit",
+      "detail": "[\"fight\",2.82,37,40,7,7,11.1,9.5,51.6,0,0,0,100,\"4/突进/53/-9 4/突进/53/-4 4/突进/52/-8 4/突进/52/-4 4/突进/50/-6 4/突进/51/-6 4/突进/50/-5\"]\n[\"fight\",4.63,37,39,7,6,8.7,9.5,68,0,3,1,100,\"1/归队/71/-15 2/归队/71/3 4/归队/69/-16 3/归队/69/4 3/归队/66/-17 4/归队/67/5 4/归队/64/-18\"]\n[\"fight\",7.02,35,37,5,4,12.2,10.2,52.5,0,7,4,100,\"4/归队/54/-16 3/归队/54/5 3/归队/52/-16 4/归队/53/4 4/归队/50/-15\"]\n[\"fight\",9.1,35,35,5,2,7.9,7.7,35,5,8,12,100,\"4/突进/35/-1 3/突进/36/-10 3/突进/35/1 4/突进/36/-13 2/突进/34/3\"]\n[\"fight\",11.52,34,35,5,2,11.2,9.4,49,0,8,16,100,\"4/突进/51/-7 3/突进/51/-5 3/突进/49/-6 4/突进/43/1 2/突进/51/-5\"]\n[\"fight\",14,32,31,4,0,9.6,0,61.4,0,12,36,100,\"1/回旋/55/-17 3/回旋/62/-24 4/突进/68/8 2/回旋/61/-22\"]\n[\"fight\",18.02,23,22,3,0,10.4,0,70.9,0,15,59,100,\"1/穿出/76/-15 3/突进/69/-18 2/突进/68/-24\"]\n",
+      "number": 63,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 7230340,
+      "command": "diff",
+      "detail": "修改 src/act/feng/muster.js，修改 src/act/feng/ride.js",
+      "number": 63,
+      "changed": [
+        {
+          "file": "src/act/feng/muster.js",
+          "op": "修改",
+          "patch": "@@ -96,7 +96,7 @@\n    old=war.enemies.splice(0)\n    for(let e of old){e.out=true;e.label.style.display='none';e.model.root.visible=false}\n    war.enemies.push(...corps.foes)\n-   Object.assign(corps,{active:true,selected:3,kills:0,charges:0,blocks:0,volley:0})\n+   Object.assign(corps,{watch:false,active:true,selected:3,kills:0,charges:0,blocks:0,volley:0})\n    war.begin()\n    corps.hungry=w.food<need();w.food=max(0,w.food-need());war.save()\n    deck.say('赤原会战　·　'+(corps.hungry?'缺粮':'两翼包抄'))\n@@ -140,6 +140,8 @@\n    return\n   }\n   if(!party.cmd.active){\n+   if(has(\"Digit5\"))corps.watch=!corps.watch\n+   if(i.stick.some(x=>x)||has(\"KeyU\")||has(\"KeyR\")||i.look[0]||i.look[1])corps.watch=false\n    for(let r=0;r<=3;r++)if(has('Digit'+(r+1)))corps.selected=r\n    for(let [k,m] of [['KeyX',-1],['KeyC',2],['KeyG',1],['KeyV',3],['KeyZ',0]])if(has(k))issue(m)\n   }\n",
+          "hash": "d629dba01e71b808860ce0c604645b3a43b15fca718b492516d534cf7948cf18"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -244,6 +244,10 @@\n     }\n   }\n   hud.classList.toggle('profileRide',!!ride.profile)\n+  if(corps.active&&corps.watch&&!cmd.active&&!battle.player.bow){\n+   camera.position.set(23,H(53,-6)+26,-5)\n+   camera.lookAt(56,H(56,-6),-6);camera.fov=52;camera.updateProjectionMatrix()\n+  }\n   fort.counter.view();cmd.view()\n   if(slowed)horse.root.visible=true\n   weather(time,x,y,z);sun.target.position.set(x,y,z)\n",
+          "hash": "e7407a009d99c749dfbc906e7a73aa1630e74fb08b582e09fac75eca0cd025e0"
+        }
+      ]
+    },
+    {
+      "ms": 7238725,
+      "command": "view",
+      "detail": "/tmp/loop164.5.jpg",
+      "screen": "look-83.jpg"
+    },
+    {
+      "ms": 7238784,
+      "command": "view",
+      "detail": "/tmp/loop169.jpg",
+      "screen": "look-84.jpg"
+    },
+    {
+      "ms": 7238844,
+      "command": "view",
+      "detail": "/tmp/loop1614.jpg",
+      "screen": "look-85.jpg"
+    },
+    {
+      "ms": 7258579,
+      "command": "exec",
+      "detail": "cd src/act/feng; sed -i 's/f.wing??=(f.n%2?1:-1)/f.wing??=(f.file%2?-s:s)/' cavalry.js\nsed -i 's/far\\*wing,f/ far*wing,f/;s/cos(ch.yaw)\\*far\\*wing,ch.feet\\[2\\]+cos(ch.yaw)\\*4.6-sin(ch.yaw)\\*far\\*wing/cos(ch.yaw)*far*(-wing),ch.feet[2]+cos(ch.yaw)*4.6+sin(ch.yaw)*far*wing/' muster.js\nsed -i 's/camera.position.set(23,H(53,-6)+26,-5)/camera.position.set(16,H(53,-6)+36,-5)/;s/camera.lookAt(56,H(56,-6),-6);camera.fov=52/camera.lookAt(51,H(51,-6),-6);camera.fov=56/' ride.js\ncd /work;timeout 38 node /tmp/run.mjs rally clean",
+      "number": 64,
+      "by": "Codex"
+    },
+    {
+      "ms": 7280754,
+      "command": "exit",
+      "detail": "[\"fight\",2.87,37,40,7,7,11,9.5,60.5,0,12,0,100,\"3/突进/61/7 3/突进/61/-20 3/突进/61/9 3/突进/61/-22 3/突进/60/11 3/突进/61/-24 4/突进/61/13\"]\n[\"fight\",4.65,37,39,7,6,8.1,9.5,79,0,12,0,100,\"2/归队/80/3 2/归队/80/-15 3/归队/79/3 2/归队/79/-15 3/归队/79/4 3/归队/78/-16 4/归队/78/5\"]\n[\"fight\",7.05,34,38,5,5,12.2,10.2,62.9,0,16,1,100,\"2/归队/63/8 2/归队/63/-20 3/归队/65/9 1/归队/58/-10 4/归队/65/12\"]\n[\"fight\",9.18,33,36,4,3,10.2,5.6,39.4,3,18,6,100,\"1/突进/39/1 1/突进/38/-12 3/突进/40/4 4/突进/40/6\"]\n[\"fight\",11.5,32,35,4,2,11.2,9.5,52.3,0,19,11,100,\"1/突进/55/1 1/突进/50/-20 3/突进/52/12 4/突进/52/15\"]\n[\"fight\",14.05,30,32,3,1,8.3,10.1,77.5,0,21,23,100,\"1/穿出/77/-14 3/回旋/78/3 4/回旋/77/4\"]\n[\"fight\",18,20,30,0,1,0,9.4,0,0,22,43,100,\"\"]\n",
+      "number": 64,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 7280855,
+      "command": "diff",
+      "detail": "修改 src/act/feng/cavalry.js，修改 src/act/feng/muster.js，修改 src/act/feng/ride.js",
+      "number": 64,
+      "changed": [
+        {
+          "file": "src/act/feng/cavalry.js",
+          "op": "修改",
+          "patch": "@@ -3,7 +3,7 @@\n // A lance is committed to one pass. Steering, reach, and the escape arc are\n // measured in metres. Retreating riders remain in the projectile and melee tests.\n export function rideLine(f,enemies,group,slot,h,harm){\n- const [x,,z]=f.ch.feet,s=f.side?-1:1,wing=f.wing??=(f.n%2?1:-1)\n+ const [x,,z]=f.ch.feet,s=f.side?-1:1,wing=f.wing??=(f.file%2?-s:s)\n  const issue=group?.mode||0,form=group?.form||0\n  const line=group?.road||[59,-6]\n  const mid=line[0],cz=line[1],u=(x-mid)*s\n",
+          "hash": "569e910faec54a6ff497ea790d2850b57873b5c785fab60b3d205f68191c7b35"
+        },
+        {
+          "file": "src/act/feng/muster.js",
+          "op": "修改",
+          "patch": "@@ -70,7 +70,7 @@\n    }\n    if(g?.mode===3&&r===2){\n     let far=4.2+Math.floor(f.file/2)%5*1.88,wing=f.wing||1\n-    return [ch.feet[0]+sin(ch.yaw)*4.6+cos(ch.yaw)*far*wing,ch.feet[2]+cos(ch.yaw)*4.6-sin(ch.yaw)*far*wing]\n+    return [ch.feet[0]+sin(ch.yaw)*4.6+cos(ch.yaw)*far*(-wing),ch.feet[2]+cos(ch.yaw)*4.6+sin(ch.yaw)*far*wing]\n    }\n    if(g?.mode===3){a=ch.yaw;front=[ch.feet[0]-sin(a)*3,ch.feet[2]-cos(a)*3]}\n    else if(g?.mode===1){front=g.point;a=g.yaw}\n",
+          "hash": "43107da477919f0eb6fb016eb57b8a775996fd9481bf3406f95af35d1455d185"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -245,8 +245,8 @@\n   }\n   hud.classList.toggle('profileRide',!!ride.profile)\n   if(corps.active&&corps.watch&&!cmd.active&&!battle.player.bow){\n-   camera.position.set(23,H(53,-6)+26,-5)\n-   camera.lookAt(56,H(56,-6),-6);camera.fov=52;camera.updateProjectionMatrix()\n+   camera.position.set(16,H(53,-6)+36,-5)\n+   camera.lookAt(51,H(51,-6),-6);camera.fov=56;camera.updateProjectionMatrix()\n   }\n   fort.counter.view();cmd.view()\n   if(slowed)horse.root.visible=true\n",
+          "hash": "69e99c8bf3a8345e1fc39b983061b5c6828ea983c037ae0090bf5370c78040e0"
+        }
+      ]
+    },
+    {
+      "ms": 7300608,
+      "command": "exec",
+      "detail": "cd src/act/feng; sed -i 's/let \\[a,b\\]=slot/let [a,b]=slot\\n   if(issue===3\\&\\&u>-4\\&\\&abs(z-cz)>6){a=mid-s*9;b=cz+wing*16.2}/;s/2.35;f.swing/hit.role===2?1.27:2.35;f.swing/;s/11.21:9.48/10.16:9.22/;s/12.25:9.8/12.83:9.8/' cavalry.js\nsed -i 's/score+=62/score+=112/' muster.js\ncd /work;timeout 41 node /tmp/run.mjs rally route16",
+      "number": 65,
+      "by": "Codex"
+    },
+    {
+      "ms": 7322970,
+      "command": "exit",
+      "detail": "[\"fight\",2.83,37,40,7,7,9.6,8.8,58.8,0,12,0,100,\"3/突进/59/8 3/突进/59/-20 3/突进/59/10 3/突进/59/-22 3/突进/59/12 3/突进/59/-24 4/突进/59/14\"]\n[\"fight\",4.67,36,38,6,6,8.4,9.2,76.1,0,15,0,100,\"2/归队/77/3 3/归队/76/4 2/归队/77/-17 3/归队/76/6 3/归队/76/-18 4/归队/75/7\"]\n[\"fight\",7.02,36,35,6,3,12.7,9.8,62.3,0,19,3,100,\"2/归队/62/12 3/归队/61/13 2/归队/63/-25 3/归队/63/14 3/归队/63/-26 4/归队/62/14\"]\n[\"fight\",9.12,36,32,6,0,11,0,37.8,6,19,11,100,\"2/突进/38/3 3/突进/36/3 2/突进/38/-15 3/突进/39/5 3/突进/38/-17 4/突进/37/6\"]\n[\"fight\",11.5,36,32,6,0,10.2,0,51.8,0,19,14,100,\"2/突进/53/2 3/突进/51/3 2/突进/51/-15 3/突进/53/5 3/突进/53/-17 4/突进/51/6\"]\n[\"fight\",14.02,34,32,5,0,9.9,0,73.3,0,20,34,100,\"3/回旋/64/13 1/突进/75/-15 3/突进/77/2 3/突进/77/-14 4/突进/74/5\"]\n[\"fight\",18.02,26,20,3,0,10.4,0,59.6,0,25,51,100,\"3/突进/66/8 2/回旋/62/-16 3/回旋/51/11\"]\n",
+      "number": 65,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 7323077,
+      "command": "diff",
+      "detail": "修改 src/act/feng/cavalry.js，修改 src/act/feng/muster.js",
+      "number": 65,
+      "changed": [
+        {
+          "file": "src/act/feng/cavalry.js",
+          "op": "修改",
+          "patch": "@@ -17,7 +17,8 @@\n  const at=(a,b,v)=>{goal=aim(a,b);speed=min(v,gap(a,b)*2.56)}\n  if(issue===3||issue===1){\n    let [a,b]=slot\n-   at(a,b,issue===3?12.25:9.8)\n+   if(issue===3&&u>-4&&abs(z-cz)>6){a=mid-s*9;b=cz+wing*16.2}\n+   at(a,b,issue===3?12.83:9.8)\n    if(gap(a,b)<1.9){f.rideState=issue===1?'驻守':'列队';goal=group.yaw;speed=0}\n    else if(issue===3)f.rideState='归队'\n  }else{\n@@ -49,7 +50,7 @@\n     }else if(u<-6)to=mid+s*3.5\n     if(u>18||u>1&&!f.target){f.rideState='回旋'}\n     goal=aim(to,across)\n-    speed=issue===2?11.21:9.48\n+    speed=issue===2?10.16:9.22\n    }\n  }\n  // Momentum limits heading changes; never translate backwards at full gallop.\n@@ -82,7 +83,7 @@\n   if(f.cd<=0&&f.stun<=0&&issue!==3&&ahead<(f.speed>=6?2.82:2.11)){hit=enemy;near=ahead}\n  }\n  if(hit){\n-  f.cd=2.35;f.swing=.408\n+  f.cd=hit.role===2?1.27:2.35;f.swing=.408\n   if(f.speed>=6){\n     harm(f,hit,hit.role===2?1:3,'charge')\n     f.speed*=hit.role===2?.92:.74\n",
+          "hash": "a48dc76b4a6fe763e1dc74a89390e4e3602cb03572889993269929f021bfb4d6"
+        },
+        {
+          "file": "src/act/feng/muster.js",
+          "op": "修改",
+          "patch": "@@ -199,7 +199,7 @@\n     let score=d*(e.role===2?1.33:1)\n     if(f.role===1){\n       score+=53*(e.press||0)+2*abs(p[2]-q[2])**2\n-      if(e.role===2)score+=62\n+      if(e.role===2)score+=112\n     }\n     if(score<best){best=score;f.lock=e}\n    }\n",
+          "hash": "860cb199c20e2de028ebf4ca3830317556a094e08c335fab85f20b236cde75bd"
+        }
+      ]
+    },
+    {
+      "ms": 7349806,
+      "command": "exec",
+      "detail": "sed -i 's/11.5,14,18/11.5,14/' /tmp/rally.js; timeout 37 node /tmp/run.mjs rally bigcharge",
+      "number": 66,
+      "by": "Codex"
+    },
+    {
+      "ms": 7367753,
+      "command": "message",
+      "detail": "按你的原地指挥输入复测，新局 7 骑在约 4.5 秒剩 6 骑，9 秒时这 6 骑都已回到主角 15 米内；再冲到 14 秒还有 5 骑。没有加血，改的是交错后的速度、转弯和回撤路线。我再测扩军后持续冲锋和直冲枪阵的差别。"
+    },
+    {
+      "ms": 7369432,
+      "command": "exit",
+      "detail": "[\"fight\",2.83,50,40,10,7,9.7,8.7,58.2,0,14,0,100,\"3/突进/59/8 3/突进/59/-20 3/突进/59/10 3/突进/59/-22 3/突进/59/12 3/突进/59/-24 4/突进/59/14 3/突进/59/-26 4/突进/56/8 4/突进/56/-20\"]\n[\"fight\",4.53,50,37,10,6,10.1,9.2,74.4,0,20,0,100,\"2/穿出/75/3 1/穿出/75/-16 3/穿出/75/5 2/突进/75/-17 3/突进/75/6 3/突进/75/-18 4/突进/74/7 3/突进/74/-20 3/突进/73/5 1/穿出/72/-18\"]\n[\"fight\",7.05,45,30,6,1,10.5,10.2,69.3,0,27,6,100,\"2/回旋/70/12 1/回旋/70/-23 3/回旋/71/11 3/回旋/66/4 3/回旋/69/11 1/回旋/70/-24\"]\n[\"fight\",9.03,45,29,6,0,7.7,0,49.5,0,27,12,100,\"1/突进/49/15 1/突进/50/-26 3/突进/50/14 2/突进/49/13 3/突进/49/14 1/突进/49/-27\"]\n[\"fight\",11.55,43,29,5,0,10.1,0,65.8,0,27,16,100,\"1/突进/65/7 3/突进/66/6 2/突进/69/10 3/突进/64/5 1/突进/65/-18\"]\n[\"fight\",14.03,42,25,5,0,9,0,76.7,0,30,30,100,\"1/回旋/71/0 3/回旋/87/0 2/回旋/73/0 3/回旋/74/-4 1/回旋/78/-19\"]\n",
+      "number": 66,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 7369586,
+      "command": "view",
+      "detail": "/tmp/route164.5.jpg",
+      "screen": "look-86.jpg"
+    },
+    {
+      "ms": 7369651,
+      "command": "view",
+      "detail": "/tmp/route169.jpg",
+      "screen": "look-87.jpg"
+    },
+    {
+      "ms": 7369712,
+      "command": "view",
+      "detail": "/tmp/route1614.jpg",
+      "screen": "look-88.jpg"
+    },
+    {
+      "ms": 7385071,
+      "command": "exec",
+      "detail": "timeout 33 node /tmp/run.mjs rally danger",
+      "number": 67,
+      "by": "Codex"
+    },
+    {
+      "ms": 7403674,
+      "command": "exit",
+      "detail": "[\"fight\",2.83,37,40,7,7,10.2,9.2,57.5,0,0,0,100,\"4/突进/58/3 4/突进/58/-15 4/突进/58/4 4/突进/58/-16 4/突进/57/6 4/突进/57/-18 4/突进/57/7\"]\n[\"fight\",4.63,32,40,2,7,0,9.2,68.7,0,1,5,100,\"2/归队/69/-15 1/归队/69/4\"]\n[\"fight\",7.03,30,37,0,4,0,10.2,0,0,6,9,100,\"\"]\n[\"fight\",9.17,30,35,0,2,0,7.9,0,0,6,13,100,\"\"]\n[\"fight\",11.52,29,35,0,2,0,9.2,0,0,6,17,100,\"\"]\n[\"fight\",14.02,24,33,0,0,0,0,0,0,6,36,100,\"\"]\n",
+      "number": 67,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 7420347,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame()\nawait f.waitForFunction(()=>window.__act?.steps>0)\nawait page.keyboard.press('KeyV')\nawait f.waitForFunction(()=>__act.corps.active)\nawait page.keyboard.press('Digit3')\nawait f.waitForFunction(()=>__act.corps.selected===2)\nawait page.keyboard.press('KeyC')\nawait f.waitForFunction(()=>__act.corps.orders[2].mode===2)\nawait page.keyboard.press('Digit5')\nawait f.waitForFunction(()=>__act.corps.watch&&__act.corps.ours.some(e=>e.role===2&&e.speed>7))\nawait page.keyboard.press('KeyV')\nawait f.waitForFunction(()=>document.querySelector('.corps').innerText.includes('归队'))\nreturn true",
+      "number": 68,
+      "by": "Codex"
+    },
+    {
+      "ms": 7427000,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 68,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 7427141,
+      "command": "stage",
+      "detail": "V 入场，1 X 步兵楔阵，3 C 两翼冲锋。5 观阵，约 4.5 秒 V 召回、9 秒 C 再冲。骑兵改楔阵会正面撞枪线。脚本试玩无 Tab，W 即可回到马背接管。",
+      "step": 17,
+      "title": "V16 · 穿阵回马",
+      "number": 68,
+      "hash": "fba929e6655c344165805b85bcfb7d64303583c8a7798710129a2182e7ed81ef",
+      "demo": [
+        {
+          "keys": [
+            "KeyV"
+          ],
+          "ms": 300
+        },
+        {
+          "keys": [
+            "Digit1"
+          ],
+          "ms": 240
+        },
+        {
+          "keys": [
+            "KeyX"
+          ],
+          "ms": 250
+        },
+        {
+          "keys": [
+            "Digit3"
+          ],
+          "ms": 240
+        },
+        {
+          "keys": [
+            "KeyC"
+          ],
+          "ms": 280
+        },
+        {
+          "keys": [
+            "Digit5"
+          ],
+          "ms": 260
+        },
+        {
+          "keys": [],
+          "ms": 2930
+        },
+        {
+          "keys": [
+            "KeyV"
+          ],
+          "ms": 300
+        },
+        {
+          "keys": [],
+          "ms": 4200
+        },
+        {
+          "keys": [
+            "KeyC"
+          ],
+          "ms": 350
+        },
+        {
+          "keys": [],
+          "ms": 3890
+        }
+      ],
+      "note": "原地指挥，4.5 秒召回，9 秒再冲。V13 第 9 秒剩 1 骑，V16 有 6 骑回到身边，第二轮后还剩 4 骑。骑兵换楔阵直冲枪线，第 7 秒仅存 1 骑。不同开局与时机损失会变化。",
+      "photos": [
+        {
+          "image": "stage-17-1.jpg",
+          "caption": "首次交错"
+        },
+        {
+          "image": "stage-17-2.jpg",
+          "caption": "第 7 秒"
+        },
+        {
+          "image": "stage-17-3.jpg",
+          "caption": "再冲后第 14 秒"
+        },
+        {
+          "image": "stage-17-4.jpg",
+          "caption": "楔阵正冲"
+        },
+        {
+          "image": "stage-17-5.jpg",
+          "caption": "正冲第 7 秒"
+        },
+        {
+          "image": "stage-17-6.jpg",
+          "caption": "扩军第 7 秒"
+        },
+        {
+          "image": "stage-17-7.jpg",
+          "caption": "扩军再交锋"
+        }
+      ],
+      "cover": "stage-17.jpg"
     }
   ]
 }
