@@ -10,6 +10,7 @@ import {motionTool} from './motion-service.mjs';
 import {authorOutput} from '../platform/lab/trace.js';
 import {desktopSession} from './codex-desktop.mjs';
 import {digest,watchOriginal} from './lab-review.mjs';
+import {demoOf,livePlan,liveRequest,liveRoom,packId,readStage,sampleRef,stageTool,stepRef} from './lab-live.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 export const emptyBrief='从零创作一款全新的原创游戏。请做一部内容充实、值得长时间投入的完整作品，不做小游戏。所有创意由你决定。';
@@ -49,9 +50,10 @@ export function revisionBrief(title,brief){
     '\n先独立考虑怎样改好这一次体验。第一轮不用工具，只返回 JSON 对象，title 写本次修改的简短名称，design 写你的构思。下一轮会提供原作副本。';
 }
 
-export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession,beforeBuild,choose,onDraft,
+export async function develop({wish='',source,emit,signal,boxFactory=openBox,sessionFactory=desktopSession,beforeBuild,choose,onDraft,room,
   guidance=true,sharedPlan}){
-  const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+  const base=room&&/^[0-9a-f]{40}$/.test(source?.game.base)?source.game.base:
+    execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
   if(source&&!wish.trim())throw Error('请写明要修改的内容');
   const brief=wish.trim()||emptyBrief;
   const originalProject=source?.game.original||source?.game.parent?.project;
@@ -65,13 +67,19 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
   async function dispatch(name,args){
     if(!build)return textResult('请先完成本轮的独立构思。',false);
     if(signal.aborted)throw Error('已停止');
-    if(name==='workbox_preview'&&onDraft){
-      if(sent)return textResult('首份草稿已保留，请继续完成正式交付。');
+    if(name==='workbox_preview'&&(onDraft||room)){
+      if(sent&&!room)return textResult('首份草稿已保留，请继续完成正式交付。');
       if(typeof args?.how!=='string'||!args.how.trim()||args.how.length>240)
         return textResult('请用 240 字以内说明怎样试这次变化。',false);
       try{
-        const {pack,number}=await box.preview(args.check);
+        const {pack,number,files,delta}=await box.preview(args.check,!!room);
         signal.throwIfAborted();
+        if(room){
+          const label=typeof args.title==='string'&&args.title.trim()?args.title.trim().slice(0,48):title;
+          room.publish({base,brief,title:label,how:args.how.trim(),demo:demoOf(args.demo),pack,number,files,delta,parent});
+          sent=true;
+          return textResult('本阶段已独立保存并交给创作者试玩。请继续未完成的要求。');
+        }
         onDraft({title,how:args.how.trim(),pack,number,...(originalProject?{parent}:{})});
         sent=true;
         return textResult('草稿已可独立试玩，请继续完成正式交付。');
@@ -80,10 +88,15 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     return workboxCall(box,name,args);
   }
   try{
-    session=sessionFactory({lab:{tools:onDraft?[...toolSpecs,previewTool]:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
-      call(name,args){const task=chain.then(()=>dispatch(name,args));chain=task.catch(()=>{});return task;}}});
+    session=sessionFactory({lab:{tools:room?[...toolSpecs,stageTool]:onDraft?[...toolSpecs,previewTool]:toolSpecs,instructions:'只遵循本次创作要求。所有执行和文件操作只可通过提供的隔离工具完成，不能访问宿主。仅输出公开进展和结果。',
+      call(name,args){const task=chain.then(async()=>{
+        const result=await dispatch(name,args);
+        const feedback=build&&room?.take();
+        if(feedback)result.contentItems.push({type:'inputText',text:feedback});
+        return result;
+      });chain=task.catch(()=>{});return task;}}});
     const context=originalProject?'\n原工程介绍：'+(source.game.about||parent.title)+'。拿到工程后先核对实际实现，可根据发现调整初步方案。':'';
-    const request=source?revisionBrief(parent.title,brief)+context:brief+'\n'+(choose?rankedBrief:designBrief);
+    const request=source?revisionBrief(parent.title,brief)+context+(room?'\n'+livePlan:''):brief+'\n'+(choose?rankedBrief:designBrief);
     // Research only. Replaying one public change plan in fresh workboxes
     // keeps the design fixed. No reviewer or previous implementation travels.
     if(sharedPlan){
@@ -105,7 +118,8 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     }
     try{plan=JSON.parse(design);}catch{plan={design};}
     title=typeof plan?.title==='string'?plan.title.slice(0,80):'原创作品';
-    emit('design',String(plan?.design??design),{title});
+    const steps=room&&Array.isArray(plan?.steps)?plan.steps.filter(s=>typeof s==='string').slice(0,24).map(s=>s.slice(0,100)):null;
+    emit('design',String(plan?.design??design),{title,...(steps?{steps}:{})});
     signal.throwIfAborted();
     box=await boxFactory({signal,emit,base,source,needs:guidance?{wish:brief,design:String(plan?.design??design)}:undefined});
     if(beforeBuild)await beforeBuild();
@@ -113,20 +127,37 @@ export async function develop({wish='',source,emit,signal,boxFactory=openBox,ses
     build=true;
     const inherited=sharedPlan?'只修改《'+parent.title+'》的副本。创作者要求：'+brief+
       '\n已确定的追改方案原文：\n'+sharedPlan.reply+'\n':'';
-    const preview=onDraft?'\n本次要求的变化刚能实际操作时，请尽早用 workbox_preview 交一份独立草稿，然后继续开发。只保留首份通过的草稿，预览失败不妨碍最后交付。':'';
+    const preview=room?liveRequest+room.take():onDraft?'\n本次要求的变化刚能实际操作时，请尽早用 workbox_preview 交一份独立草稿，然后继续开发。只保留首份通过的草稿，预览失败不妨碍最后交付。':'';
     const project=originalProject?'\n这是完整工程副本，game.js 连接原始关卡 '+originalProject.levelFile+
       '、resources.js、src/act/main.js 和原有素材。只在副本内修改，保留独立运行。':'';
     let report=await ask(inherited+pick+(source?revision:original)+'\n'+environment+project+preview);
-    for(let attempt=0;;attempt++){
+    let requested=false,attempt=0;
+    for(;;){
       await chain;
       if(signal.aborted)throw Error('已停止');
+      const feedback=room?.take();
+      if(feedback){
+        report=await ask(feedback+'\n在同一副本继续修改，并交付可操作的阶段。');
+        continue;
+      }
+      if(room&&!sent&&!requested){
+        requested=true;
+        report=await ask('还没有交出可玩的阶段。请现在用 workbox_preview 真实操作并保存本次改动。');
+        continue;
+      }
       try{
         const result=await box.finish();
         if(signal.aborted)throw Error('已停止');
+        const late=room?.take();
+        if(late){
+          report=await ask(late+'\n请根据这条补充继续开发，再交付。');
+          continue;
+        }
+        room?.seal();
         emit('ready','构建与启动检查通过',{title});
         return {base,brief,title,design,report,parent,...result};
       }catch(e){
-        if(signal.aborted||attempt>=2)throw e;
+        if(signal.aborted||attempt++>=2)throw e;
         emit('reject',e.message);
         report=await ask('本次构建或启动没有通过。请在同一工作区自行修复并重新验证。原始报错如下。\n'+e.message);
       }
@@ -160,9 +191,9 @@ function localScreens(dir){
     return {screen};
   };
 }
-// The browser chooses only a published key or a completed local run. No
+// The browser chooses only a published key, saved stage or completed local run. No
 // source code, paths, git references or build commands cross the HTTP API.
-export function revisionSource(ref,get,site){
+export function revisionSource(ref,get,site,step){
   let game;
   if(typeof ref!=='string')throw Error('原作编号无效');
   if(/^project:[a-z0-9-]{1,48}$/.test(ref)){
@@ -171,6 +202,16 @@ export function revisionSource(ref,get,site){
     const key=ref.slice(5),dir=path.join(root,'platform/lab/works');
     const published=JSON.parse(fs.readFileSync(path.join(dir,'index.json'),'utf8'));
     if(published.some(entry=>entry.key===key))game=JSON.parse(fs.readFileSync(path.join(dir,key+'.json'),'utf8')).game;
+  }else if(sampleRef.test(ref)){
+    const [,key,n]=sampleRef.exec(ref),dir=path.join(root,'platform/lab/live/examples');
+    const published=JSON.parse(fs.readFileSync(path.join(dir,'index.json'),'utf8'));
+    if(published.some(entry=>entry.key===key)){
+      const file=path.join(dir,key,'step-'+n+'.json');
+      if(fs.existsSync(file))game=JSON.parse(fs.readFileSync(file,'utf8'));
+    }
+  }else if(stepRef.test(ref)){
+    const [,id,n]=stepRef.exec(ref);
+    game=step?.(id,n);
   }else if(ref.startsWith('run:')&&valid(ref.slice(4))){
     const id=ref.slice(4);
     if(get(id,0)?.state==='completed')game=get(id,0,true);
@@ -184,12 +225,14 @@ export function labJobs({site,directory=labRoot,run=develop,reviewFactory=watchO
   let active;
   const readers=new Map();
   const runDir=id=>path.join(directory,id);
-  function create(wish,ref,review=false,screen=screenOriginals&&review,ordered=ranked&&review){
+  const stage=(id,n)=>readStage(directory,id,n);
+  function create(wish,ref,review=false,screen=screenOriginals&&review,ordered=ranked&&review,live=false){
     if(active)throw Error('已有开发任务正在进行');
     if(review&&ref!==undefined)throw Error('对照只适用于独立构思');
     if(screen&&!review)throw Error('先对照构思才能选择重合时停稿');
     if(ordered&&!review)throw Error('选稿需要独立对照');
-    const source=ref===undefined?undefined:revisionSource(ref,get,site);
+    const source=ref===undefined?undefined:revisionSource(ref,get,site,stage);
+    if(live&&!(source?.game.original||source?.game.parent?.project))throw Error('请选择白模或它的已有阶段');
     if(source&&!wish.trim())throw Error('请写明要修改的内容');
     const id=randomUUID(),dir=runDir(id),controller=new AbortController(),started=Date.now();
     fs.mkdirSync(dir,{recursive:true,mode:0o700});
@@ -211,7 +254,10 @@ export function labJobs({site,directory=labRoot,run=develop,reviewFactory=watchO
       if(command==='failed')observer?.stop();
     }
     const brief=wish.trim()||emptyBrief;
-    emit('start',brief,{started,...(review?{review:true}:{}),...(screen?{screenOriginals:true}:{})});
+    const room=live?(job.room=liveRoom(dir,emit,controller.signal)):undefined;
+    if(live)fs.writeFileSync(path.join(dir,'live.json'),JSON.stringify({started,wish:brief,from:ref}),{mode:0o600});
+    const origin=live?{live:true,from:ref,source:{title:source.game.title,how:source.game.how,demo:demoOf(source.game.demo)}}:{};
+    emit('start',brief,{started,...origin,...(review?{review:true}:{}),...(screen?{screenOriginals:true}:{})});
     if(source)emit('original','修改《'+source.game.title+'》的独立副本 · 原稿 '+source.digest);
     if(source?.game.original)emit('project/source',source.game.original.levelFile+' · SHA-256 '+source.game.original.sha256);
     const timer=setTimeout(()=>controller.abort(),7200000);timer.unref();
@@ -244,10 +290,10 @@ export function labJobs({site,directory=labRoot,run=develop,reviewFactory=watchO
       fs.writeFileSync(path.join(dir,'draft.json'),JSON.stringify(draft),{mode:0o600,flag:'wx'});
       emit('draft',draft.how,{number:draft.number});
     }
-    Promise.resolve().then(()=>run({wish,source,signal:controller.signal,emit,beforeBuild,choose,onDraft})).then(result=>{
+    Promise.resolve().then(()=>run({wish,source,signal:controller.signal,emit,beforeBuild,choose,onDraft,room})).then(result=>{
       if(controller.signal.aborted)throw Error('已停止');
       fs.writeFileSync(path.join(dir,'game.json'),JSON.stringify(result),{mode:0o600});
-      emit('completed',result.title);
+      emit('completed',result.title,live?{hash:packId(result.pack)}:{});
       observer?.complete(result,job.events);
     }).catch(e=>emit('failed',controller.signal.aborted?'开发停止，容器已关闭。':e.message))
       .finally(()=>{active=null;clearTimeout(timer);});
@@ -256,6 +302,10 @@ export function labJobs({site,directory=labRoot,run=develop,reviewFactory=watchO
   function cancel(id){
     if(active?.id===id)active.controller.abort();
     readers.get(id)?.stop();
+  }
+  function feedback(id,key,text,watching){
+    if(!active?.room||active.id!==id)throw Error('这轮已结束，请从当前版本再改');
+    active.room.add(key,text,watching);
   }
   function review(id){
     if(!valid(id))return null;
@@ -273,6 +323,15 @@ export function labJobs({site,directory=labRoot,run=develop,reviewFactory=watchO
       const file=path.join(runDir(id),'events.jsonl');
       return {id,started:fs.existsSync(file)?fs.statSync(file).birthtimeMs:0};
     }).sort((a,b)=>b.started-a.started).slice(0,30):[];
+  }
+  function liveList(){
+    if(!fs.existsSync(directory))return [];
+    return fs.readdirSync(directory).filter(valid).flatMap(id=>{
+      const file=path.join(runDir(id),'live.json');
+      if(!fs.existsSync(file))return [];
+      try{return [{...JSON.parse(fs.readFileSync(file,'utf8')),id,running:active?.id===id}];}
+      catch{return [];}
+    }).sort((a,b)=>b.started-a.started).slice(0,100);
   }
   function get(id,since=0,game=false){
     if(!valid(id))return null;
@@ -293,7 +352,7 @@ export function labJobs({site,directory=labRoot,run=develop,reviewFactory=watchO
     if(!fs.existsSync(file))return null;
     return fs.readFileSync(file);
   }
-  return {create,cancel,get,draft,list,screen,review,stopReview:id=>readers.get(id)?.stop(),close(){
+  return {create,cancel,get,draft,list,liveList,screen,review,stage,feedback,stopReview:id=>readers.get(id)?.stop(),close(){
     active?.controller.abort();
     for(const observer of readers.values())observer.stop();
   }};

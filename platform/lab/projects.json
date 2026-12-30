@@ -4,5 +4,11 @@
     "title": "暮光营地 · 原版",
     "level": "twilight",
     "comparison": "camp"
+  },
+  {
+    "key": "plain",
+    "title": "白模起点",
+    "level": "plain",
+    "live": true
   }
 ]

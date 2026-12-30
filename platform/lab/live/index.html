@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,"><title>边玩边做 · 玩法工坊</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="mark" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+ <symbol id="add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="clock" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.7 8M3 4v6h6M12 7v6l4 2"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></symbol>
+ <symbol id="restart" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.7 8M3 4v6h6"/></symbol>
+ <symbol id="send" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="m6 4 13 8-13 8z" fill="currentColor"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3Q10 12 2 12q8 0 8 9 0-9 8-9-8 0-8-9ZM19 2v6m-3-3h6"/></symbol>
+ <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+ <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+</svg>
+<header>
+ <a class="home" href="../../?start=first" title="返回创作台，选择示例或已有作品"><svg><use href="#mark"/></svg>玩法工坊</a>
+ <div class="crumb">边玩边做</div>
+ <div class="tools">
+   <a class="library" href="../../?start=first">示例与作品</a>
+   <button id="recent"><svg><use href="#clock"/></svg>记录</button>
+   <a href="./" id="fresh"><svg><use href="#add"/></svg>新起点</a>
+ </div>
+</header>
+<main>
+ <aside>
+  <div class="bar">
+   <strong><svg><use href="#spark"/></svg>创作对话</strong>
+   <span id="connection" class="status"></span>
+   <a id="trace" hidden target="_blank" rel="noopener" title="查看完整指令、回执和源码"><svg><use href="#code"/></svg>实录</a>
+  </div>
+  <div id="thread" role="log" aria-label="创作对话与运行记录">
+    <div class="opening">
+     <div class="avatar"><svg><use href="#spark"/></svg></div>
+     <div><h2>从这片空地开始</h2>
+       <p>先走两步，或者让脚本试跑。想改变什么，直接告诉我。</p>
+       <p>我会把每个能玩的阶段留在这里。你可以随时改主意，也可以回到任何一步继续。</p>
+     </div>
+    </div>
+  </div>
+  <button id="bottom" hidden>查看最新进展 ↓</button>
+  <div class="footer">
+    <div id="pulse" hidden><i></i><span></span><time></time><button id="stop">停止</button></div>
+    <p id="notice" role="alert" hidden></p>
+    <form>
+      <div class="context"><svg><use href="#box"/></svg><span id="anchor">白模起点</span></div>
+      <textarea aria-label="告诉 Codex 你的想法" placeholder="想让这里发生什么？" rows="3" maxlength="1500"></textarea>
+      <div class="row"><span class="hint">Enter 发送 · Shift + Enter 换行</span><button id="post" type="submit"><span>发送</span><svg><use href="#send"/></svg></button></div>
+    </form>
+    <p id="account"></p>
+  </div>
+ </aside>
+ <section id="workspace">
+  <div class="playerbar">
+    <div class="name"><span class="status" id="signal">载入中</span><h1 id="title">白模起点</h1></div>
+    <div class="tools">
+      <button id="demo" disabled><svg><use href="#play"/></svg><span>脚本试玩</span></button>
+      <button class="icon" id="reload" title="重新载入当前版本" aria-label="重新载入当前版本"><svg><use href="#restart"/></svg></button>
+      <button class="icon" id="full" title="放大试玩" aria-label="放大试玩"><svg><use href="#expand"/></svg></button>
+    </div>
+  </div>
+  <div id="scene"><div id="loading">正在打开白模…</div><button id="arrived" hidden></button></div>
+  <div class="keys"><span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span>拖动转动视角</span><span id="touch">左侧移动 · 右侧转向</span></div>
+  <div class="versions">
+    <div class="railbar"><strong>可玩阶段</strong><span id="total"></span><label><input type="checkbox" id="follow" checked>跟随最新</label></div>
+    <div id="rail" role="group" aria-label="可玩阶段"></div>
+    <div id="how"></div>
+  </div>
+ </section>
+</main>
+<dialog><div class="row"><h2>创作记录</h2><button id="close">关闭</button></div><div id="records"></div><a href="../">查看全部作品与开发实录 ↗</a></dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

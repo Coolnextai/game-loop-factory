@@ -139,7 +139,7 @@ export async function openBox({emit,signal,base,source,needs,commandTimeoutMs=36
       return {code:r.code,text};
     }
     return {execute,close,
-      async preview(check){
+      async preview(check,keepSource=false){
         if(typeof check!=='string'||!check.trim()||check.length>8000)throw Error('请提供不超过 8000 字的操作检查');
         const number=++seq,by='Codex';
         emit('exec','workbox_preview\n'+check,{number,by});
@@ -152,8 +152,19 @@ export async function openBox({emit,signal,base,source,needs,commandTimeoutMs=36
             throw Error('草稿运行包无效');
           if(source?.game.pack?.js===pack.js&&source.game.pack.css===pack.css)
             throw Error('草稿与原版相同');
-          emit('exit','草稿操作通过',{number,by,code:0});
-          return {pack,number};
+          // The parent may be gone when the creator returns to this point.
+          // Require the checked tree to remain unchanged throughout the test.
+          let snapshotData;
+          if(keepSource){
+            const next=await snapshot(prev);
+            if(changes(prev,next).length)throw Error('操作检查期间工作区发生变化，请重新提交此阶段');
+            const delta=changes(initial,next).map(({file,op,hash})=>({file,op,hash}));
+            const files=Object.fromEntries(delta.filter(c=>c.op!=='删除').map(c=>[c.file,next[c.file]]));
+            if(!files['game.js'])throw Error('没有可继续修改的入口');
+            snapshotData={files,delta};
+          }
+          emit('exit',keepSource?'阶段操作通过':'草稿操作通过',{number,by,code:0});
+          return {pack,number,...snapshotData};
         }catch(e){
           emit('exit',e.message,{number,by,code:1});throw e;
         }finally{await record(number);}

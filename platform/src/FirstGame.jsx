@@ -140,6 +140,10 @@ export function FirstGame({ games, open, first, inventions=[], developed=[] }) {
               没想好？试个现成点子，无需密钥<ArrowDown size={15} />
             </button>
           </p>
+          <a className="lab-open" href={published('lab/live/')}>
+            <strong>边玩边做 <ArrowRight size={18}/></strong>
+            <span>从能走跑跳的白模开始，在游戏旁看开发，随时试一版、说一句、接着改。</span>
+          </a>
           <div className="locations paths">
             <button type="button" aria-label="从头做一关" aria-pressed={original} disabled={!!step} onClick={() => { fromScratch(true); warn(''); }}>
               <b>从头做一关</b><small>自己想玩法或选现成的</small>

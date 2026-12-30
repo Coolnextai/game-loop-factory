@@ -1,0 +1,12 @@
+{
+  "name": "plain",
+  "title": "白模起点",
+  "about": "平地上的第三人称白模。原有角色、镜头、键盘鼠标、触控、跳跃和奔跑均可用。没有预设目标。",
+  "ui": { "debug": false, "help": false, "places": false },
+  "spawn": [0, 0, 0],
+  "spawnYaw": 0,
+  "killY": -12,
+  "pieces": [
+    { "id": "floor", "kind": "box", "at": [0, -0.5, 0], "size": [600, 1, 600], "tag": "ground" }
+  ]
+}

@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {develop,labJobs,revisionSource} from '../scripts/lab-task.mjs';
+import {demoOf,liveRoom,readStage} from '../scripts/lab-live.mjs';
+
+function temp(t){
+  const dir=mkdtempSync(path.join(tmpdir(),'studio-live-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  return dir;
+}
+
+test('可玩阶段独立保存，重复提交、取消和无效编号都不能改变旧版',t=>{
+  const dir=temp(t),id=randomUUID(),controller=new AbortController(),log=[];
+  mkdirSync(path.join(dir,id));
+  const room=liveRoom(path.join(dir,id),(...args)=>log.push(args),controller.signal);
+  const stage={pack:{js:'test'},title:'尝试',number:1};
+  room.publish(stage);
+  assert.throws(()=>room.publish(stage),/相同/);
+  controller.abort();
+  assert.throws(()=>room.publish({pack:{js:'more'}}));
+  assert.deepEqual(readStage(dir,id,1),stage);
+  assert.equal(readStage(dir,id,'../1'),null);
+  assert.equal(readStage(dir,id,2),null);
+  assert.equal(log.length,1);
+  assert.equal(demoOf([{keys:['ControlLeft'],ms:50}]),undefined);
+  assert.equal(demoOf([{keys:['KeyA'],ms:500},{keys:[],ms:15000}]),undefined);
+  assert.throws(()=>revisionSource('sample:../bad:1'),/没有找到/);
+});
+
+test('同一次开发接受反馈、还原之前的阶段，收尾失败也能从前一步接着改',async t=>{
+  const site=temp(t),directory=temp(t);
+  mkdirSync(path.join(site,'act/levels'),{recursive:true});
+  writeFileSync(path.join(site,'act/levels/plain.json'),'{"name":"plain"}');
+  writeFileSync(path.join(site,'act/build.json'),'{"commit":"old"}');
+  const command=randomUUID(),events=[];
+  let id,second,turn=0;
+  const lab=labJobs({site,directory,run:opts=>{
+    if(second){
+      assert.equal(opts.source.game.files['game.js'].body,'1');
+      return Promise.reject(Error('停止'));
+    }
+    return develop({...opts,
+      sessionFactory:({lab:tools})=>({close(){},async ask(){
+        if(!turn++)return '{"title":"试改","design":"自己决定","steps":["一","二"]}';
+        const preview=()=>tools.call('workbox_preview',{title:'阶段',check:'ok',how:'试一下'});
+        assert.equal((await preview()).success,true);
+        assert.ok(lab.stage(id,1));
+        for(let i=0;i<2;i++)lab.feedback(id,command,'保留刚才的改变','阶段');
+        const res=await tools.call('workbox_exec',{command:'ls'});
+        assert.match(res.contentItems.at(-1).text,/保留刚才的改变/);
+        assert.equal((await preview()).success,true);
+        return '交付';
+      }}),
+      boxFactory:async()=>({
+        execute:async()=>({code:0,text:'ok'}),close(){},
+        async preview(check,keep){
+          assert.ok(keep);
+          const body=String(events.push(check));
+          return {pack:{js:body},files:{'game.js':{body}},delta:[],number:events.length};
+        },finish(){throw Error('收尾失败');}
+      })
+    });
+  }});
+  id=lab.create('逐步改','project:plain',false,false,false,true);
+  await new Promise(r=>setImmediate(r));
+  const result=lab.get(id);
+  assert.equal(result.state,'failed');
+  assert.equal(result.events.filter(e=>e.command==='feedback').length,1);
+  assert.equal(result.events.filter(e=>e.command==='feedback/sent').length,1);
+  assert.equal(lab.stage(id,2).pack.js,'2');
+  assert.equal(lab.liveList()[0].running,false);
+  assert.throws(()=>lab.feedback(id,randomUUID(),'再来','测试'),/结束/);
+  second=lab.create('接着做','step:'+id+':1',false,false,false,true);
+  await new Promise(r=>setImmediate(r));
+  assert.equal(lab.get(second).events.at(-1).detail,'停止');
+  assert.equal(lab.stage(id,1).pack.js,'1');
+});
