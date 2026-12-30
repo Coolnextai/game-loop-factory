@@ -1,5 +1,5 @@
 {
-  "state": "running",
+  "state": "completed",
   "startImage": "look-02.jpg",
   "events": [
     {
@@ -4456,9 +4456,675 @@
         {
           "image": "stage-11-3.jpg",
           "caption": "守城结局"
+        },
+        {
+          "image": "stage-11-4.jpg",
+          "caption": "战后地图"
         }
       ],
       "cover": "stage-11.jpg"
+    },
+    {
+      "ms": 3308698,
+      "command": "message",
+      "detail": "V10 已保存。最后做 V11：营帐里能暂停战局、查看近期战果和将士资历，花银粮晋升老兵；开场把说明收进营帐，保留实景和少量提示。我也会再检查旧档读取、窄屏布局和晋升后的战斗表现。"
+    },
+    {
+      "ms": 3319636,
+      "command": "exec",
+      "detail": "cat src/act/feng/ride.js | tail -119; grep -n 'return\\|allies\\|deal\\|settle\\|hire\\|save' src/act/feng/company.js | head -54; git diff --stat",
+      "number": 123,
+      "by": "Codex"
+    },
+    {
+      "ms": 3319819,
+      "command": "exit",
+      "detail": "  const angle=a=>Math.atan2(sin(a),cos(a))\n  Array.from($('rose').children).forEach((n,i)=>n.style.left=50+angle(cam.yaw+i*tau/32)*48+'%')\n  let d=angle(cam.yaw-Math.atan2(48-x,105-z))\n  $('dest').textContent=(d<-.92?'‹ ':'')+'烬石堡  '+Math.round(hypot(x-48,z-105))+' 米'+(d>.92?' ›':'')\n  $('dest').style.left=(50+clamp(d*44,-39,39))+'%'\n }\n let time=0,steps=0,hold=0,prev=performance.now(),bank=0,jumpQ=0\n Object.assign(cam.C,{dist:6.48,height:2.02,followXZ:23,leash:0,minDist:3.25,maxDist:10,minPitch:-.27})\n cam.reset({target:ch.feet,yaw:.701,pitch:.081})\n const map=atlas(base,{land,scene,ride,hud,sound},battle)\n const market=trade(base,{land,hud,scene,sound,hero},battle,map)\n const fort=battle.war.siege=siege(base,{land,scene,hud,sound,ride,camera},battle,map)\n function step(i){\n  phys.step(DT)\n  time+=DT;steps++;barn.transfer(DT)\n  if(battle.war.state==='lost')return\n  if(!ride.mounted){\n   barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick),battle.options(i))\n   jumpQ=0;i.crouchPressed=false\n   return\n  }\n  let [str,go]=ride.transfer?[0,0]:i.stick\n  let v=ride.speed,brake=go<0||i.crouch,goal=brake?0:go>.02?(i.walk?2.12:i.sprint?15:5.9)*min(1,go*1.41):0\n  let yaw=ch.yaw\n  ride.turn=damp(ride.turn,-str*1.18,10,DT)\n  yaw+=ride.turn*DT*(1.97-.068*v)\n  let inc=DT*(brake?20:goal<v?5.4:8.4)\n  v+=clamp(goal-v,-inc,inc)\n  const before=ch.feet\n  ch.step({move:[0,0],drive:{vel:[sin(yaw)*v,cos(yaw)*v],yaw,launch:jumpQ>0?7.6:0,gravity:20}},DT)\n  if(ch.vel[1]>1)jumpQ=0;else jumpQ-=DT\n  if(v>1&&hypot(ch.feet[0]-before[0],ch.feet[2]-before[2])<v*DT*.28)v=0\n  ride.speed=v\n }\n function frame(ms){\n  const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n  let i=input.read(dt)\n  if(fort.counter.end){fort.read(i);if(fort.counter.end){fort.draw(time,0);steps++;requestAnimationFrame(frame);return}}\n  if(market.tick(i)){steps++;requestAnimationFrame(frame);return}\n  if(map.update(i,dt)){steps++;requestAnimationFrame(frame);return}\n  const cmd=battle.war.party.cmd\n  const slowed=cmd.control(i,dt)\n  if(slowed)i={look:[0,0],stick:[0,0],zoom:0,down:{},hit:{},pressed:new Set()}\n  fort.read(i)\n  battle.read(i,dt)\n  if(i.talkPressed&&battle.war.state!=='lost'){ barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\n  if(i.pressed.has('KeyR'))barn.recall()\n  if(i.jumpPressed)jumpQ=.17\n  bank+=max(0,dt*(slowed?.235:1)-battle.freeze)\n  battle.freeze=max(0,battle.freeze-dt)\n  while(bank>=DT){step(i);battle.step(i);fort.tick();bank-=DT;if(battle.freeze>0){bank=0;break}}\n  let [x,y,z]=ch.feet,v=ride.speed\n  let turnKey=(i.lockHeld?1:0)-(i.down.roll?1:0)\n  i.look[0]+=turnKey*dt*2.26\n  if(i.look[0]||i.look[1])hold=3.75;else hold-=dt\n  if(!battle.player.bow&&ride.mounted&&hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n  let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,look:i.look,zoom:i.zoom})\n  camera.position.set(...c.pos)\n  const flank=!!battle.marked&&cam.cur>3\n  ride.shoulder=damp(ride.shoulder||0,flank?(ride.mounted?.617:.84):0,5,dt)\n  const offset=V(-cos(cam.yaw)*ride.shoulder,ride.shoulder*.89,sin(cam.yaw)*ride.shoulder)\n  const camExtra=offset.length()\n  if(camExtra>.01){\n    const stop=phys.sweepBall(c.pos,offset.clone().normalize().toArray(),camExtra,.17,ch.collider)\n    camera.position.addScaledVector(offset,stop/camExtra)\n  }\n  let eye=V(...c.look);eye.addScaledVector(offset,.314)\n  camera.lookAt(eye)\n  camera.fov=damp(camera.fov,48+v*.43,4,dt);camera.updateProjectionMatrix()\n  let mount=ride.mounted?ch:ride.mount,[hx,hy,hz]=mount.feet,dir=mount.yaw\n  horse.root.position.set(hx,hy,hz);horse.root.rotation.y=dir\n  let slope=(H(hx+.7*sin(dir),hz+.7*cos(dir))-H(hx-.7*sin(dir),hz-.7*cos(dir)))/1.4\n  let jump=sat((hy-H(hx,hz)-.06)*3)\n  let {bob,pitch}=horse.pose(dt,time,ride.mounted?v:ride.hv,ride.turn,jump,slope)\n  const tr=ride.transfer\n  let seated=ride.mounted\n  if(tr){\n   let u=tr.mounting?1-tr.t:tr.t\n   let q=u*u*(3-2*u)\n   seated=q<.38\n   hero.root.position.set(...tr.a).lerp(V(...tr.b),q)\n   hero.root.position.y+=1.699-.791*q+.34*sin(u*PI)\n   hero.root.rotation.set(.246*sin(u*PI),tr.yaw,.19*sin(u*PI),'YXZ')\n  }else if(ride.mounted){\n   hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\n   hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\n  }else{\n   hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\n  }\n  if(battle.player.bow&&battle.war.state!=='lost')hero.root.rotation.y=cam.yaw\n  hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk,battle.player)\n  if(battle.war.state==='lost'){\n   let k=sat(battle.war.t*1.38)\n   hero.root.position.y=mix(hero.root.position.y,y+.214,k)\n   hero.root.position.x+=cos(ch.yaw)*1.219*k;hero.root.position.z-=sin(ch.yaw)*1.219*k\n   hero.root.rotation.x=-1.52*k;hero.root.rotation.z=-.45*k\n  }\n  if(!seated)horse.rein(null,time)\n  hero.root.visible=!c.tooClose||slowed\n  let horseDist=horse.root.position.clone();horseDist.y+=1.336\n  let off=camera.position.clone().sub(horseDist)\n  horse.root.visible=ride.mounted?!c.tooClose:!(off.length()<1.73||(off.clone().normalize().dot(camera.getWorldDirection(V()))<-.951&&off.length()<cam.cur-.6))\n  for(let o of dusts)if(o.visible){\n   o.life-=dt;o.visible=o.life>0;o.scale.setScalar(o.size*(1-o.life)*1.53)\n   o.material.opacity=max(0,o.life*.62);o.position.y+=dt*.42;o.position.x+=dt*o.u\n  }\n  battle.arch.aimCam(dt)\n  cmd.view()\n  if(slowed)horse.root.visible=true\n  sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n  land.update(time,camera);hudStep(x,z)\n  if(battle.marked||battle.war.state==='fight')$('prompt').textContent=''\n  battle.draw(time,dt);fort.draw(time,dt)\n  renderer.render(scene,camera)\n  requestAnimationFrame(frame)\n }\n window.__act={...base,ride,battle,map,market,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n requestAnimationFrame(frame)\n}\n10: const folk=townsfolk(env,ch),allies=[],arrows=[],lost=[]\n14: const party={allies,folk,near:0}\n15: function hire(kind,x,z,hp){\n22:  allies.push(e);return e\n26:  if(Array.isArray(data))data.slice(0,6).forEach(([kind,hp],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp))\n28: function save(){\n29:  war.save()\n30:  try{store.setItem('feng.host',JSON.stringify(allies.map(e=>[e.kind,e.hp])))}catch{}\n32: function ready(){return allies.filter(e=>!e.dead)}\n36: function deal(code){\n39:   if(allies.length>=6)return say('队伍已满')\n41:   act=()=>hire(code===1?'foot':'bow',-3.4,8.78)\n46:   if(!allies.some(e=>e.hp<e.max)&&war.hp>=100)return say('无需医治')\n48:   act=()=>{war.hp=100;allies.forEach((e,i)=>{\n53:  if(!act)return\n54:  if(w.coins<coins||w.food<food)return say(w.coins<coins?'银币不足':'粮食不足')\n55:  w.coins-=coins;w.food-=food;act();save();sound('gear');say(label)\n59:   for(let k=1;k<=5;k++)if(i.pressed.has('Digit'+k))deal(k)\n65:   save()\n67: function settle(win){\n68:  for(let e of [...allies]){\n70:    allies.splice(allies.indexOf(e),1);lost.push(e);e.model.root.visible=false;e.ch.collider.setEnabled(false)\n73:  save()\n76:  if(e.block>.51&&cos(e.ch.yaw-face(e.ch.feet,by.ch.feet))>.2){sound('clang',.4);return}\n81:   e.act=null;e.dead=true;e.fatal=(w.wins+allies.indexOf(e))%3===2\n84:  save()\n87:  if(e.dead||war.state!=='fight')return\n88:  if(e.block>.53){sound('clang',.3);return}\n180:  if(war.state==='lost')return\n182:  for(let e of allies)if(e.dead){e.fall=sat(e.fall+h*2.71);e.trail(h)}else steer(e,n++)\n202:  line.textContent=allies.length?'盾 '+(a.length-bow)+'　弓 '+bow+'　伤 '+(allies.length-a.length)+(hungry&&war.state==='fight'?'　缺粮':''):war.state==='roam'&&hypot(ch.feet[0],ch.feet[2])<32?'红旗下招兵 · 木栏后补粮':''\n203:  for(let e of allies){\n214: return Object.assign(party,{handle,begin,settle,struck,tick,draw,ready,teleport,save})\n levels/plain.json |  4 ++--\n resources.js      | 36 ------------------------------------\n src/act/input.js  |  7 ++++---\n src/act/main.js   |  4 ++++\n 4 files changed, 10 insertions(+), 41 deletions(-)\n",
+      "number": 123,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3344047,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"knight.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\" function pose(t,speed\"))throw Error(\" function pose(t,speed\");s=s.replaceAll(\" function pose(t,speed\",\" const honors=group(head)\\n for(let s of [-1,1]){\\n  for(let i=0;i<3;i++)rod(honors,archer?ivory:gold,[s*.129,.154+i*.041,0],[s*(.276-i*.038),.292+.069*i,-.151],.043,.009,5)\\n }\\n loft(honors,gold,[[.204,.2,.212],[.241,.193,.21]],12)\\n bake(honors)\\n honors.visible=false\\n function promote(n){\\n  honors.visible=n>0\\n  mark.scale.setScalar(1+n*.173)\\n  if(bow)bow.scale.setScalar(1+n*.12)\\n  if(n){\\n   sword.children[0].material.color.set(0xffce72)\\n   shield.scale.setScalar(1.12+n*.06)\\n   mantle.material.color.set(n>1?0xffbb7d:0xffedba)\\n  }\\n }\\n function pose(t,speed\");\nif(!s.includes(\"return {root,pose,sword,shield}\"))throw Error(\"return {root,pose,sword,shield}\");s=s.replaceAll(\"return {root,pose,sword,shield}\",\"return {root,pose,sword,shield,promote}\");\nfs.writeFileSync(p,s);}\n {let p=\"company.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\" function hire(kind,x,z,hp){\"))throw Error(\" function hire(kind,x,z,hp){\");s=s.replaceAll(\" function hire(kind,x,z,hp){\",\" const names=['岩柏','安笙','岑野','弥川','黎照','鹤舟','林川','乌衡']\\n function hire(kind,x,z,hp,xp=0,rank=0,id){\");\nif(!s.includes(\"e.max=archer?3:5;e.hp=hp??e.max\"))throw Error(\"e.max=archer?3:5;e.hp=hp??e.max\");s=s.replaceAll(\"e.max=archer?3:5;e.hp=hp??e.max\",\"e.rank=rank;e.xp=xp;e.id=id??names.findIndex((v,i)=>!allies.some(a=>a.id===i));e.personal=names[e.id]||'谷卫';e.model.promote(rank);e.max=(archer?3:5)+rank*2;e.hp=hp??e.max\");\nif(!s.includes(\"([kind,hp],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp)\"))throw Error(\"([kind,hp],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp)\");s=s.replaceAll(\"([kind,hp],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp)\",\"([kind,hp,xp,rank,id],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp,xp,rank,id)\");\nif(!s.includes(\"allies.map(e=>[e.kind,e.hp])\"))throw Error(\"allies.map(e=>[e.kind,e.hp])\");s=s.replaceAll(\"allies.map(e=>[e.kind,e.hp])\",\"allies.map(e=>[e.kind,e.hp,e.xp,e.rank,e.id])\");\nif(!s.includes(\" function settle(win){\"))throw Error(\" function settle(win){\");s=s.replaceAll(\" function settle(win){\",\" function settle(win){\\n  const count=allies.length\\n  for(let e of ready())e.xp+=1\");\nif(!s.includes(\"  save()\\n }\\n function struck\"))throw Error(\"  save()\\n }\\n function struck\");s=s.replaceAll(\"  save()\\n }\\n function struck\",\"  deck.log?.record(win,count-allies.length,allies.length-ready().length)\\n  save()\\n }\\n function struck\");\nif(!s.includes(\"arrows.push({o,v,life:1.34})\"))throw Error(\"arrows.push({o,v,life:1.34})\");s=s.replaceAll(\"arrows.push({o,v,life:1.34})\",\"arrows.push({o,v,life:1.34,power:1+e.rank})\");\nif(!s.includes(\"hit(e,1);a.life=0\"))throw Error(\"hit(e,1);a.life=0\");s=s.replaceAll(\"hit(e,1);a.life=0\",\"hit(e,a.power);a.life=0\");\nif(!s.includes(\"act.hit.add(target);hit(target,1)\"))throw Error(\"act.hit.add(target);hit(target,1)\");s=s.replaceAll(\"act.hit.add(target);hit(target,1)\",\"act.hit.add(target);hit(target,1+e.rank)\");\nif(!s.includes(\"e.cd=hungry?2.83:1.63\"))throw Error(\"e.cd=hungry?2.83:1.63\");s=s.replaceAll(\"e.cd=hungry?2.83:1.63\",\"e.cd=(hungry?2.83:1.63)-e.rank*.169\");\nif(!s.includes(\"e.cd=hungry?3.11:stationed?1.47:1.897\"))throw Error(\"e.cd=hungry?3.11:stationed?1.47:1.897\");s=s.replaceAll(\"e.cd=hungry?3.11:stationed?1.47:1.897\",\"e.cd=(hungry?3.11:stationed?1.47:1.897)-e.rank*.261\");\nfs.writeFileSync(p,s);}\n {let p=\"siege.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"own(true);s.mode='idle';s.progress=0;war.end(true);\"))throw Error(\"own(true);s.mode='idle';s.progress=0;war.end(true);\");s=s.replaceAll(\"own(true);s.mode='idle';s.progress=0;war.end(true);\",\"own(true);s.progress=0;war.end(true);s.mode='idle';\");\nfs.writeFileSync(p,s);}\n {let p=\"counter.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"s.mode='idle';s.progress=0\\n   for\"))throw Error(\"s.mode='idle';s.progress=0\\n   for\");s=s.replaceAll(\"s.mode='idle';s.progress=0\\n   for\",\"s.progress=0\\n   for\");\nif(!s.includes(\"if(war.state==='fight')war.end(ok)\"))throw Error(\"if(war.state==='fight')war.end(ok)\");s=s.replaceAll(\"if(war.state==='fight')war.end(ok)\",\"if(war.state==='fight')war.end(ok)\\n   s.mode='idle'\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 124,
+      "by": "Codex"
+    },
+    {
+      "ms": 3344137,
+      "command": "exit",
+      "detail": "",
+      "number": 124,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3344241,
+      "command": "diff",
+      "detail": "修改 src/act/feng/company.js，修改 src/act/feng/counter.js，修改 src/act/feng/knight.js，修改 src/act/feng/siege.js",
+      "number": 124,
+      "changed": [
+        {
+          "file": "src/act/feng/company.js",
+          "op": "修改",
+          "patch": "@@ -12,22 +12,23 @@\n  const panel=node('trade'),line=node('ranks'),signs=[node('seller'),node('seller')]\n  let hungry=false,near=0,last=0\n  const party={allies,folk,near:0}\n- function hire(kind,x,z,hp){\n+ const names=['岩柏','安笙','岑野','弥川','黎照','鹤舟','林川','乌衡']\n+ function hire(kind,x,z,hp,xp=0,rank=0,id){\n   const archer=kind==='bow'\n   let e=soldier(x,z,archer?0x16704f:0xd33517,archer?'林弓':'赤盾',archer?'archer':'guard')\n   deck.foes.pop();e.label.remove()\n   e.ch.collider.setSensor(true)\n-  e.kind=kind;e.max=archer?3:5;e.hp=hp??e.max;e.dead=e.hp<=0;e.fall=0;e.path=[];e.next=0;e.friendly=true\n+  e.kind=kind;e.rank=rank;e.xp=xp;e.id=id??names.findIndex((v,i)=>!allies.some(a=>a.id===i));e.personal=names[e.id]||'谷卫';e.model.promote(rank);e.max=(archer?3:5)+rank*2;e.hp=hp??e.max;e.dead=e.hp<=0;e.fall=0;e.path=[];e.next=0;e.friendly=true\n   e.model.root.scale.setScalar(archer?.946:.98)\n   allies.push(e);return e\n  }\n  try{\n   let data=JSON.parse(store.getItem('feng.host')||'[]')\n-  if(Array.isArray(data))data.slice(0,6).forEach(([kind,hp],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp))\n+  if(Array.isArray(data))data.slice(0,6).forEach(([kind,hp,xp,rank,id],i)=>hire(kind,i%2?-2.44:2.44,-1-Math.floor(i/2)*1.46,hp,xp,rank,id))\n  }catch{}\n  function save(){\n   war.save()\n-  try{store.setItem('feng.host',JSON.stringify(allies.map(e=>[e.kind,e.hp])))}catch{}\n+  try{store.setItem('feng.host',JSON.stringify(allies.map(e=>[e.kind,e.hp,e.xp,e.rank,e.id])))}catch{}\n  }\n  function ready(){return allies.filter(e=>!e.dead)}\n  function teleport(e,x,z){\n@@ -65,11 +66,14 @@\n    save()\n  }\n  function settle(win){\n+  const count=allies.length\n+  for(let e of ready())e.xp+=1\n   for(let e of [...allies]){\n    if(e.dead&&(!win||e.fatal)){\n     allies.splice(allies.indexOf(e),1);lost.push(e);e.model.root.visible=false;e.ch.collider.setEnabled(false)\n    }\n   }\n+  deck.log?.record(win,count-allies.length,allies.length-ready().length)\n   save()\n  }\n  function struck(e,by,pos){\n@@ -98,7 +102,7 @@\n   let end=V(...target.ch.feet),t=start.distanceTo(end)/26\n   end.y+=1.248;end.x+=target.ch.vel[0]*t*.81;end.z+=target.ch.vel[2]*t*.81\n   const v=end.sub(start).multiplyScalar(1/t);v.y+=4.91*t\n-  o.position.copy(start);arrows.push({o,v,life:1.34});sound('swish',.31)\n+  o.position.copy(start);arrows.push({o,v,life:1.34,power:1+e.rank});sound('swish',.31)\n  }\n  function tickArrows(){\n   for(let i=arrows.length-1;i>=0;i--){\n@@ -108,7 +112,7 @@\n    if(phys.sweepBall(from.toArray(),a.v.clone().normalize().toArray(),from.distanceTo(p),.035,null,true)<from.distanceTo(p)-.001)a.life=0\n    if(a.life>0)for(let e of enemies){\n     if(!e.dead&&contact({base:from,end:p},null,e.ch.feet,.421,.42,1.69)){\n-     hit(e,1);a.life=0;break\n+     hit(e,a.power);a.life=0;break\n     }\n    }\n    if(a.life<=0){scene.remove(a.o);a.o.children[0].geometry.dispose();arrows.splice(i,1)}\n@@ -136,13 +140,13 @@\n      if(d<5&&!stationed)v=-2.74\n      if(mode==='charge'&&d>7)v=4.76\n      e.draw=sat(1-e.cd/.98)\n-     if(e.cd<0){shoot(e,target);e.cd=hungry?3.11:stationed?1.47:1.897;e.draw=0}\n+     if(e.cd<0){shoot(e,target);e.cd=(hungry?3.11:stationed?1.47:1.897)-e.rank*.261;e.draw=0}\n     }\n    }else{\n     if(d>1.598){[a,v]=war.route(e,q,clamp((d-1.317)*3.5,1.41,5.64))}\n     else if(d<1.18)v=-1.206\n     if(!e.act&&d<1.907&&e.cd<=0){\n-     e.act=attack(e.swings++%2?1:-1,.48);e.cd=hungry?2.83:1.63\n+     e.act=attack(e.swings++%2?1:-1,.48);e.cd=(hungry?2.83:1.63)-e.rank*.169\n     }\n     if(!e.act&&e.cd>.33&&d<2.7)shield=1\n    }\n@@ -171,7 +175,7 @@\n   e.trail(h,edge)\n   if(q&&edge&&act&&!act.hit.size&&target&&q===target.ch.feet){\n    if(contact(edge,act.last,q,.373,.484,1.663)){\n-    act.hit.add(target);hit(target,1)\n+    act.hit.add(target);hit(target,1+e.rank)\n    }\n    act.last=edge\n   }\n",
+          "hash": "31264892b6e0df3ea4dae4f659df01dfbf44c0b7ef0859dcfdc0c54fc6372dd3"
+        },
+        {
+          "file": "src/act/feng/counter.js",
+          "op": "修改",
+          "patch": "@@ -28,11 +28,12 @@\n   war.kit.save()\n  }\n  function outcome(ok){\n-   s.mode='idle';s.progress=0\n+   s.progress=0\n    for(let f of flags)f.visible=false\n    s.own(ok)\n    for(let e of war.enemies){e.dead=true;e.fall=1;e.act=null}\n    if(war.state==='fight')war.end(ok)\n+   s.mode='idle'\n    if(ok){w.coins+=50;w.food+=4}\n    end=ok?'旗定烬石':'山城失守';saveEnd=end;store.setItem('feng.end',end)\n    armed=false;map.save()\n",
+          "hash": "83a9924461edec565820455401ef1b04657a01f9f6613717b99a25b18f217553"
+        },
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -121,6 +121,23 @@\n   }\n   bake(q);bow.userData.quiver=q\n  }\n+ const honors=group(head)\n+ for(let s of [-1,1]){\n+  for(let i=0;i<3;i++)rod(honors,archer?ivory:gold,[s*.129,.154+i*.041,0],[s*(.276-i*.038),.292+.069*i,-.151],.043,.009,5)\n+ }\n+ loft(honors,gold,[[.204,.2,.212],[.241,.193,.21]],12)\n+ bake(honors)\n+ honors.visible=false\n+ function promote(n){\n+  honors.visible=n>0\n+  mark.scale.setScalar(1+n*.173)\n+  if(bow)bow.scale.setScalar(1+n*.12)\n+  if(n){\n+   sword.children[0].material.color.set(0xffce72)\n+   shield.scale.setScalar(1.12+n*.06)\n+   mantle.material.color.set(n>1?0xffbb7d:0xffedba)\n+  }\n+ }\n  function pose(t,speed,turn,horse,walk=null,f=null){\n   let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n   chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n@@ -200,5 +217,5 @@\n   if(foe&&blade&&blade.p>.61&&!blade.live&&blade.q===0)sword.children[0].material.emissive.setRGB(.84,.225,.071)\n   horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n  }\n- return {root,pose,sword,shield}\n+ return {root,pose,sword,shield,promote}\n }\n",
+          "hash": "32efcb37b596c93bfe2a2035276213507f8d6a575031c837e3189a2d5237b3e2"
+        },
+        {
+          "file": "src/act/feng/siege.js",
+          "op": "修改",
+          "patch": "@@ -70,7 +70,7 @@\n     if(inside&&secure)s.progress+=h/2.156\n     else s.progress=max(0,s.progress-h*.111)\n     if(s.progress>=1){\n-      own(true);s.mode='idle';s.progress=0;war.end(true);war.reward+=65;war.wallet.coins+=65;map.save();deck.say('烬石堡归降')\n+      own(true);s.progress=0;war.end(true);s.mode='idle';war.reward+=65;war.wallet.coins+=65;map.save();deck.say('烬石堡归降')\n     }\n    }\n    for(let e of s.archers)if(!e.dead&&s.mode==='attack'){\n",
+          "hash": "01f993d1ecbed298f45f2489473e1d8742ec84539d427eada29e90e3052926e2"
+        }
+      ]
+    },
+    {
+      "ms": 3411385,
+      "command": "exec",
+      "detail": "cat > src/act/feng/camp.js <<'EOF'\nimport './camp.css'\nexport function encamp({ch,canvas,store},deck,map,market,fort,sound){\n const {war}=deck,{party,wallet:w}=war\n let host=party.allies\n let ui=document.createElement('div')\n ui.id='tent'\n document.body.append(ui)\n const button=document.createElement('button')\n button.id='tentKey';button.innerHTML='<strong>N</strong> 营帐 · 暂停'\n document.body.append(button)\n let logs=[]\n try{let old=JSON.parse(store.getItem('feng.log')||'[]');if(Array.isArray(old))logs=old.slice(0,5)}catch{}\n const data={active:false,selected:0,guide:false}\n let note=''\n function saveLog(){try{store.setItem('feng.log',JSON.stringify(logs))}catch{}}\n function record(win,lost,wounded){\n  const mode=fort.mode==='defense'?'守城':fort.mode==='attack'?'攻城':market.escort===2?'护送':'野战'\n  logs.unshift({mode,win,lost,wounded,day:1+Math.floor(map.clock/24),silver:win?war.reward+(mode==='攻城'?65:mode==='守城'?50:0):-war.reward})\n  logs.splice(5);saveLog()\n }\n function reset(){logs=[];saveLog();data.selected=0}\n function toggle(on=!data.active){\n   if(fort.counter.end)return\n   data.active=on;data.guide=false;note=''\n   if(on){\n     data.selected=Math.min(data.selected,Math.max(0,host.length-1))\n     document.exitPointerLock?.()\n     update()\n   }else{ui.innerHTML='';canvas.focus()}\n   ui.classList.toggle('open',on)\n }\n function advance(e){\n  if(!e)return\n  if(e.dead)return note='先到风车驿整补这名伤兵。'\n  if(war.state==='fight'||map.march)return note='战斗或行军期间不能晋升。'\n  if(e.rank>=2)return note='已晋至最高军阶。'\n  let cost=(e.rank+1)*9,qual=e.rank?3:1\n  if(e.xp<qual)return note='资历不足。存活一战积一份资历。'\n  if(w.coins<cost||w.food<1)return note='银币或口粮不足。'\n  w.coins-=cost;w.food--;e.rank++;e.max+=2;e.hp+=2\n  e.model.promote(e.rank)\n  note=e.personal+' 晋升 · 生命上限 +2，伤害 +1，出手加快'\n  party.save();map.save();sound('gear')\n }\n const options=[\n ['驭马与探路','W 前进，A / D 转向，S 勒停，Z 缓行，Shift 疾驰。鼠标拖动环视，滚轮缩放；Q / E 也能转镜头。'],\n ['下马与招募','F 上下马，R 召马，空格跃栏。右靶旁 1 招赤盾、2 招林弓；过栏粮摊 3 买粮、5 补箭，两处按 4 医治。'],\n ['剑盾与骑射','H 左斩、J 或左键右斩，蓄势后松手，K 或右键盾挡。U 换弓，按住 J 拉弦，K 聚焦，鼠标或 Q/E、I/O 瞄准。'],\n ['临阵与号令','B 迎战，停马再按 B 转向敌人。Tab 指挥，1 / 2 / 3 选盾、弓、全队，X 变阵，点地面坚守，C 冲锋，V 跟随。战败 T 起身。'],\n ['经商与远征','据点 G 买卖和换装。M 开地图，点击目的地或 1～5 选城、6/7 选敌，空格行军。P 保存位置，战斗需结束后保存。'],\n ['攻城与守城','地图 4 到烬石堡，Y 攻城，撞门后补剑；内庭大旗旁清敌占领。再按 Y 布防，1 固门、2 弩台，Y 开战。结局 L 继续，N 两次开新局。']]\n function next(){\n  if(fort.mode==='attack')return fort.gate?'加速冲门，贴近后按 J 破门。':'冲到大旗下，清除旗旁守军。'\n  if(fort.mode==='defense')return '守住庭院，击溃冲门的步兵。'\n  if(war.state==='lost')return '离开营帐，按 T 重整队伍。'\n  if(war.state==='fight')return 'Tab 指挥队伍。敌在身后时，停马按 B 转向。'\n  if(market.escort)return '护送盐车抵达盐岬镇：M → 2 → 空格。'\n  if(fort.owned)return '城已易帜。回到烬石堡，按 Y 筹备防御。'\n  if(host.some(e=>e.dead))return '风车驿募兵官或粮摊旁，按 4 治疗伤兵。'\n  if(!host.length&&w.coins>=10)return '起点直行至右靶附近，1 招步兵，2 招弓手。'\n  if(w.food<2||w.coins<10)return '在商行补给或赚差价：风车驿买酒，盐岬镇卖出。'\n  if(!w.wins)return '按 B 与巡队交战。幸存者累积资历，此处可晋升。'\n  return '补齐钱粮，M → 4 → 空格前往烬石堡。'\n }\n const emblem=bow=>'<svg viewBox=\"0 0 34 40\" width=\"30\"><path fill=\"'+(bow?'#176756':'#9e3721')+'\" stroke=\"#d2af6a\" d=\"M2 2H32V29L17 38L2 29Z\"/><path fill=\"none\" stroke=\"#ffdf98\" stroke-width=\"2.5\" d=\"'+(bow?'M9 26L24 10M14 10H24V20M7 17L16 27':'M8 12L17 8L26 12V19L17 28L8 19Z M17 8V28')+'\"/></svg>'\n function update(){\n  const e=host[data.selected],menu=data.guide\n  let rows=host.map((a,i)=>'<button data-k=\"'+(i+1)+'\" class=\"roster '+(e===a?'chosen':'')+'\"><em>'+(i+1)+'</em>'+emblem(a.kind==='bow')+'<span>'+a.personal+' · '+a.name+'<small>'+['新锐','精兵','亲卫'][a.rank]+'　资历 '+a.xp+' 战</small></span><i>'+(a.dead?'重伤':a.hp+' / '+a.max)+'</i></button>').join('')\n  let upgrade=e?.rank===2?'已至亲卫':e?'晋升　'+(e.rank?3:1)+' 战 · '+(e.rank+1)*9+' 银 · 1 粮':''\n  let details='<div class=\"roll\"><div class=\"troops\"><h3>麾下将士　'+party.ready().length+' / 6</h3>'+ (rows||'<p>尚未招募。赤盾步兵擅长近战，林弓从后排射击。</p>')+(e?'<div class=\"rankOps\"><button data-k=\"R\">R　'+upgrade+'</button><button data-k=\"X\">X　置首</button></div>':'')+'</div>'\n  let journal=logs.slice(0,4).map(l=>'<div class=\"logline\"><span>第 '+Number(l.day)+' 日　'+(['野战','攻城','护送','守城'].includes(l.mode)?l.mode:'会战')+'</span><b>'+(l.win?'胜':'负')+'</b><span>'+(l.silver>=0?'+':'')+Number(l.silver)+' 银　伤 '+Number(l.wounded)+' · 亡 '+Number(l.lost)+'</span></div>').join('')\n  details+='<div><h3>行装与物资</h3><p>'+(market.blade?'锻脊剑':'骑剑')+'　'+(market.coat?'环片甲':'轻甲')+'　'+(market.bow?'角木弓':'短弓')+'　箭 '+w.arrows+'<br>细盐 '+market.cargo[0]+'　赤铜 '+market.cargo[1]+'　麦酒 '+market.cargo[2]+'</p><h3>战果　'+w.wins+' 胜 · '+w.losses+' 负</h3>'+(journal||'<p>战后在这里记录收获与伤亡。</p>')+'<h3>此刻可以</h3><p>'+next()+'</p></div></div>'\n  let guide='<div class=\"guideText\">'+options.map(([a,b])=>'<div><h3>'+a+'</h3><p>'+b+'</p></div>').join('')+'</div>'\n  ui.innerHTML='<section><header><div><b>烽原　营帐</b>　<span>已暂停</span></div><span>生命 '+war.hp+'　银币 '+w.coins+'　粮 '+w.food+'</span></header>'+(menu?guide:details)+'<footer><span>'+(note||'幸存一战积一份资历。')+'</span><div><button data-k=\"H\">H　'+(menu?'名册':'行军手册')+'</button><button data-k=\"N\">N　返回</button></div></footer></section>'\n }\n function key(n){\n  note=''\n  if(n==='N'||n==='Escape'){toggle(false);return}\n  if(n==='H')data.guide=!data.guide\n  if(!data.guide){\n    if(Number(n)>0&&host[Number(n)-1])data.selected=+n-1\n    if(n==='R')advance(host[data.selected])\n    if(n==='X'&&host.length){\n     if(war.state==='fight')note='战斗中不能改动行列。'\n     else{host.unshift(...host.splice(data.selected,1));data.selected=0;party.save();note='已移到行列之首。'}\n    }\n  }\n  update()\n }\n button.onclick=()=>toggle()\n ui.onclick=e=>{let n=e.target.closest('button')?.dataset.k;if(n)key(n)}\n document.addEventListener('visibilitychange',()=>{if(document.hidden&&!data.active)toggle(true)})\n function handle(i){\n  if(data.active){\n   for(let k of i.pressed)key(k.replace(/^Key|^Digit/,''))\n   return true\n  }\n  if((i.pressed.has('KeyN')||i.pressed.has('Escape')&&!party.cmd.active&&!market.open)&&!fort.counter.end){\n   toggle(true);return true\n  }\n  return false\n }\n return Object.assign(data,{record,reset,handle,toggle,get logs(){return logs}})\n}\nEOF",
+      "number": 125,
+      "by": "Codex"
+    },
+    {
+      "ms": 3411517,
+      "command": "exit",
+      "detail": "",
+      "number": 125,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3411600,
+      "command": "diff",
+      "detail": "新增 src/act/feng/camp.js",
+      "number": 125,
+      "changed": [
+        {
+          "file": "src/act/feng/camp.js",
+          "op": "新增",
+          "patch": "+import './camp.css'\n+export function encamp({ch,canvas,store},deck,map,market,fort,sound){\n+ const {war}=deck,{party,wallet:w}=war\n+ let host=party.allies\n+ let ui=document.createElement('div')\n+ ui.id='tent'\n+ document.body.append(ui)\n+ const button=document.createElement('button')\n+ button.id='tentKey';button.innerHTML='<strong>N</strong> 营帐 · 暂停'\n+ document.body.append(button)\n+ let logs=[]\n+ try{let old=JSON.parse(store.getItem('feng.log')||'[]');if(Array.isArray(old))logs=old.slice(0,5)}catch{}\n+ const data={active:false,selected:0,guide:false}\n+ let note=''\n+ function saveLog(){try{store.setItem('feng.log',JSON.stringify(logs))}catch{}}\n+ function record(win,lost,wounded){\n+  const mode=fort.mode==='defense'?'守城':fort.mode==='attack'?'攻城':market.escort===2?'护送':'野战'\n+  logs.unshift({mode,win,lost,wounded,day:1+Math.floor(map.clock/24),silver:win?war.reward+(mode==='攻城'?65:mode==='守城'?50:0):-war.reward})\n+  logs.splice(5);saveLog()\n+ }\n+ function reset(){logs=[];saveLog();data.selected=0}\n+ function toggle(on=!data.active){\n+   if(fort.counter.end)return\n+   data.active=on;data.guide=false;note=''\n+   if(on){\n+     data.selected=Math.min(data.selected,Math.max(0,host.length-1))\n+     document.exitPointerLock?.()\n+     update()\n+   }else{ui.innerHTML='';canvas.focus()}\n+   ui.classList.toggle('open',on)\n+ }\n+ function advance(e){\n+  if(!e)return\n+  if(e.dead)return note='先到风车驿整补这名伤兵。'\n+  if(war.state==='fight'||map.march)return note='战斗或行军期间不能晋升。'\n+  if(e.rank>=2)return note='已晋至最高军阶。'\n+  let cost=(e.rank+1)*9,qual=e.rank?3:1\n+  if(e.xp<qual)return note='资历不足。存活一战积一份资历。'\n+  if(w.coins<cost||w.food<1)return note='银币或口粮不足。'\n+  w.coins-=cost;w.food--;e.rank++;e.max+=2;e.hp+=2\n+  e.model.promote(e.rank)\n+  note=e.personal+' 晋升 · 生命上限 +2，伤害 +1，出手加快'\n+  party.save();map.save();sound('gear')\n+ }\n+ const options=[\n+ ['驭马与探路','W 前进，A / D 转向，S 勒停，Z 缓行，Shift 疾驰。鼠标拖动环视，滚轮缩放；Q / E 也能转镜头。'],\n+ ['下马与招募','F 上下马，R 召马，空格跃栏。右靶旁 1 招赤盾、2 招林弓；过栏粮摊 3 买粮、5 补箭，两处按 4 医治。'],\n+ ['剑盾与骑射','H 左斩、J 或左键右斩，蓄势后松手，K 或右键盾挡。U 换弓，按住 J 拉弦，K 聚焦，鼠标或 Q/E、I/O 瞄准。'],\n+ ['临阵与号令','B 迎战，停马再按 B 转向敌人。Tab 指挥，1 / 2 / 3 选盾、弓、全队，X 变阵，点地面坚守，C 冲锋，V 跟随。战败 T 起身。'],\n+ ['经商与远征','据点 G 买卖和换装。M 开地图，点击目的地或 1～5 选城、6/7 选敌，空格行军。P 保存位置，战斗需结束后保存。'],\n+ ['攻城与守城','地图 4 到烬石堡，Y 攻城，撞门后补剑；内庭大旗旁清敌占领。再按 Y 布防，1 固门、2 弩台，Y 开战。结局 L 继续，N 两次开新局。']]\n+ function next(){\n+  if(fort.mode==='attack')return fort.gate?'加速冲门，贴近后按 J 破门。':'冲到大旗下，清除旗旁守军。'\n+  if(fort.mode==='defense')return '守住庭院，击溃冲门的步兵。'\n+  if(war.state==='lost')return '离开营帐，按 T 重整队伍。'\n+  if(war.state==='fight')return 'Tab 指挥队伍。敌在身后时，停马按 B 转向。'\n+  if(market.escort)return '护送盐车抵达盐岬镇：M → 2 → 空格。'\n+  if(fort.owned)return '城已易帜。回到烬石堡，按 Y 筹备防御。'\n+  if(host.some(e=>e.dead))return '风车驿募兵官或粮摊旁，按 4 治疗伤兵。'\n+  if(!host.length&&w.coins>=10)return '起点直行至右靶附近，1 招步兵，2 招弓手。'\n+  if(w.food<2||w.coins<10)return '在商行补给或赚差价：风车驿买酒，盐岬镇卖出。'\n+  if(!w.wins)return '按 B 与巡队交战。幸存者累积资历，此处可晋升。'\n+  return '补齐钱粮，M → 4 → 空格前往烬石堡。'\n+ }\n+ const emblem=bow=>'<svg viewBox=\"0 0 34 40\" width=\"30\"><path fill=\"'+(bow?'#176756':'#9e3721')+'\" stroke=\"#d2af6a\" d=\"M2 2H32V29L17 38L2 29Z\"/><path fill=\"none\" stroke=\"#ffdf98\" stroke-width=\"2.5\" d=\"'+(bow?'M9 26L24 10M14 10H24V20M7 17L16 27':'M8 12L17 8L26 12V19L17 28L8 19Z M17 8V28')+'\"/></svg>'\n+ function update(){\n+  const e=host[data.selected],menu=data.guide\n+  let rows=host.map((a,i)=>'<button data-k=\"'+(i+1)+'\" class=\"roster '+(e===a?'chosen':'')+'\"><em>'+(i+1)+'</em>'+emblem(a.kind==='bow')+'<span>'+a.personal+' · '+a.name+'<small>'+['新锐','精兵','亲卫'][a.rank]+'　资历 '+a.xp+' 战</small></span><i>'+(a.dead?'重伤':a.hp+' / '+a.max)+'</i></button>').join('')\n+  let upgrade=e?.rank===2?'已至亲卫':e?'晋升　'+(e.rank?3:1)+' 战 · '+(e.rank+1)*9+' 银 · 1 粮':''\n+  let details='<div class=\"roll\"><div class=\"troops\"><h3>麾下将士　'+party.ready().length+' / 6</h3>'+ (rows||'<p>尚未招募。赤盾步兵擅长近战，林弓从后排射击。</p>')+(e?'<div class=\"rankOps\"><button data-k=\"R\">R　'+upgrade+'</button><button data-k=\"X\">X　置首</button></div>':'')+'</div>'\n+  let journal=logs.slice(0,4).map(l=>'<div class=\"logline\"><span>第 '+Number(l.day)+' 日　'+(['野战','攻城','护送','守城'].includes(l.mode)?l.mode:'会战')+'</span><b>'+(l.win?'胜':'负')+'</b><span>'+(l.silver>=0?'+':'')+Number(l.silver)+' 银　伤 '+Number(l.wounded)+' · 亡 '+Number(l.lost)+'</span></div>').join('')\n+  details+='<div><h3>行装与物资</h3><p>'+(market.blade?'锻脊剑':'骑剑')+'　'+(market.coat?'环片甲':'轻甲')+'　'+(market.bow?'角木弓':'短弓')+'　箭 '+w.arrows+'<br>细盐 '+market.cargo[0]+'　赤铜 '+market.cargo[1]+'　麦酒 '+market.cargo[2]+'</p><h3>战果　'+w.wins+' 胜 · '+w.losses+' 负</h3>'+(journal||'<p>战后在这里记录收获与伤亡。</p>')+'<h3>此刻可以</h3><p>'+next()+'</p></div></div>'\n+  let guide='<div class=\"guideText\">'+options.map(([a,b])=>'<div><h3>'+a+'</h3><p>'+b+'</p></div>').join('')+'</div>'\n+  ui.innerHTML='<section><header><div><b>烽原　营帐</b>　<span>已暂停</span></div><span>生命 '+war.hp+'　银币 '+w.coins+'　粮 '+w.food+'</span></header>'+(menu?guide:details)+'<footer><span>'+(note||'幸存一战积一份资历。')+'</span><div><button data-k=\"H\">H　'+(menu?'名册':'行军手册')+'</button><button data-k=\"N\">N　返回</button></div></footer></section>'\n+ }\n+ function key(n){\n+  note=''\n+  if(n==='N'||n==='Escape'){toggle(false);return}\n+  if(n==='H')data.guide=!data.guide\n+  if(!data.guide){\n+    if(Number(n)>0&&host[Number(n)-1])data.selected=+n-1\n+    if(n==='R')advance(host[data.selected])\n+    if(n==='X'&&host.length){\n+     if(war.state==='fight')note='战斗中不能改动行列。'\n+     else{host.unshift(...host.splice(data.selected,1));data.selected=0;party.save();note='已移到行列之首。'}\n+    }\n+  }\n+  update()\n+ }\n+ button.onclick=()=>toggle()\n+ ui.onclick=e=>{let n=e.target.closest('button')?.dataset.k;if(n)key(n)}\n+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!data.active)toggle(true)})\n+ function handle(i){\n+  if(data.active){\n+   for(let k of i.pressed)key(k.replace(/^Key|^Digit/,''))\n+   return true\n+  }\n+  if((i.pressed.has('KeyN')||i.pressed.has('Escape')&&!party.cmd.active&&!market.open)&&!fort.counter.end){\n+   toggle(true);return true\n+  }\n+  return false\n+ }\n+ return Object.assign(data,{record,reset,handle,toggle,get logs(){return logs}})\n+}\n+",
+          "hash": "4670afd63a4a16b34a958bc8009369ddfbc90242f7c079fdb4a6d224fc16cab0"
+        }
+      ]
+    },
+    {
+      "ms": 3542288,
+      "command": "exec",
+      "detail": "cat > src/act/feng/camp.css <<'EOF'\n#tentKey{\n position:fixed;right:3%;bottom:5%;padding:7px 11px;letter-spacing:1px;\n color:#f6eacf;background:#182320ad;border:1px solid #ceac7991;border-radius:2px;\n font:13px serif;cursor:pointer;box-shadow:0 2px 6px #1a120e40\n}\n#tentKey strong{color:#ffd98d;padding-right:5px}\n#tent{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:radial-gradient(#15232b45,#080f13ac);font:14px/1.75 system-ui,\"Microsoft YaHei\",sans-serif;letter-spacing:1px;color:#ede6d4}\n#tent.open{display:grid}\n#tent section{width:min(795px,92vw);max-height:91vh;overflow:auto;background:linear-gradient(120deg,#222e30f5,#141c1df5 53%,#172122fa);box-shadow:0 15px 69px #0c090780,0 0 0 5px #191c1bad;border:1px solid #af8c50}\n#tent header,#tent footer{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:18px 27px;flex-wrap:wrap}\n#tent header{border-bottom:1px solid #b593535e;background:linear-gradient(90deg,#62251d91,transparent)}\n#tent header b{font:700 24px serif;letter-spacing:5px;color:#ffe3a2}\n#tent header span{color:#efd398}\n#tent .roll,#tent .guideText{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;padding:16px 27px}\n#tent h3{font:bold 16px serif;letter-spacing:2px;color:#f4cf84;margin:8px 0 10px}\n#tent p{font-size:13px;color:#d3d6cc;line-height:1.83;margin:0 0 18px}\n#tent button{cursor:pointer;color:#fbe1a5;font:13px serif;letter-spacing:1px;border:1px solid #947947;padding:8px 12px;background:#3934267a}\n#tent .roster{width:100%;display:flex;align-items:center;text-align:left;gap:13px;color:#fff3d7;margin-bottom:4px;min-height:51px;background:#ffffff05;border-color:#fff1b91c;font-size:15px;padding:6px 11px}\n#tent .roster.chosen,#tent button:hover{background:#dac08120;border-color:#daad5c}\n#tent .roster em{font:15px Georgia;color:#c1aa7b}\n#tent .roster small{display:block;font:12px system-ui;margin-top:3px;color:#b7b9ab}\n#tent .roster i{margin-left:auto;font:14px Georgia,serif;color:#ffe2a5}\n#tent .rankOps{display:flex;margin-top:13px;gap:8px}\n#tent .rankOps button{padding:8px;font-size:12px}\n#tent .logline{border-bottom:1px solid #d5b77929;padding:4px 0;display:flex;justify-content:space-between;gap:6px;font-size:12px}\n#tent .logline b{color:#ffe3a6}\n#tent footer{border-top:1px solid #b593535e;color:#d0b380;font-size:12px}\n#tent footer button{margin-left:6px}\n#tent footer button:last-child{background:#8c452d}\n#steppe #keys,#steppe:not(.inBattle):not(.drawingBow) .cutHint{display:none}\n#steppe .mapKey{right:3%;top:calc(4% + 50px)}\n#steppe .shopKey{top:calc(4% + 73px)}\n#steppe .weapon{bottom:calc(5% + 44px)}\n#steppe .cutHint{bottom:calc(5% + 70px)}\n#steppe.inBattle .mapKey,#steppe.inBattle .shopKey:empty{display:none}\n#steppe .health{bottom:calc(5% + 55px);width:176px}\n#steppe .quickOrder{bottom:calc(5% + 89px)}\n#steppe #gait{width:176px}\n#steppe .ranks{top:calc(4% + 58px)}\n@media(max-width:755px){\n #tent .roll,#tent .guideText{grid-template-columns:1fr;padding:10px 15px}\n #tent header,#tent footer{padding:11px 14px}\n #tent header b{font-size:19px}\n #tent footer span{font-size:11px}\n #steppe .health,#steppe #gait{width:142px}\n #steppe .health div{font-size:11px}\n #steppe .health{bottom:calc(5% + 46px)}\n #steppe .quickOrder{bottom:calc(5% + 74px)}\n #steppe .siegeBar{top:26%;font-size:11px;letter-spacing:0}\n #steppe .ranks{font-size:11px}\n}\n@media(pointer:coarse){#tentKey{bottom:3%;right:42%}#steppe .health{bottom:calc(25% + 46px)}}\nEOF",
+      "number": 126,
+      "by": "Codex"
+    },
+    {
+      "ms": 3542350,
+      "command": "exit",
+      "detail": "",
+      "number": 126,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3542435,
+      "command": "diff",
+      "detail": "新增 src/act/feng/camp.css",
+      "number": 126,
+      "changed": [
+        {
+          "file": "src/act/feng/camp.css",
+          "op": "新增",
+          "patch": "+#tentKey{\n+ position:fixed;right:3%;bottom:5%;padding:7px 11px;letter-spacing:1px;\n+ color:#f6eacf;background:#182320ad;border:1px solid #ceac7991;border-radius:2px;\n+ font:13px serif;cursor:pointer;box-shadow:0 2px 6px #1a120e40\n+}\n+#tentKey strong{color:#ffd98d;padding-right:5px}\n+#tent{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:radial-gradient(#15232b45,#080f13ac);font:14px/1.75 system-ui,\"Microsoft YaHei\",sans-serif;letter-spacing:1px;color:#ede6d4}\n+#tent.open{display:grid}\n+#tent section{width:min(795px,92vw);max-height:91vh;overflow:auto;background:linear-gradient(120deg,#222e30f5,#141c1df5 53%,#172122fa);box-shadow:0 15px 69px #0c090780,0 0 0 5px #191c1bad;border:1px solid #af8c50}\n+#tent header,#tent footer{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:18px 27px;flex-wrap:wrap}\n+#tent header{border-bottom:1px solid #b593535e;background:linear-gradient(90deg,#62251d91,transparent)}\n+#tent header b{font:700 24px serif;letter-spacing:5px;color:#ffe3a2}\n+#tent header span{color:#efd398}\n+#tent .roll,#tent .guideText{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;padding:16px 27px}\n+#tent h3{font:bold 16px serif;letter-spacing:2px;color:#f4cf84;margin:8px 0 10px}\n+#tent p{font-size:13px;color:#d3d6cc;line-height:1.83;margin:0 0 18px}\n+#tent button{cursor:pointer;color:#fbe1a5;font:13px serif;letter-spacing:1px;border:1px solid #947947;padding:8px 12px;background:#3934267a}\n+#tent .roster{width:100%;display:flex;align-items:center;text-align:left;gap:13px;color:#fff3d7;margin-bottom:4px;min-height:51px;background:#ffffff05;border-color:#fff1b91c;font-size:15px;padding:6px 11px}\n+#tent .roster.chosen,#tent button:hover{background:#dac08120;border-color:#daad5c}\n+#tent .roster em{font:15px Georgia;color:#c1aa7b}\n+#tent .roster small{display:block;font:12px system-ui;margin-top:3px;color:#b7b9ab}\n+#tent .roster i{margin-left:auto;font:14px Georgia,serif;color:#ffe2a5}\n+#tent .rankOps{display:flex;margin-top:13px;gap:8px}\n+#tent .rankOps button{padding:8px;font-size:12px}\n+#tent .logline{border-bottom:1px solid #d5b77929;padding:4px 0;display:flex;justify-content:space-between;gap:6px;font-size:12px}\n+#tent .logline b{color:#ffe3a6}\n+#tent footer{border-top:1px solid #b593535e;color:#d0b380;font-size:12px}\n+#tent footer button{margin-left:6px}\n+#tent footer button:last-child{background:#8c452d}\n+#steppe #keys,#steppe:not(.inBattle):not(.drawingBow) .cutHint{display:none}\n+#steppe .mapKey{right:3%;top:calc(4% + 50px)}\n+#steppe .shopKey{top:calc(4% + 73px)}\n+#steppe .weapon{bottom:calc(5% + 44px)}\n+#steppe .cutHint{bottom:calc(5% + 70px)}\n+#steppe.inBattle .mapKey,#steppe.inBattle .shopKey:empty{display:none}\n+#steppe .health{bottom:calc(5% + 55px);width:176px}\n+#steppe .quickOrder{bottom:calc(5% + 89px)}\n+#steppe #gait{width:176px}\n+#steppe .ranks{top:calc(4% + 58px)}\n+@media(max-width:755px){\n+ #tent .roll,#tent .guideText{grid-template-columns:1fr;padding:10px 15px}\n+ #tent header,#tent footer{padding:11px 14px}\n+ #tent header b{font-size:19px}\n+ #tent footer span{font-size:11px}\n+ #steppe .health,#steppe #gait{width:142px}\n+ #steppe .health div{font-size:11px}\n+ #steppe .health{bottom:calc(5% + 46px)}\n+ #steppe .quickOrder{bottom:calc(5% + 74px)}\n+ #steppe .siegeBar{top:26%;font-size:11px;letter-spacing:0}\n+ #steppe .ranks{font-size:11px}\n+}\n+@media(pointer:coarse){#tentKey{bottom:3%;right:42%}#steppe .health{bottom:calc(25% + 46px)}}\n+",
+          "hash": "4cca2b1f26d131a3b4d4dc25dfc8933cb705dd0baed731f612d61c1c7bedc19c"
+        }
+      ]
+    },
+    {
+      "ms": 3542437,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {siege}\"))throw Error(\"import {siege}\");s=s.replaceAll(\"import {siege}\",\"import {encamp} from './camp.js'\\nimport {siege}\");\nif(!s.includes(\" function step(i){\"))throw Error(\" function step(i){\");s=s.replaceAll(\" function step(i){\",\" const tent=battle.log=encamp(base,battle,map,market,fort,sound)\\n function step(i){\");\nif(!s.includes(\"  if(fort.counter.end){fort.read(i);\"))throw Error(\"  if(fort.counter.end){fort.read(i);\");s=s.replaceAll(\"  if(fort.counter.end){fort.read(i);\",\"  if(tent.handle(i)){steps++;requestAnimationFrame(frame);return}\\n  hud.classList.toggle('inBattle',battle.war.state==='fight')\\n  if(fort.counter.end){fort.read(i);\");\nif(!s.includes(\"ride,battle,map,market,view\"))throw Error(\"ride,battle,map,market,view\");s=s.replaceAll(\"ride,battle,map,market,view\",\"ride,battle,map,market,tent,view\");\nfs.writeFileSync(p,s);}\n {let p=\"company.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"?'红旗下招兵 · 木栏后补粮'\"))throw Error(\"?'红旗下招兵 · 木栏后补粮'\");s=s.replaceAll(\"?'红旗下招兵 · 木栏后补粮'\",\"?'红旗下招兵 · 木栏后补粮'\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 127,
+      "by": "Codex"
+    },
+    {
+      "ms": 3542508,
+      "command": "exit",
+      "detail": "",
+      "number": 127,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3542594,
+      "command": "diff",
+      "detail": "修改 src/act/feng/ride.js",
+      "number": 127,
+      "changed": [
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -1,6 +1,7 @@\n import {createInput} from '../input.js'\n import {damp,dampAngle} from '../camera-math.js'\n import {T,V,C,group,put,box,bulb,rod,bake,gold,ink,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {encamp} from './camp.js'\n import {siege} from './siege.js'\n import {trade} from './trade.js'\n import {atlas} from './atlas.js'\n@@ -91,6 +92,7 @@\n  const map=atlas(base,{land,scene,ride,hud,sound},battle)\n  const market=trade(base,{land,hud,scene,sound,hero},battle,map)\n  const fort=battle.war.siege=siege(base,{land,scene,hud,sound,ride,camera},battle,map)\n+ const tent=battle.log=encamp(base,battle,map,market,fort,sound)\n  function step(i){\n   phys.step(DT)\n   time+=DT;steps++;barn.transfer(DT)\n@@ -116,6 +118,8 @@\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   let i=input.read(dt)\n+  if(tent.handle(i)){steps++;requestAnimationFrame(frame);return}\n+  hud.classList.toggle('inBattle',battle.war.state==='fight')\n   if(fort.counter.end){fort.read(i);if(fort.counter.end){fort.draw(time,0);steps++;requestAnimationFrame(frame);return}}\n   if(market.tick(i)){steps++;requestAnimationFrame(frame);return}\n   if(map.update(i,dt)){steps++;requestAnimationFrame(frame);return}\n@@ -195,6 +199,6 @@\n   renderer.render(scene,camera)\n   requestAnimationFrame(frame)\n  }\n- window.__act={...base,ride,battle,map,market,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n+ window.__act={...base,ride,battle,map,market,tent,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n  requestAnimationFrame(frame)\n }\n",
+          "hash": "b5eb8105ce863507200ef1f6579077fded282ac3d6d937f7119e152667d354cd"
+        }
+      ]
+    },
+    {
+      "ms": 3581256,
+      "command": "exec",
+      "detail": "node /tmp/test.mjs @fresh 230,n @empty 200,h @guide | tail -14",
+      "number": 128,
+      "by": "Codex"
+    },
+    {
+      "ms": 3586446,
+      "command": "exit",
+      "detail": "    'M 行军图\\n' +\n    'G 商行\\n' +\n    '烽原　营帐　已暂停\\n' +\n    '生命 100　银币 42　粮 6\\n' +\n    '驭马与探路\\n' +\n    '\\n' +\n    'W 前进，A / ',\n  0,\n  0,\n  0,\n  0,\n  0,\n  5\n]\n",
+      "number": 128,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3586588,
+      "command": "view",
+      "detail": "/tmp/fresh.png",
+      "screen": "look-34.jpg"
+    },
+    {
+      "ms": 3586651,
+      "command": "view",
+      "detail": "/tmp/empty.png",
+      "screen": "look-35.jpg"
+    },
+    {
+      "ms": 3610806,
+      "command": "exec",
+      "detail": "cat > /tmp/pausetest.mjs <<'EOF'\nimport {playtest} from '/kit/playtest.mjs'\nawait playtest(async({page,frame,save,reload,assert,waitSave})=>{\n const k=page.keyboard,ms=n=>page.waitForTimeout(n),snap=n=>page.screenshot({path:'/tmp/'+n+'.png'})\n const go=async()=>{await frame().waitForFunction(()=>window.__act?.ready&&__act.steps>10);await frame().focus('#view')}\n await go()\n const state=()=>frame().evaluate(()=>{let w=__act.battle.war;return [w.t,__act.map.clock,w.state,w.wallet.coins,w.party.allies.map(e=>[e.xp,e.hp,e.rank])]})\n console.log(await state());await k.press('b');await ms(580);await k.press('n');await frame().waitForFunction(()=>__act.tent.active);let a=await state();await ms(880);assert.deepEqual(a,await state());await k.press('n')\n await frame().waitForFunction(()=>__act.battle.war.state==='won',null,{timeout:25000})\n console.log(await state());await k.press('n');await ms(360);await k.press('3');await k.press('r');await ms(420);console.log(await state());await snap('ranks')\n await waitSave(r=>JSON.parse(r['feng.host'])[2][3]===1);await reload();await go();console.log('reload',await state());await snap('afterCamp')\n},{initial:{'feng.host':JSON.stringify([['foot',5],['foot',5],['bow',3],['bow',3]])},timeout:9000,viewport:{width:1152,height:720}})\nEOF\nnode /tmp/pausetest.mjs",
+      "number": 129,
+      "by": "Codex"
+    },
+    {
+      "ms": 3631935,
+      "command": "exit",
+      "detail": "[\n  0.8166666666666675,\n  8.009812400000001,\n  'roam',\n  42,\n  [ [ 0, 5, 0 ], [ 0, 5, 0 ], [ 0, 3, 0 ], [ 0, 3, 0 ] ]\n]\n[\n  0.05,\n  8.146606400000058,\n  'won',\n  70,\n  [ [ 1, 2, 0 ], [ 1, 5, 0 ], [ 1, 3, 0 ], [ 1, 3, 0 ] ]\n]\n[\n  0.09999999999999999,\n  8.147206400000059,\n  'won',\n  61,\n  [ [ 1, 2, 0 ], [ 1, 5, 0 ], [ 1, 5, 1 ], [ 1, 3, 0 ] ]\n]\nreload [\n  0.733333333333334,\n  8.156018000000058,\n  'roam',\n  61,\n  [ [ 1, 2, 0 ], [ 1, 5, 0 ], [ 1, 5, 1 ], [ 1, 3, 0 ] ]\n]\n",
+      "number": 129,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3644918,
+      "command": "view",
+      "detail": "/tmp/ranks.png",
+      "screen": "look-36.jpg"
+    },
+    {
+      "ms": 3661467,
+      "command": "message",
+      "detail": "营帐测试通过了：战斗中暂停后，战斗计时和行军时间都不再变化。用旧格式名册打完一仗后，我花 9 银、1 粮晋升了一名林弓，生命上限从 3 变成 5；刷新后军阶、资历和余额都保留了。最后检查村街细节、风动旗面和骑乘取景。"
+    },
+    {
+      "ms": 3662405,
+      "command": "exec",
+      "detail": "node /kit/build.mjs; node /kit/check.mjs; ls -lh play.html; git status --short",
+      "number": 130,
+      "by": "Codex"
+    },
+    {
+      "ms": 3667991,
+      "command": "exit",
+      "detail": "play.html ready 15886804 bytes\n{\"canvas\":2,\"elements\":92,\"text\":\"烽 原\\n赤鬃谷\\n北\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n东\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n南\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n西\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n烬石堡 115 米\\n驻 马\\n0 km/h\\n鸦旗巡队\\n后方 26 米　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nU 开弓\\nM 行军图\\nG 商行\\nN 营帐 · 暂停\"} /tmp/preview.png\n-rw-r--r--    1 node     node       15.2M Dec 30 07:25 play.html\n M levels/plain.json\n M resources.js\n M src/act/input.js\n M src/act/main.js\n?? play.html\n?? src/act/feng/\n",
+      "number": 130,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3681680,
+      "command": "view",
+      "detail": "/tmp/preview.png",
+      "screen": "look-37.jpg"
+    },
+    {
+      "ms": 3723181,
+      "command": "exec",
+      "detail": "cat > src/act/feng/wind.js <<'EOF'\nimport {T,V,group,put,bulb,box,rod,faces,bake,sin,cos,sat,PI,max,min,hypot,abs,red,ivory,gold} from './form.js'\nimport {seededRange} from '../random.js'\n// A light, continuous gust along the road. Geometry is deformed from the rest shape, not accumulated.\nexport function windswept(g){\n const geo=g.children[0].geometry,attr=geo.attributes.position,rest=attr.array.slice()\n return t=>{\n   for(let j=0;j<rest.length;j+=3){\n    let x=rest[j],y=rest[j+1],r=Math.min(3,Math.abs(x))\n    attr.array[j+1]=y+r*.058*sin(t*4+r*2.19)\n    attr.array[j+2]=rest[j+2]+r*.142*cos(t*5-r*3+y)\n   }\n   attr.needsUpdate=true;geo.computeVertexNormals()\n }\n}\nexport function ambience(scene,H,homes){\n let rng=seededRange(9912),g=group(scene)\n const petals=[0xfff6d0,0xf7a838,0xd94820,0xffdd88]\n for(let i=0;i<137;i++){\n  let z=rng(-14,54),x=rng(2.42,26)*(i%2?1:-1)\n  for(let j=0;j<9;j++){\n   let X=x+rng(-1.17,1.17),Z=z+rng(-.76,.76),y=H(X,Z),h=rng(.161,.407)\n   if(abs(X)<1.751||abs(X-2.5*sin(Z*.13)-sat(Z/42)*(18+Z*.13))<1.85)continue\n   faces(g,0x42672a,[[X-.014,y,Z],[X+.029,y,Z],[X+.046,y+h,Z+.02]])\n   bulb(g,petals[i%4],X+.037,y+h,Z+.02,.052,.049,.061)\n  }\n }\n // verge cart ruts, trodden cobbles, and three different shop emblems\n for(let j=0;j<470;j++){\n   let z=rng(-10,56),x=2.5*sin(z*.124)+sat(z/42)*(18+z*.132)\n   let u=x+(j%2?1:-1)*rng(.61,1.231)\n   bulb(g,j%2?0xad7642:0xbd8548,u,H(u,z),z,rng(.071,.19),.018,rng(.13,.37))\n }\n for(let [x,z,a] of homes){\n  let p=group(g,x,H(x,z),z);p.rotation.y=a\n  for(let s of [-1,1]){\n   let y=2.66\n   box(p,0x50251b,s*2.91,y,-2.95,.108,.155,1.69)\n   box(p,0x572d1c,s*2.91,y-.43,-3.45,.53,.51,.15)\n   box(p,0xd8994c,s*2.91,y-.43,-3.551,.224,.224,.058,0,0,.78)\n   rod(p,0x7e4630,[s*2.91,y,-3.45],[s*2.91,y-.316,-3.45],.034)\n   for(let j=0;j<3;j++){\n    box(p,0x794528,s*1.91,.91,-2.494,.7,.12,.206)\n    bulb(p,petals[(j+1)%4],s*(1.61+j*.24),1.011,-2.55,.124,.134,.122)\n   }\n  }\n }\n bake(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),false)\n const smoke=[]\n for(let [x,z,a] of homes.slice(0,3)){\n  let u=x-1.95*cos(a)+.63*sin(a),v=z+1.95*sin(a)+.63*cos(a)\n  for(let j=0;j<6;j++){\n   let o=put(scene,new T.Mesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xffebd9,opacity:.16,transparent:true,depthWrite:false})))\n   smoke.push({o,u,v,y:H(x,z)+5.93,j})\n  }\n }\n let birds=[]\n for(let j=0;j<8;j++){\n  let bird=group(scene)\n  for(let s of [-1,1]){\n    let q=group(bird)\n    faces(q,0x393643,[[0,0,.19],[s*.413,.22,-.017],[s*.951,.093,-.227],[0,0,-.181]],[[0,1,3],[3,1,2]])\n    bake(q,undefined,false)\n  }\n  birds.push(bird)\n }\n return t=>{\n  for(let {o,u,v,y,j} of smoke){\n   let f=(j/6+t*.146)%1\n   o.position.set(u+f*f*4.25,y+4.96*f,v+.328*sin(t*2+f*6))\n   o.scale.setScalar(.301+.769*f);o.material.opacity=.236*(1-f)\n  }\n  birds.forEach((b,j)=>{\n   b.position.set(67+13*sin(t*.29+j*.21)-j*1.72,18.5+cos(t*.77+j*.86)*1.42+j*.489,43+16*cos(t*.29+j*.21)+2*j)\n   b.rotation.y=-t*.29+1.55;b.children[0].rotation.z=sin(t*5.66+j)*.439;b.children[1].rotation.z=-b.children[0].rotation.z\n  })\n }\n}\nEOF",
+      "number": 131,
+      "by": "Codex"
+    },
+    {
+      "ms": 3723315,
+      "command": "exit",
+      "detail": "",
+      "number": 131,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3723399,
+      "command": "diff",
+      "detail": "新增 src/act/feng/wind.js",
+      "number": 131,
+      "changed": [
+        {
+          "file": "src/act/feng/wind.js",
+          "op": "新增",
+          "patch": "+import {T,V,group,put,bulb,box,rod,faces,bake,sin,cos,sat,PI,max,min,hypot,abs,red,ivory,gold} from './form.js'\n+import {seededRange} from '../random.js'\n+// A light, continuous gust along the road. Geometry is deformed from the rest shape, not accumulated.\n+export function windswept(g){\n+ const geo=g.children[0].geometry,attr=geo.attributes.position,rest=attr.array.slice()\n+ return t=>{\n+   for(let j=0;j<rest.length;j+=3){\n+    let x=rest[j],y=rest[j+1],r=Math.min(3,Math.abs(x))\n+    attr.array[j+1]=y+r*.058*sin(t*4+r*2.19)\n+    attr.array[j+2]=rest[j+2]+r*.142*cos(t*5-r*3+y)\n+   }\n+   attr.needsUpdate=true;geo.computeVertexNormals()\n+ }\n+}\n+export function ambience(scene,H,homes){\n+ let rng=seededRange(9912),g=group(scene)\n+ const petals=[0xfff6d0,0xf7a838,0xd94820,0xffdd88]\n+ for(let i=0;i<137;i++){\n+  let z=rng(-14,54),x=rng(2.42,26)*(i%2?1:-1)\n+  for(let j=0;j<9;j++){\n+   let X=x+rng(-1.17,1.17),Z=z+rng(-.76,.76),y=H(X,Z),h=rng(.161,.407)\n+   if(abs(X)<1.751||abs(X-2.5*sin(Z*.13)-sat(Z/42)*(18+Z*.13))<1.85)continue\n+   faces(g,0x42672a,[[X-.014,y,Z],[X+.029,y,Z],[X+.046,y+h,Z+.02]])\n+   bulb(g,petals[i%4],X+.037,y+h,Z+.02,.052,.049,.061)\n+  }\n+ }\n+ // verge cart ruts, trodden cobbles, and three different shop emblems\n+ for(let j=0;j<470;j++){\n+   let z=rng(-10,56),x=2.5*sin(z*.124)+sat(z/42)*(18+z*.132)\n+   let u=x+(j%2?1:-1)*rng(.61,1.231)\n+   bulb(g,j%2?0xad7642:0xbd8548,u,H(u,z),z,rng(.071,.19),.018,rng(.13,.37))\n+ }\n+ for(let [x,z,a] of homes){\n+  let p=group(g,x,H(x,z),z);p.rotation.y=a\n+  for(let s of [-1,1]){\n+   let y=2.66\n+   box(p,0x50251b,s*2.91,y,-2.95,.108,.155,1.69)\n+   box(p,0x572d1c,s*2.91,y-.43,-3.45,.53,.51,.15)\n+   box(p,0xd8994c,s*2.91,y-.43,-3.551,.224,.224,.058,0,0,.78)\n+   rod(p,0x7e4630,[s*2.91,y,-3.45],[s*2.91,y-.316,-3.45],.034)\n+   for(let j=0;j<3;j++){\n+    box(p,0x794528,s*1.91,.91,-2.494,.7,.12,.206)\n+    bulb(p,petals[(j+1)%4],s*(1.61+j*.24),1.011,-2.55,.124,.134,.122)\n+   }\n+  }\n+ }\n+ bake(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),false)\n+ const smoke=[]\n+ for(let [x,z,a] of homes.slice(0,3)){\n+  let u=x-1.95*cos(a)+.63*sin(a),v=z+1.95*sin(a)+.63*cos(a)\n+  for(let j=0;j<6;j++){\n+   let o=put(scene,new T.Mesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xffebd9,opacity:.16,transparent:true,depthWrite:false})))\n+   smoke.push({o,u,v,y:H(x,z)+5.93,j})\n+  }\n+ }\n+ let birds=[]\n+ for(let j=0;j<8;j++){\n+  let bird=group(scene)\n+  for(let s of [-1,1]){\n+    let q=group(bird)\n+    faces(q,0x393643,[[0,0,.19],[s*.413,.22,-.017],[s*.951,.093,-.227],[0,0,-.181]],[[0,1,3],[3,1,2]])\n+    bake(q,undefined,false)\n+  }\n+  birds.push(bird)\n+ }\n+ return t=>{\n+  for(let {o,u,v,y,j} of smoke){\n+   let f=(j/6+t*.146)%1\n+   o.position.set(u+f*f*4.25,y+4.96*f,v+.328*sin(t*2+f*6))\n+   o.scale.setScalar(.301+.769*f);o.material.opacity=.236*(1-f)\n+  }\n+  birds.forEach((b,j)=>{\n+   b.position.set(67+13*sin(t*.29+j*.21)-j*1.72,18.5+cos(t*.77+j*.86)*1.42+j*.489,43+16*cos(t*.29+j*.21)+2*j)\n+   b.rotation.y=-t*.29+1.55;b.children[0].rotation.z=sin(t*5.66+j)*.439;b.children[1].rotation.z=-b.children[0].rotation.z\n+  })\n+ }\n+}\n+",
+          "hash": "06169a11d23f2f8aa0e0562e05ef5e146599f27fc6d1df6766c22d1b084ad246"
+        }
+      ]
+    },
+    {
+      "ms": 3723402,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"keep.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {knight} from './knight.js'\"))throw Error(\"import {knight} from './knight.js'\");s=s.replaceAll(\"import {knight} from './knight.js'\",\"import {windswept} from './wind.js'\");\nif(!s.includes(\"flags.push(f);\"))throw Error(\"flags.push(f);\");s=s.replaceAll(\"flags.push(f);\",\"f.userData.wind=windswept(f);flags.push(f);\");\nif(!s.includes(\"   f.rotation.y=\"))throw Error(\"   f.rotation.y=\");s=s.replaceAll(\"   f.rotation.y=\",\"   f.userData.wind(t)\\n   f.rotation.y=\");\nfs.writeFileSync(p,s);}\n {let p=\"orders.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {T,V\"))throw Error(\"import {T,V\");s=s.replaceAll(\"import {T,V\",\"import {windswept} from './wind.js'\\nimport {T,V\");\nif(!s.includes(\"return {p,banner}\"))throw Error(\"return {p,banner}\");s=s.replaceAll(\"return {p,banner}\",\"return {p,banner,wind:windswept(banner)}\");\nif(!s.includes(\"    banner.rotation.y\"))throw Error(\"    banner.rotation.y\");s=s.replaceAll(\"    banner.rotation.y\",\"    flags[k].wind(t)\\n    banner.rotation.y\");\nfs.writeFileSync(p,s);}\n {let p=\"valley.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {keep}\"))throw Error(\"import {keep}\");s=s.replaceAll(\"import {keep}\",\"import {ambience} from './wind.js'\\nimport {keep}\");\nif(!s.includes(\" let wind=meadow(scene,H,rng)\"))throw Error(\" let wind=meadow(scene,H,rng)\");s=s.replaceAll(\" let wind=meadow(scene,H,rng)\",\" let wind=meadow(scene,H,rng),air=ambience(scene,H,homes)\");\nif(!s.includes(\"windmill(t);sky\"))throw Error(\"windmill(t);sky\");s=s.replaceAll(\"windmill(t);sky\",\"air(t);windmill(t);sky\");\nfs.writeFileSync(p,s);}\n {let p=\"village.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {T,V\"))throw Error(\"import {T,V\");s=s.replaceAll(\"import {T,V\",\"import {windswept} from './wind.js'\\nimport {T,V\");\nif(!s.includes(\" const rng=seededRange(741)\"))throw Error(\" const rng=seededRange(741)\");s=s.replaceAll(\" const rng=seededRange(741)\",\" const rng=seededRange(741),waysigns=[]\");\nif(!s.includes(\"  let fl=group(geo,x,y+3.69,z)\"))throw Error(\"  let fl=group(geo,x,y+3.69,z)\");s=s.replaceAll(\"  let fl=group(geo,x,y+3.69,z)\",\"  let mast=group(geo,x,y+3.69,z),fl=group(scene,x,y+3.69,z)\");\nif(!s.includes(\"  for(let j of [0,1]){\\n   let q=group(fl\"))throw Error(\"  for(let j of [0,1]){\\n   let q=group(fl\");s=s.replaceAll(\"  for(let j of [0,1]){\\n   let q=group(fl\",\"  waysigns.push(windswept(bake(fl)))\\n  for(let j of [0,1]){\\n   let q=group(mast\");\nif(!s.includes(\"fan.rotation.z=t*.58+.218\"))throw Error(\"fan.rotation.z=t*.58+.218\");s=s.replaceAll(\"fan.rotation.z=t*.58+.218\",\"fan.rotation.z=t*.58+.218;waysigns.forEach(f=>f(t))\");\nfs.writeFileSync(p,s);}\n {let p=\"folk.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(job!==1)loft(head\"))throw Error(\"  if(job!==1)loft(head\");s=s.replaceAll(\"  if(job!==1)loft(head\",\"  if(job!==1)loft(head\");\nif(!s.includes(\"  rod(head,job===0?\"))throw Error(\"  rod(head,job===0?\");s=s.replaceAll(\"  rod(head,job===0?\",\"  for(let s of [-1,1])box(head,0x452d29,s*.068,.167,.136,.059,.014,.016,0,0,s*.11)\\n  loft(trunk,job===1?0xdd9b39:0x5e3831,[[1.344,.272,.184],[1.418,.201,.144]])\\n  if(job===0){\\n    for(let j=0;j<4;j++)box(trunk,gold,.083,1.061+j*.072,.175,.126,.013,.027)\\n    rod(trunk,leather,[.205,1.361,-.072],[-.167,.956,-.113],.058)\\n  }\\n  rod(head,job===0?\");\nif(!s.includes(\"trunk.position.y=.017*cos\"))throw Error(\"trunk.position.y=.017*cos\");s=s.replaceAll(\"trunk.position.y=.017*cos\",\"trunk.rotation.z=.029*sin(t*3.2+z);trunk.rotation.y=.085*sin(t*1.231+z)\\n   trunk.position.y=.017*cos\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"const sun=put(scene,new T.DirectionalLight(0xffd994,3.27)\"))throw Error(\"const sun=put(scene,new T.DirectionalLight(0xffd994,3.27)\");s=s.replaceAll(\"const sun=put(scene,new T.DirectionalLight(0xffd994,3.27)\",\"const sun=put(scene,new T.DirectionalLight(0xffdfad,3.47)\");\nif(!s.includes(\"0xe6f1ff,0x998699,1.48\"))throw Error(\"0xe6f1ff,0x998699,1.48\");s=s.replaceAll(\"0xe6f1ff,0x998699,1.48\",\"0xddeaff,0xa18683,1.49\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 132,
+      "by": "Codex"
+    },
+    {
+      "ms": 3723473,
+      "command": "exit",
+      "detail": "",
+      "number": 132,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3723578,
+      "command": "diff",
+      "detail": "修改 src/act/feng/folk.js，修改 src/act/feng/keep.js，修改 src/act/feng/orders.js，修改 src/act/feng/ride.js，修改 src/act/feng/valley.js，修改 src/act/feng/village.js",
+      "number": 132,
+      "changed": [
+        {
+          "file": "src/act/feng/folk.js",
+          "op": "修改",
+          "patch": "@@ -38,6 +38,12 @@\n   bulb(head,tan,0,.097,.15,.021,.043,.036)\n   for(let s of [-1,1])box(head,ink,s*.068,.138,.125,.034,.016,.021)\n   if(job!==1)loft(head,0x543026,[[-.103,.024,.048,.127],[.014,.132,.071,.091],[.075,.127,.056,.093]])\n+  for(let s of [-1,1])box(head,0x452d29,s*.068,.167,.136,.059,.014,.016,0,0,s*.11)\n+  loft(trunk,job===1?0xdd9b39:0x5e3831,[[1.344,.272,.184],[1.418,.201,.144]])\n+  if(job===0){\n+    for(let j=0;j<4;j++)box(trunk,gold,.083,1.061+j*.072,.175,.126,.013,.027)\n+    rod(trunk,leather,[.205,1.361,-.072],[-.167,.956,-.113],.058)\n+  }\n   rod(head,job===0?0xcc8633:color,[0,.206,0],[0,.292,0],.192,.146,9)\n   if(job===1||job===2)rod(head,ivory,[0,.174,0],[0,.201,0],.259,.268,10)\n   if(job===2){\n@@ -65,6 +71,7 @@\n    let yaw=walk?Math.sign(cos(t*.49))*PI/2:job===4?PI:Math.atan2(ch.feet[0]-r,ch.feet[2]-z)\n    root.rotation.y=yaw;root.position.set(r,b,z);root.visible=hypot(ch.feet[0]-r,ch.feet[2]-z)<59\n    if(!root.visible)return\n+   trunk.rotation.z=.029*sin(t*3.2+z);trunk.rotation.y=.085*sin(t*1.231+z)\n    trunk.position.y=.017*cos(t*3+z)\n    arms.forEach(({s,fore,sleeve,hand},i)=>{\n     let swing=walk?.431*sin(t*5)*s:.034*sin(t*2.27+z)*s\n",
+          "hash": "d8ed073ec04e56f093199f99c26c6ed97b24aa35d44a2c2428b3bcb558b3b3cb"
+        },
+        {
+          "file": "src/act/feng/keep.js",
+          "op": "修改",
+          "patch": "@@ -1,5 +1,5 @@\n import {T,V,put,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\n-import {knight} from './knight.js'\n+import {windswept} from './wind.js'\n import {seededRange} from '../random.js'\n export function keep(scene,H,collide,phys){\n  const y=H(48,105),p=group(scene,48,y,105),stone=0x978878,light=0xdac39d,iron=0x3b3944,oak=0x653921,roof=0x30405a\n@@ -10,7 +10,7 @@\n   let f=group(scene,x+48,y+h+3.94*size,z+105);f.scale.setScalar(size)\n   faces(f,0xffffff,[[0,0,0],[-2,-.16,.26],[-4,.13,.186],[-3,-.689,.126],[-4,-1.37,.134],[-2,-1.62,.23],[0,-1.5,0]],[[0,1,6],[1,5,6],[1,2,3],[1,3,5],[5,3,4]])\n   for(let s of [-1,1])box(f,ivory,-1.08,-.879,.15,.117,1.244,.109,0,0,s*.726)\n-  bake(f);f.children[0].material=f.children[0].material.clone();flags.push(f);f.userData.mast=mast\n+  bake(f);f.children[0].material=f.children[0].material.clone();f.userData.wind=windswept(f);flags.push(f);f.userData.mast=mast\n  }\n  function tower(x,z,r,h,cap){\n   rod(p,stone,[x,-4,z],[x,h,z],r*1.076,r,12)\n@@ -88,6 +88,7 @@\n    const c=camera.position,u=V(mast.position.x-c.x,mast.position.y+2.73-c.y,mast.position.z-c.z)\n    f.visible=mast.visible=!(u.length()<6.49&&u.normalize().dot(camera.getWorldDirection(V()))>.74)\n    f.children[0].material.color.set(fort.owned?0xe0381f:0x82203c)\n+   f.userData.wind(t)\n    f.rotation.y=.382*sin(t*3.1+i);f.rotation.z=.091*cos(t*4.13+i)\n   }\n   for(let [i,f] of fires.entries())f.scale.y=1.62+.79*sin(t*13.3+i*13.73)\n",
+          "hash": "df101f7424a68b2cee9d78a2bf89c73a3cd629b0006b207492dbcb40bddd6fb0"
+        },
+        {
+          "file": "src/act/feng/orders.js",
+          "op": "修改",
+          "patch": "@@ -1,3 +1,4 @@\n+import {windswept} from './wind.js'\n import {T,V,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\n const sign={foot:'赤盾',bow:'林弓',enemy:'鸦旗'}\n const tones={foot:0xcd2c1c,bow:0x037d6c,enemy:0x241c2d}\n@@ -24,7 +25,7 @@\n   for(let [x,y] of [[.531,-.208],[.707,-.397]])rod(banner,c,[x,y,0],[.756,-.179,0],.035)\n  }else for(let s of [-1,1])box(banner,c,.58,-.44,0,.071,.677,.045,0,0,.732*s)\n  bake(banner)\n- return {p,banner}\n+ return {p,banner,wind:windswept(banner)}\n }\n export function field(base,env,war,party,{say,node}){\n  const {cam,ch,canvas}=base,{camera,land,scene,hud,ride,sound}=env,{H}=land\n@@ -163,6 +164,7 @@\n     let lead=unit[0],v=lead.ch.feet\n     p.position.set(v[0]-.317*cos(lead.ch.yaw),v[1]+.451,v[2]+.317*sin(lead.ch.yaw))\n     p.rotation.y=field.active?field.cameraYaw:cam.yaw\n+    flags[k].wind(t)\n     banner.rotation.y=.42*sin(t*4.55);banner.rotation.z=.051*cos(t*6)\n     const pr=p.position.clone();pr.y+=2.5;pr.project(camera)\n     p.visible=field.active||abs(pr.x)>.173||pr.y>.397||hypot(v[0]-ch.feet[0],v[2]-ch.feet[2])>9\n",
+          "hash": "9646d6d4c435811ecebe6a680a29b5016f049ca32a00ad2948f86c5b8b44e3de"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -27,8 +27,8 @@\n  }\n  addEventListener('resize',resize);resize()\n  scene.fog=new T.FogExp2(0xb9d2df,.00685)\n- scene.add(new T.HemisphereLight(0xe6f1ff,0x998699,1.48))\n- const sun=put(scene,new T.DirectionalLight(0xffd994,3.27),30,23,12)\n+ scene.add(new T.HemisphereLight(0xddeaff,0xa18683,1.49))\n+ const sun=put(scene,new T.DirectionalLight(0xffdfad,3.47),30,23,12)\n  scene.add(sun.target);sun.castShadow=true\n  Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:92})\n  sun.shadow.mapSize.set(slow?512:1536,slow?512:1536);sun.shadow.bias=-.00052;sun.shadow.normalBias=.018\n",
+          "hash": "15ca1bbcefcbfc3e8d50898bd4538d6128d718b1c321ca25259165fa9b5a7b19"
+        },
+        {
+          "file": "src/act/feng/valley.js",
+          "op": "修改",
+          "patch": "@@ -1,5 +1,6 @@\n import {T,V,C,group,put,box,bulb,loft,rod,faces,bake,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n import {seededRange} from '../random.js'\n+import {ambience} from './wind.js'\n import {keep} from './keep.js'\n import {roadMap} from './road.js'\n import {village} from './village.js'\n@@ -202,6 +203,6 @@\n     if(fade < fract(dot(gl_FragCoord.xy,vec2(.756,.569)))) discard;`)\n  }\n  bake(woods,canopy)\n- let wind=meadow(scene,H,rng)\n- return {H,collide,map,fort,update(t,camera){windmill(t);sky.position.copy(camera.position);wind.value=t}}\n+ let wind=meadow(scene,H,rng),air=ambience(scene,H,homes)\n+ return {H,collide,map,fort,update(t,camera){air(t);windmill(t);sky.position.copy(camera.position);wind.value=t}}\n }\n",
+          "hash": "418a69ce4981ac831f7f2b56de0de933af75873b74ea7843e6014bb868db8058"
+        },
+        {
+          "file": "src/act/feng/village.js",
+          "op": "修改",
+          "patch": "@@ -1,9 +1,10 @@\n+import {windswept} from './wind.js'\n import {T,V,C,group,put,box,bulb,loft,rod,faces,bake,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n import {seededRange} from '../random.js'\n const oak=0x633921,bar=0x8d5431,plank=0xb3743e,straw=0xd49d44,slate=0x42404a\n const signs=[-1,1]\n export function village(scene,H,collide,shade){\n- const rng=seededRange(741)\n+ const rng=seededRange(741),waysigns=[]\n  let geo=group(scene)\n  function barrier(x,z,X,Z,stone=false){\n   const d=hypot(x-X,z-Z),n=Math.ceil(d/(stone?1.04:2.41)),a=Math.atan2(z-Z,X-x)\n@@ -146,11 +147,12 @@\n   rod(geo,oak,[x,y-.243,z],[x,y+3.86,z],.101,.074)\n   rod(geo,gold,[x,y+3.83,z],[x,y+4.238,z],.15,.002,6)\n   collide(x,y,z,.16,3.888,.16)\n-  let fl=group(geo,x,y+3.69,z)\n+  let mast=group(geo,x,y+3.69,z),fl=group(scene,x,y+3.69,z)\n   faces(fl,red,[[0,0,0],[-1.23,-.146,.1],[-2.164,-.139,0],[-1.512,-.564,.056],[-2.024,-.81,0],[-1.146,-.746,.1],[0,-1,0]],[[0,1,6],[6,1,5],[1,2,3],[1,3,5],[5,3,4]])\n   box(fl,gold,-.539,-.447,.043,.32,.322,.052,0,0,.785)\n+  waysigns.push(windswept(bake(fl)))\n   for(let j of [0,1]){\n-   let q=group(fl,j?-.336:.206,-1.541-j*.377,-.145)\n+   let q=group(mast,j?-.336:.206,-1.541-j*.377,-.145)\n    q.rotation.y=j*.44\n    box(q,j?bar:plank,0,0,0,1.65,.313,.094)\n    box(q,ivory,0,0,-.058,1.21,.045,.017)\n@@ -158,5 +160,5 @@\n   }\n  }\n  bake(geo)\n- return t=>{fan.rotation.z=t*.58+.218}\n+ return t=>{fan.rotation.z=t*.58+.218;waysigns.forEach(f=>f(t))}\n }\n",
+          "hash": "3fd51045068e62082d5d15824c4dda7832faf0f70283d80cd3a9e818c5394ad2"
+        }
+      ]
+    },
+    {
+      "ms": 3736811,
+      "command": "exec",
+      "detail": "node /tmp/test.mjs @v11 f102,w f21,s @market11 220,1 270,2 250,n @pausestop | tail -23",
+      "number": 133,
+      "by": "Codex"
+    },
+    {
+      "ms": 3745262,
+      "command": "exit",
+      "detail": "[\n  308,\n  7056,\n  [ '0.0', '3.3', '9.8' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '　B 迎战\\n' +\n    '生命　100\\n' +\n    '　\\n' +\n    '银币 18　粮 4\\n' +\n    '风车驿 · 募兵\\n' +\n    '1　赤盾步兵　10 银 · 1 粮\\n' +\n    '2　林地弓手　14 银 · 1 粮\\n' +\n    '4　全队整补　5 银 · 1 粮\\n' +\n    '盾 1　弓 1　伤 0',\n  0,\n  0,\n  0,\n  0,\n  0,\n  5\n]\n",
+      "number": 133,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3756447,
+      "command": "view",
+      "detail": "/tmp/v11.png",
+      "screen": "look-38.jpg"
+    },
+    {
+      "ms": 3756514,
+      "command": "view",
+      "detail": "/tmp/market11.png",
+      "screen": "look-39.jpg"
+    },
+    {
+      "ms": 3779718,
+      "command": "exec",
+      "detail": "sed 's/{width:1152,height:720}/{width:678,height:403}/' /tmp/test.mjs >/tmp/mobile.mjs\nnode /tmp/mobile.mjs @small 250,n @scroll | tail -15; cat src/act/feng/ride.js|head -28; grep -n 'store\\|war.state' src/act/feng/atlas.js|tail -14",
+      "number": 134,
+      "by": "Codex"
+    },
+    {
+      "ms": 3784794,
+      "command": "exit",
+      "detail": "    '红旗下招兵 · 木栏后补粮\\n' +\n    '募兵官 · 岑铎\\n' +\n    'U 开弓\\n' +\n    'M 行军图\\n' +\n    'G 商行\\n' +\n    '烽原　营帐　已暂停\\n' +\n    '生命 100　银币 42　粮 6\\n' +\n    '麾下将士　0 ',\n  0,\n  0,\n  0,\n  0,\n  0,\n  5\n]\nimport {createInput} from '../input.js'\nimport {damp,dampAngle} from '../camera-math.js'\nimport {T,V,C,group,put,box,bulb,rod,bake,gold,ink,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\nimport {encamp} from './camp.js'\nimport {siege} from './siege.js'\nimport {trade} from './trade.js'\nimport {atlas} from './atlas.js'\nimport {practice} from './spar.js'\nimport {stable} from './stable.js'\nimport {sounds} from './sounds.js'\nimport {courser} from './courser.js'\nimport {knight} from './knight.js'\nimport {valley} from './valley.js'\nexport {shapeValley} from './valley.js'\nimport './riding.css'\nexport function openSteppe(base){\n const {level,canvas,cam,ch,phys,DT}=base\n document.getElementById('curtain')?.remove()\n canvas.tabIndex=0;canvas.focus()\n const input=createInput(canvas,{talk:true})\n const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.072,680)\n const renderer=new T.WebGLRenderer({canvas,antialias:!!navigator.gpu,alpha:false})\n const gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info'),slow=dbg&&/llvmpipe|SwiftShader|software/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap\n function resize(){\n   renderer.setPixelRatio(min(devicePixelRatio,1.4,(slow?972:1780)/innerWidth))\n   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()\n }\n addEventListener('resize',resize);resize()\n6: const {ch,cam,canvas,store,phys}=base,{land,scene,hud,ride,sound}=env,{war}=battle,{wallet:w,party}=war,{H}=land\n11: try{old=JSON.parse(store.getItem('feng.roads')||'{}')}catch{}\n65:  try{store.setItem('feng.roads',JSON.stringify(record))}catch{}\n73:  if(war.siege?.mode==='prepare'||war.state==='fight'||war.state==='lost'){battle.say('交战中无法行军');return}\n162:    for(let v of poly)cx.lineTo(...v);cx.closePath();cx.fill();cx.stroke();cx.restore()\n196:   if(i.pressed.has('KeyP')&&war.state!=='fight'){save();state.notice='已保存';battle.say('已保存')}\n197:   if(war.state!=='lost')time(dt)\n198:   if(state.event&&war.state!=='fight'){\n199:     if(war.state==='won')state.event.down=state.clock+8\n",
+      "number": 134,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3784949,
+      "command": "view",
+      "detail": "/tmp/small.png",
+      "screen": "look-40.jpg"
+    },
+    {
+      "ms": 3821024,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"knight.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  head.rotation.y-=chest.rotation.y*.67\"))throw Error(\"  head.rotation.y-=chest.rotation.y*.67\");s=s.replaceAll(\"  head.rotation.y-=chest.rotation.y*.67\",\"  head.rotation.y-=chest.rotation.y*.67\\n  if(f?.bow){chest.rotation.y+=f.torso||0;chest.rotation.x=mix(chest.rotation.x,f.bowPitch||0,.86)}\");\nif(!s.includes(\"  horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\"))throw Error(\"  horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\");s=s.replaceAll(\"  horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\",\"  horse?.rein(f?.bow||block>.4?null:limbs[1].fist.getWorldPosition(V()),t)\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(battle.player.bow&&battle.war.state!=='lost')hero.root.rotation.y=cam.yaw\"))throw Error(\"  if(battle.player.bow&&battle.war.state!=='lost')hero.root.rotation.y=cam.yaw\");s=s.replaceAll(\"  if(battle.player.bow&&battle.war.state!=='lost')hero.root.rotation.y=cam.yaw\",\"  if(battle.player.bow&&battle.war.state!=='lost'){\\n   if(!seated)hero.root.rotation.y=cam.yaw\\n   battle.player.torso=seated?Math.atan2(sin(cam.yaw-ch.yaw),cos(cam.yaw-ch.yaw)):0\\n   battle.player.bowPitch=clamp(cam.pitch,-.28,.46)\\n  }\");\nif(!s.includes(\"  let nearby=barn.canRide()\"))throw Error(\"  let nearby=barn.canRide()\");s=s.replaceAll(\"  let nearby=barn.canRide()\",\"  let nearby=!ride.mounted&&barn.canRide()\");\nfs.writeFileSync(p,s);}\n {let p=\"company.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"     v.y+=2.159;locate(tag,v)\"))throw Error(\"     v.y+=2.159;locate(tag,v)\");s=s.replaceAll(\"     v.y+=2.159;locate(tag,v)\",\"     v.y+=2.159;locate(tag,v)\\n     let x=parseFloat(tag.style.left);if(x<8||x>92)tag.style.display='none'\");\nfs.writeFileSync(p,s);}\n {let p=\"atlas.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"let old={}\"))throw Error(\"let old={}\");s=s.replaceAll(\"let old={}\",\"let old={}\");\nif(!s.includes(\"if(i.pressed.has('KeyP')&&war.state!=='fight'){save();state.notice='已保存';battle.say('已保存')}\"))throw Error(\"if(i.pressed.has('KeyP')&&war.state!=='fight'){save();state.notice='已保存';battle.say('已保存')}\");s=s.replaceAll(\"if(i.pressed.has('KeyP')&&war.state!=='fight'){save();state.notice='已保存';battle.say('已保存')}\",\"if(i.pressed.has('KeyP')){if(war.state==='fight')battle.say('交战结束后再保存');else{save();state.notice='已保存';battle.say('已保存')}}\");\nfs.writeFileSync(p,s);}\n {let p=\"camp.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"   if(on){\\n     data.selected\"))throw Error(\"   if(on){\\n     data.selected\");s=s.replaceAll(\"   if(on){\\n     data.selected\",\"   if(on){\\n     data.selected\");\nfs.writeFileSync(p,s);}\n {let p=\"skirmish.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"   reset();save()\"))throw Error(\"   reset();save()\");s=s.replaceAll(\"   reset();save()\",\"   reset();save();war.onRespawn?.()\");\nfs.writeFileSync(p,s);}\n {let p=\"siege.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\" const gate=[\"))throw Error(\" const gate=[\");s=s.replaceAll(\" const gate=[\",\" war.onRespawn=()=>map.save()\\n const gate=[\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 135,
+      "by": "Codex"
+    },
+    {
+      "ms": 3821193,
+      "command": "exit",
+      "detail": "",
+      "number": 135,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3821306,
+      "command": "diff",
+      "detail": "修改 src/act/feng/atlas.js，修改 src/act/feng/company.js，修改 src/act/feng/knight.js，修改 src/act/feng/ride.js，修改 src/act/feng/siege.js，修改 src/act/feng/skirmish.js",
+      "number": 135,
+      "changed": [
+        {
+          "file": "src/act/feng/atlas.js",
+          "op": "修改",
+          "patch": "@@ -193,7 +193,7 @@\n  }\n  function update(i,dt){\n    if(i.pressed.has('KeyM'))state.active?close():open()\n-   if(i.pressed.has('KeyP')&&war.state!=='fight'){save();state.notice='已保存';battle.say('已保存')}\n+   if(i.pressed.has('KeyP')){if(war.state==='fight')battle.say('交战结束后再保存');else{save();state.notice='已保存';battle.say('已保存')}}\n    if(war.state!=='lost')time(dt)\n    if(state.event&&war.state!=='fight'){\n      if(war.state==='won')state.event.down=state.clock+8\n",
+          "hash": "d0f62f8f1d78a52b30a1561a7d12bcb7d70c97d098fdefbe67f1435acc591ef4"
+        },
+        {
+          "file": "src/act/feng/company.js",
+          "op": "修改",
+          "patch": "@@ -198,6 +198,7 @@\n    if(show&&(!near||near===i+1)){\n      tag.textContent=i===0?'募兵官  ·  岑铎':'粮商  ·  荷娘'\n      v.y+=2.159;locate(tag,v)\n+     let x=parseFloat(tag.style.left);if(x<8||x>92)tag.style.display='none'\n    }else tag.style.display='none'\n   }\n   party.near=near\n",
+          "hash": "3f4788fb82c280e7e9f93bf59b0a1eb893b74d4f098ef223584b26dc67a1f4b0"
+        },
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -147,6 +147,7 @@\n   chest.rotation.x-=.241*block+(f?.stun>0?.229:0)+(blade?.w||0)*(.267-(blade?.q||0)*.317)\n   head.rotation.set(-k*.238-duck*.39,turn*.37+.051*sin(t*1.8),0)\n   head.rotation.y-=chest.rotation.y*.67\n+  if(f?.bow){chest.rotation.y+=f.torso||0;chest.rotation.x=mix(chest.rotation.x,f.bowPitch||0,.86)}\n   cloak.rotation.x=(foot?.27:.55)+k*.42\n   for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n    let u=i/8-1,v=rows[j],bend=v*v\n@@ -215,7 +216,7 @@\n   }else sword.rotateY(.8)\n   sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\n   if(foe&&blade&&blade.p>.61&&!blade.live&&blade.q===0)sword.children[0].material.emissive.setRGB(.84,.225,.071)\n-  horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n+  horse?.rein(f?.bow||block>.4?null:limbs[1].fist.getWorldPosition(V()),t)\n  }\n  return {root,pose,sword,shield,promote}\n }\n",
+          "hash": "d1e344a27dee28ad4827acaee28be2933c4c0cf1c74b6fb32eeba7fb672e1b4e"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -69,7 +69,7 @@\n   $('mode').textContent=v>.35?v<3?'慢 步':v<8?'快 步':v<12?'跑 步':'疾 驰':'驻 马'\n   $('meter').textContent=Math.round(v*3.6)+' km/h'\n   $('rail').firstChild.style.width=(v*100/15)+'%'\n-  let nearby=barn.canRide(),act=ride.mounted?'下马':nearby?'上马':'唤马'\n+  let nearby=!ride.mounted&&barn.canRide(),act=ride.mounted?'下马':nearby?'上马':'唤马'\n   input.showAct(act)\n   $('place').textContent=hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':'赤鬃谷'\n   if(!ride.mounted){\n@@ -172,7 +172,11 @@\n   }else{\n    hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\n   }\n-  if(battle.player.bow&&battle.war.state!=='lost')hero.root.rotation.y=cam.yaw\n+  if(battle.player.bow&&battle.war.state!=='lost'){\n+   if(!seated)hero.root.rotation.y=cam.yaw\n+   battle.player.torso=seated?Math.atan2(sin(cam.yaw-ch.yaw),cos(cam.yaw-ch.yaw)):0\n+   battle.player.bowPitch=clamp(cam.pitch,-.28,.46)\n+  }\n   hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk,battle.player)\n   if(battle.war.state==='lost'){\n    let k=sat(battle.war.t*1.38)\n",
+          "hash": "62560cf958f7866b955527d6a23929aea33a79a57fff88c056e5e9f5e63a6270"
+        },
+        {
+          "file": "src/act/feng/siege.js",
+          "op": "修改",
+          "patch": "@@ -5,6 +5,7 @@\n export function siege(base,env,deck,map){\n  const {land,scene,hud,sound,ride}=env\n  const {ch,store,DT:h}=base,{war}=deck,{H,fort}=land\n+ war.onRespawn=()=>map.save()\n  const gate=[48,H(48,91),91],flag=[48,fort.y,106],d=(p,q)=>hypot(p[0]-q[0],p[2]-q[2])\n  const s={mode:'idle',gate:6,progress:0,cd:0,archers:[],owned:false}\n  let boxUI=document.createElement('div');boxUI.className='siegeBar';hud.append(boxUI)\n",
+          "hash": "01ff9d69bc56881526e5f845c0cce0e284503eace29e2bc5ccbff4870f89b8a4"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -80,7 +80,7 @@\n    ch.teleport([0,H(0,0)+.048,0],0)\n    cam.reset({target:ch.feet,yaw:.702,pitch:.09})\n    i.talkPressed=false\n-   reset();save()\n+   reset();save();war.onRespawn?.()\n   }\n   if(war.aim>0&&war.state==='fight'&&!i.look[0])cam.yaw=dampAngle(cam.yaw,dir(ch.feet,enemies[0].ch.feet),8,dt)\n  }\n",
+          "hash": "7f77084896bcefc34a6a48e2078b2669dc110a825beb7e8766e224b4016c1dc4"
+        }
+      ]
+    },
+    {
+      "ms": 3821309,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/camp.css <<'EOF'\nbody:has(#tent.open) #steppe, body:has(#tent.open) #tentKey,body:has(#tent.open) .touch-btn{visibility:hidden}\n@media(max-width:760px){#steppe .seller{font-size:11px}#steppe .ranks:empty{display:none}#steppe .shopKey{top:calc(4% + 66px)}#steppe .weapon{display:none}#tentKey{font-size:12px}}\n@media(max-height:480px){#steppe .ranks{display:none}#steppe .health{bottom:calc(5% + 42px)}}\nEOF",
+      "number": 136,
+      "by": "Codex"
+    },
+    {
+      "ms": 3821362,
+      "command": "exit",
+      "detail": "",
+      "number": 136,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3821451,
+      "command": "diff",
+      "detail": "修改 src/act/feng/camp.css",
+      "number": 136,
+      "changed": [
+        {
+          "file": "src/act/feng/camp.css",
+          "op": "修改",
+          "patch": "@@ -50,3 +50,6 @@\n  #steppe .ranks{font-size:11px}\n }\n @media(pointer:coarse){#tentKey{bottom:3%;right:42%}#steppe .health{bottom:calc(25% + 46px)}}\n+body:has(#tent.open) #steppe, body:has(#tent.open) #tentKey,body:has(#tent.open) .touch-btn{visibility:hidden}\n+@media(max-width:760px){#steppe .seller{font-size:11px}#steppe .ranks:empty{display:none}#steppe .shopKey{top:calc(4% + 66px)}#steppe .weapon{display:none}#tentKey{font-size:12px}}\n+@media(max-height:480px){#steppe .ranks{display:none}#steppe .health{bottom:calc(5% + 42px)}}\n",
+          "hash": "4c253c6eb749ed0ed91b23d83fba0f4c14edb5301e06883625a57f91baf41b76"
+        }
+      ]
+    },
+    {
+      "ms": 3821453,
+      "command": "exec",
+      "detail": "node /kit/build.mjs && node /kit/check.mjs; git status --short",
+      "number": 137,
+      "by": "Codex"
+    },
+    {
+      "ms": 3827112,
+      "command": "exit",
+      "detail": "play.html ready 15894624 bytes\n{\"canvas\":2,\"elements\":92,\"text\":\"烽 原\\n赤鬃谷\\n北\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n东\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n南\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n西\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n烬石堡 115 米\\n驻 马\\n0 km/h\\n鸦旗巡队\\n后方 26 米　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nU 开弓\\nM 行军图\\nG 商行\\nN 营帐 · 暂停\"} /tmp/preview.png\n M levels/plain.json\n M resources.js\n M src/act/input.js\n M src/act/main.js\n?? play.html\n?? src/act/feng/\n",
+      "number": 137,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 3965553,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.down('w');await f.waitForFunction(()=>__act.ch.feet[2]>=8.5);await k.up('w');await k.down('s');await ms(530);await k.up('s');await k.press('1');await ms(200);await k.press('2');await f.waitForFunction(()=>__act.battle.war.party.allies.length>=2);await k.press('b');await ms(460);await k.press('n');await f.waitForFunction(()=>__act.tent.active);let t=await f.evaluate(()=>__act.battle.war.t);await k.press('2');await ms(430);assert.equal(t,await f.evaluate(()=>__act.battle.war.t));assert(await ui.locator('#tent .chosen').isVisible());await k.press('n');await f.waitForFunction(t=>__act.battle.war.t>t+.15,t);return true;",
+      "number": 138,
+      "by": "Codex"
+    },
+    {
+      "ms": 3975787,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 138,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 3975920,
+      "command": "stage",
+      "detail": "N 暂停或返回，营帐内 H 翻阅手册。起点直走到右靶，1 招盾、2 招弓，B 迎战。幸存者积资历；营帐用 1～6 选人，R 花银粮晋升、X 置首。M 行军，非战斗按 P 保存。",
+      "step": 12,
+      "title": "V11 · 烽原营帐｜百战成军",
+      "number": 138,
+      "hash": "2ffafdaae4036025bbadbc134166eb4468fdeb0087f42b688c428041806bed29",
+      "demo": [
+        {
+          "keys": [
+            "KeyW"
+          ],
+          "ms": 2040
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 540
+        },
+        {
+          "keys": [
+            "Digit1"
+          ],
+          "ms": 240
+        },
+        {
+          "keys": [],
+          "ms": 190
+        },
+        {
+          "keys": [
+            "Digit2"
+          ],
+          "ms": 220
+        },
+        {
+          "keys": [],
+          "ms": 290
+        },
+        {
+          "keys": [
+            "Digit1"
+          ],
+          "ms": 220
+        },
+        {
+          "keys": [],
+          "ms": 540
+        },
+        {
+          "keys": [
+            "KeyN"
+          ],
+          "ms": 390
+        },
+        {
+          "keys": [],
+          "ms": 930
+        },
+        {
+          "keys": [
+            "Digit2"
+          ],
+          "ms": 220
+        },
+        {
+          "keys": [],
+          "ms": 650
+        },
+        {
+          "keys": [
+            "KeyH"
+          ],
+          "ms": 240
+        },
+        {
+          "keys": [],
+          "ms": 1200
+        },
+        {
+          "keys": [
+            "KeyN"
+          ],
+          "ms": 230
+        },
+        {
+          "keys": [
+            "KeyB"
+          ],
+          "ms": 420
+        },
+        {
+          "keys": [
+            "KeyW"
+          ],
+          "ms": 2260
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 740
+        },
+        {
+          "keys": [
+            "KeyN"
+          ],
+          "ms": 300
+        },
+        {
+          "keys": [],
+          "ms": 550
+        },
+        {
+          "keys": [
+            "KeyN"
+          ],
+          "ms": 200
+        }
+      ],
+      "note": "从马背开局，按 N 进营帐，H 看手册。带两盾一弓夺城、布防并守住，按 L 继续。在营帐选岩柏，按 R 花 9 银和 1 粮晋升。重开后军阶、两场胜利、城堡归属和 157 银、6 粮还在。守城双弩台很强，难度仍有调整空间。",
+      "photos": [
+        {
+          "image": "stage-12-1.jpg",
+          "caption": "集结"
+        },
+        {
+          "image": "stage-12-2.jpg",
+          "caption": "守城结局"
+        },
+        {
+          "image": "stage-12-3.jpg",
+          "caption": "晋升精兵"
+        },
+        {
+          "image": "stage-12-4.jpg",
+          "caption": "读档保留"
+        }
+      ],
+      "cover": "stage-12.jpg"
+    },
+    {
+      "ms": 3997009,
+      "command": "message",
+      "detail": "《烽原》已在《白模起点》原工程上连续完成并独立发布 **V0～V11 共 12 版**，最新 V11 可以直接试玩。\n\n### 推荐游玩路线\n\n1. **熟悉骑战**：WASD 驭马，Shift 疾驰，空格跃障，F 上下马，R 召马。H/J 分侧挥剑，K 格挡，U 切换弓箭。\n2. **组建队伍**：直行到右靶旁，按 1 招步兵、2 招弓手。B 迎战，Tab 指挥列阵。\n3. **经营成长**：G 经商换装，M 打开行军图。N 暂停进入营帐，查看战果、晋升幸存将士。\n4. **攻守城堡**：M → 4 → 空格前往烬石堡，Y 发起攻城。夺旗后再次按 Y 布防迎敌。\n\n非战斗时按 **P 保存**，营帐内按 **H 查看完整操作**。\n\n### 实测与限制\n\n已验证骑战命中与挥空、上下马、部队接战、交易、攻城夺旗、守城结局，以及暂停、晋升和刷新读档。最终构建与启动检查通过。\n\n目前仍是小型单人沙盒：队伍上限六名，战役地图五座据点，只有烬石堡支持完整攻防；存档不保存战斗中的逐帧状态，触控体验也不及键鼠。\n\n本轮收工，保留原工程及已发布版本。"
+    },
+    {
+      "ms": 3997057,
+      "command": "exec",
+      "detail": "node /kit/check.mjs --export",
+      "number": 139,
+      "by": "工坊"
+    },
+    {
+      "ms": 4004196,
+      "command": "exit",
+      "detail": "{\"canvas\":2,\"elements\":92,\"text\":\"烽 原\\n赤鬃谷\\n北\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n东\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n南\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n西\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n烬石堡 115 米\\n驻 马\\n0 km/h\\n鸦旗巡队\\n后方 26 米　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nU 开弓\\nM 行军图\\nG 商行\\nN 营帐 · 暂停\"} /tmp/preview.png\n",
+      "number": 139,
+      "by": "工坊",
+      "code": 0
+    },
+    {
+      "ms": 4004303,
+      "command": "dependencies",
+      "detail": "258 个底座文件进入包，211 处底座函数在启动检查中运行"
+    },
+    {
+      "ms": 4004303,
+      "command": "ready",
+      "detail": "构建与启动检查通过",
+      "title": "《烽原》第一章：策马入谷"
+    },
+    {
+      "ms": 4004449,
+      "command": "completed",
+      "detail": "《烽原》第一章：策马入谷",
+      "hash": "2ffafdaae4036025bbadbc134166eb4468fdeb0087f42b688c428041806bed29"
     }
   ]
 }

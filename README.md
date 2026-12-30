@@ -2,7 +2,9 @@
 
 让喜欢游戏、想亲手创造却不会开发的人，尽快玩到自己的第一版。有点子就说，没想好就抽卡、试示例，边玩边改。玩法由创作者自己取舍。想了解目标、来路和下一步，先看[主线](docs/00-主线.md)。设计依据见 [CORE.md](CORE.md)。
 
-**[直接骑马进入《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1)**　从平地白模开始做一款原创骑战游戏。[在工厂里切换阶段、看截图和开发过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers) · [试玩记录](docs/31-工厂验收.md#live-ride)。
+**[直接骑马进入《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1)**　单人键鼠游戏。骑到右边第一个箭靶旁停下，按 1、2 招兵，B 迎战，Tab 分队指挥。M 打开行军图。想先看看效果，点「脚本试玩」，随时接手，个人存档独立。
+
+[逐版试玩和对照截图](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers) · [从白模回放创作过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&play=1) · [试玩记录](docs/31-工厂验收.md#live-ride)。
 
 **[边玩边做](https://coolnextai.github.io/game-loop-factory/lab/live/)**　打开就能操作已有白模，或让脚本试跑。[看真实开发的三个阶段](https://coolnextai.github.io/game-loop-factory/lab/live/?example=slope&play=1) · [从第一版重新分出来的修改](https://coolnextai.github.io/game-loop-factory/lab/live/?example=wide)。在线版可回看和试玩。启动 `npm run desktop` 后，在[本机同一页](http://127.0.0.1:4781/lab/live/)发起开发、看操作、提补充或选旧版继续。原来的[示例与作品](https://coolnextai.github.io/game-loop-factory/?start=first)保留。见[实测和边界](docs/31-工厂验收.md#live-studio)。
 
