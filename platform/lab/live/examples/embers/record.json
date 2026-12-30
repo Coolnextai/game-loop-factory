@@ -1278,6 +1278,438 @@
       ],
       "note": "从风车右侧进村。实测木栏截停战马，跃过后按 F 下马，在棚屋旁跑开，R 呼哨召回，再按 F 上马。对照村落街景，风车、路边的木料和院墙给了道路方向。还缺有目的地走动的人群。",
       "cover": "stage-2.jpg"
+    },
+    {
+      "ms": 593161,
+      "command": "message",
+      "detail": "V1 已交付。V2 我会在起点直行线上布置分列两侧的练习靶，再在风车驿安排能还击的教头。先用侧掠的命中和挥空对照校准剑弧，再调格挡与冲撞。"
+    },
+    {
+      "ms": 615570,
+      "command": "exec",
+      "detail": "cat src/act/feng/ride.js | tail -101; tail -56 src/act/feng/knight.js; grep 'jump\\|crouch' src/act/input.js|tail -5",
+      "number": 45,
+      "by": "Codex"
+    },
+    {
+      "ms": 615728,
+      "command": "exit",
+      "detail": " }\n function hudStep(x,z){\n  let v=ride.speed\n  $('mode').textContent=v>.35?v<3?'慢 步':v<8?'快 步':v<12?'跑 步':'疾 驰':'驻 马'\n  $('meter').textContent=Math.round(v*3.6)+' km/h'\n  $('rail').firstChild.style.width=(v*100/15)+'%'\n  let nearby=barn.canRide(),act=ride.mounted?'下马':nearby?'上马':'唤马'\n  input.showAct(act)\n  $('place').textContent=hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':'赤鬃谷'\n  if(!ride.mounted){\n    $('mode').textContent=ch.crouch?'潜 行':ch.anim.speed>6?'奔 跑':'步 行'\n    $('meter').textContent='战马  '+Math.round(barn.dist())+' 米'\n    $('rail').firstChild.style.width=(ch.anim.speed*12.5)+'%'\n  }\n  const h=ride.mounted?help:footHelp\n  if($('keys').innerHTML!==h)$('keys').innerHTML=h\n  $('prompt').textContent=ride.transfer?'':!ride.mounted?(nearby?'F  ·  上马':ride.recall?'战马正在赶来':'R  ·  呼哨召马'):x>-5.7&&x<4&&z>5&&z<14?'空格  ·  越过木栏':''\n  const angle=a=>Math.atan2(sin(a),cos(a))\n  Array.from($('rose').children).forEach((n,i)=>n.style.left=50+angle(cam.yaw+i*tau/32)*48+'%')\n  let d=angle(cam.yaw-Math.atan2(48-x,105-z))\n  $('dest').textContent=(d<-.92?'‹ ':'')+'烬石堡  '+Math.round(hypot(x-48,z-105))+' 米'+(d>.92?' ›':'')\n  $('dest').style.left=(50+clamp(d*44,-39,39))+'%'\n }\n let time=0,steps=0,hold=0,prev=performance.now(),bank=0,jumpQ=0\n Object.assign(cam.C,{dist:6.48,height:2.02,followXZ:23,leash:0,minDist:3.25,maxDist:10,minPitch:-.27})\n cam.reset({target:ch.feet,yaw:.701,pitch:.081})\n function step(i){\n  phys.step(DT)\n  time+=DT;steps++;barn.transfer(DT)\n  if(!ride.mounted){\n   barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick))\n   jumpQ=0;i.crouchPressed=false\n   return\n  }\n  let [str,go]=ride.transfer?[0,0]:i.stick\n  let v=ride.speed,brake=go<0||i.crouch,goal=brake?0:go>.02?(i.walk?2.12:i.sprint?15:5.9)*min(1,go*1.41):0\n  let yaw=ch.yaw\n  ride.turn=damp(ride.turn,-str*1.18,10,DT)\n  yaw+=ride.turn*DT*(1.97-.068*v)\n  let inc=DT*(brake?20:goal<v?5.4:8.4)\n  v+=clamp(goal-v,-inc,inc)\n  const before=ch.feet\n  ch.step({move:[0,0],drive:{vel:[sin(yaw)*v,cos(yaw)*v],yaw,launch:jumpQ>0?7.6:0,gravity:20}},DT)\n  if(ch.vel[1]>1)jumpQ=0;else jumpQ-=DT\n  if(v>1&&hypot(ch.feet[0]-before[0],ch.feet[2]-before[2])<v*DT*.28)v=0\n  ride.speed=v\n }\n function frame(ms){\n  const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n  const i=input.read(dt)\n  if(i.talkPressed){barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\n  if(i.pressed.has('KeyR'))barn.recall()\n  if(i.jumpPressed)jumpQ=.17\n  bank+=dt\n  while(bank>=DT){step(i);bank-=DT}\n  let [x,y,z]=ch.feet,v=ride.speed\n  let turnKey=(i.lockHeld?1:0)-(i.down.roll?1:0)\n  i.look[0]+=turnKey*dt*2.26\n  if(i.look[0]||i.look[1])hold=3.75;else hold-=dt\n  if(ride.mounted&&hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n  let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,look:i.look,zoom:i.zoom})\n  camera.position.set(...c.pos);camera.lookAt(...c.look)\n  camera.fov=damp(camera.fov,48+v*.43,4,dt);camera.updateProjectionMatrix()\n  let mount=ride.mounted?ch:ride.mount,[hx,hy,hz]=mount.feet,dir=mount.yaw\n  horse.root.position.set(hx,hy,hz);horse.root.rotation.y=dir\n  let slope=(H(hx+.7*sin(dir),hz+.7*cos(dir))-H(hx-.7*sin(dir),hz-.7*cos(dir)))/1.4\n  let jump=sat((hy-H(hx,hz)-.06)*3)\n  let {bob,pitch}=horse.pose(dt,time,ride.mounted?v:ride.hv,ride.turn,jump,slope)\n  const tr=ride.transfer\n  let seated=ride.mounted\n  if(tr){\n   let u=tr.mounting?1-tr.t:tr.t\n   let q=u*u*(3-2*u)\n   seated=q<.38\n   hero.root.position.set(...tr.a).lerp(V(...tr.b),q)\n   hero.root.position.y+=1.699-.791*q+.34*sin(u*PI)\n   hero.root.rotation.set(.246*sin(u*PI),tr.yaw,.19*sin(u*PI),'YXZ')\n  }else if(ride.mounted){\n   hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\n   hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\n  }else{\n   hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\n  }\n  hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk)\n  if(!seated)horse.rein(null,time)\n  hero.root.visible=!c.tooClose\n  let horseDist=horse.root.position.clone();horseDist.y+=1.336\n  let off=camera.position.clone().sub(horseDist)\n  horse.root.visible=ride.mounted?!c.tooClose:!(off.length()<1.73||(off.clone().normalize().dot(camera.getWorldDirection(V()))<-.951&&off.length()<cam.cur-.6))\n  for(let o of dusts)if(o.visible){\n   o.life-=dt;o.visible=o.life>0;o.scale.setScalar(o.size*(1-o.life)*1.53)\n   o.material.opacity=max(0,o.life*.62);o.position.y+=dt*.42;o.position.x+=dt*o.u\n  }\n  sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n  land.update(time,camera);hudStep(x,z)\n  renderer.render(scene,camera)\n  requestAnimationFrame(frame)\n }\n window.__act={...base,ride,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n requestAnimationFrame(frame)\n}\n  let fore=link(chest,steel,[[0,.089,.092],[.17,.092,.091],[.81,.061,.061],[1,.075,.075]])\n  let fist=group(chest);bulb(fist,leather,0,0,0,.081,.093,.081,1);bake(fist)\n  limbs.push({s,thigh,calf,boot,knee,stir,arm,fore,fist,belt:strap(root,0x794026,.025)})\n }\n const sword=group(limbs[0].fist)\n rod(sword,leather,[0,-.194,0],[0,.125,0],.028)\n rod(sword,gold,[-.159,.112,0],[.159,.112,0],.024)\n bulb(sword,gold,0,-.211,0,.042,.056,.048,1)\n loft(sword,edge,[[.115,.052,.017],[.744,.039,.012],[1.063,.024,.009],[1.193,.001,.001]],4)\n box(sword,steel,0,.493,.017,.011,.746,.006);bake(sword)\n const shield=group(limbs[1].fist,.124,.01,-.061)\n for(let [x,c,r] of [[0,gold,.398],[.019,ink,.371],[.026,coat,.342],[.033,blue,.289]]){\n  rod(shield,c,[x,0,0],[x+.036,0,0],r,r,12)\n }\n for(let i=0;i<12;i++)bulb(shield,gold,.054,.355*sin(i*PI/6),.355*cos(i*PI/6),.017,.016,.016)\n let emblem=group(shield,.078);emblem.rotation.y=-PI/2;crest(emblem,0,0,0,.231);bake(shield)\n function pose(t,speed,turn,horse,walk=null){\n  let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n  chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n  head.rotation.set(-k*.238-duck*.39,turn*.37+.051*sin(t*1.8),0)\n  cloak.rotation.x=(foot?.27:.55)+k*.42\n  for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n   let u=i/8-1,v=rows[j],bend=v*v\n   let wave=bend*(.076+k*.074)*sin(t*5.3+u*3.9-v*5)\n   let x=u*(.245+.192*v)+bend*.09*sin(t*3.64-v*2)\n   let y=-v*(1.026-.136*abs(u))+.036*bend*sin(t*6+u*3)\n   let z=.021*cos(i*1.92)+u*u*.081+wave+.228*bend*v-.071*bend\n   clothPos.setXYZ(j*width+i,x,y,z)\n  }\n  clothPos.needsUpdate=true;cloth.computeVertexNormals()\n  for(let l of limbs){\n   let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\n   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\n   belt.visible=stir.visible=!foot\n   if(foot){\n    let lift=max(0,sin(swing)*s)*move,reach=cos(swing)*s*move*(.255+k*.298)\n    a=[s*.117,.02,0]\n    b=[s*.14,-.423+lift*.169+duck*.157+walk.air*.15,.104+reach*.6+duck*.16+walk.air*.16*s]\n    d=[s*.146,-walk.h+lift*(.137+k*.219)+walk.air*(.209+s*.09),reach+walk.air*.229*s]\n   }\n   aim(thigh,a,b);knee.position.set(...b);aim(calf,b,[d[0],d[1]+.084,d[2]])\n   boot.position.set(...d);aim(belt,[s*.358,-.046,-.045],[d[0],d[1]+.217,d[2]+.035])\n   let elbow=[s*.382,.286,s<0?.01:.109],hand=s<0?[-.547,.134,.246]:[.117,.271,.422]\n   if(foot){\n    let wave=s*move*cos(swing)\n    elbow=[s*.329,.266,-.134-wave*.164]\n    hand=[s*.369,.11+k*.18,.136-wave*.225]\n   }\n   aim(arm,[s*.3,.53,0],elbow);aim(fore,elbow,hand);fist.position.set(...hand)\n  }\n  shield.rotation.y=-.51;shield.position.x=foot?.107:.314\n  sword.rotation.set(foot?1.79:1.15+.12*k,-.51,-.113)\n  horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n }\n return {root,pose,sword,shield}\n}\n      jump = jump || touch.jump; crouch = crouch || touch.crouch || touchHit.has('crouch'); // a tap shorter than a frame still counts for one\n      const jumpPressed = hit.jump || touchHit.has('jump') || (jump && !last.jump);\n      const crouchPressed = hit.crouch || touchHit.has('crouch') || (crouch && !last.crouch);\n      last = { jump, crouch, attack, guard, roll, lock, hook, talk };\n      const out = { pointer, talkHeld: talk, stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, nearer, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };\n",
+      "number": 45,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 651346,
+      "command": "exec",
+      "detail": "cat > src/act/feng/blade.js <<'EOF'\nimport {T,V,C,put,sat,sin,cos,PI,mix,max,min,clamp,abs} from './form.js'\n// Swing coordinates are in the same space as the knight's pelvis: +X is his left.\nexport function swing(f,ride){\n let a=f.act\n if(!a)return null\n const s=a.side,p=sat(a.age/a.wind),q=sat((a.age-a.wind)/a.cut),finish=sat((a.age-a.wind-a.cut)/a.rest)\n const w=p*p*(3-2*p)*(1-finish*finish*(3-2*finish))\n let theta=ride?mix(2.17,.09,q):mix(1.74,-1.35,q)\n let phi=ride?mix(1.12,-.99,sat(q*1.62)):mix(1.06,-.63,sat(q*1.43))\n let v=V(s*sin(theta)*cos(phi),sin(phi),cos(theta)*cos(phi))\n let reach=ride?.706:.61\n let h=V(s*reach*sin(theta),mix(.833,ride?.026:.242,sat(q*1.54)),max(.149,cos(theta)*reach)+.073)\n if(!ride&&a.rider)h.y+=.626*sin(q*PI)\n let weight=min(1,q*1.5)\n let twist=s*(.469-.914*q)+(s===1?.73:.02)\n return {v,h,s,q,w,p,twist:twist*w,lean:-s*weight*w*(ride?.332:.126),live:a.age>=a.wind+.012&&q<.966}\n}\nexport const attack=(side,wind=.304,cut=.289,rest=.286)=>({side,wind,cut,rest,age:0,charge:0,hit:new Set(),released:false})\nexport function advance(f,h,held,sound){\n const a=f.act\n if(!a)return\n a.age+=h\n if(!held)a.released=true\n if(!a.released&&a.age>=a.wind&&a.charge<1.65){\n  a.age=a.wind;a.charge+=h\n }else if(a.age>a.wind&&!a.swish){\n   a.swish=true;sound('swish',a.wind>.4?.61:1)\n }\n if(a.age>=a.wind+a.cut+a.rest)f.act=null\n}\nexport function edgeAt(f,mounted){\n let a=swing(f,mounted)\n if(!a?.live)return\n const dir=V(0,1,0),h=a.h.clone().applyAxisAngle(dir,f.ch.yaw).add(V(...f.ch.feet))\n h.y+=mounted?1.699:f.walk.h\n let v=a.v.clone().applyAxisAngle(dir,f.ch.yaw)\n return {base:h.clone().addScaledVector(v,.137),end:h.addScaledVector(v,1.239)}\n}\n// Closest point on a blade segment against the target's vertical capsule.\n// Sample the swept face between fixed ticks, not a camera ray or a selected target.\nexport function contact(now,last,feet,r,lo,hi){\n const [x,y,z]=feet\n for(let f of last?[0,.5,1]:[1]){\n  const o=last?last.base.clone().lerp(now.base,f):now.base\n  const tip=last?last.end.clone().lerp(now.end,f):now.end\n  const l=new T.Line3(o,tip)\n  let d=tip.clone().sub(o),u=clamp(((x-o.x)*d.x+(z-o.z)*d.z)/(d.x*d.x+d.z*d.z+.00001),0,1)\n  let p=l.at(u,V()),a=V(x,clamp(p.y,y+lo,y+hi),z)\n  l.closestPointToPoint(a,true,p)\n  if(p.distanceToSquared(a)<r*r)return p\n }\n}\nexport function arc(scene,color){\n let pts=[],g=new T.BufferGeometry(),m=new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})\n let a=new T.BufferAttribute(new Float32Array(96),3),col=new T.BufferAttribute(new Float32Array(96),3),idx=[]\n g.setAttribute('position',a);g.setAttribute('color',col)\n for(let i=0;i<30;i+=2)idx.push(i,i+1,i+2,i+1,i+3,i+2)\n g.setIndex(idx)\n let o=put(scene,new T.Mesh(g,m));o.frustumCulled=false;o.visible=false;o.renderOrder=18\n return (dt,edge)=>{\n   pts.forEach(p=>p.life-=dt)\n   if(edge)pts.unshift({...edge,life:.151})\n   pts=pts.filter(p=>p.life>0)\n   o.visible=pts.length>1\n   if(!o.visible)return\n   pts.forEach(({base,end,life},i)=>{\n    let k=life/.151,v=end.clone().lerp(base,.58*k)\n    a.setXYZ(2*i,v.x,v.y,v.z);a.setXYZ(2*i+1,end.x,end.y,end.z)\n    let c=C(color).multiplyScalar(k*.73)\n    col.setXYZ(2*i,.024,.019,0);col.setXYZ(2*i+1,c.r,c.g,c.b)\n   })\n   a.needsUpdate=col.needsUpdate=true;g.setDrawRange(0,(pts.length-1)*6)\n }\n}\nEOF",
+      "number": 46,
+      "by": "Codex"
+    },
+    {
+      "ms": 651492,
+      "command": "exit",
+      "detail": "",
+      "number": 46,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 651587,
+      "command": "diff",
+      "detail": "新增 src/act/feng/blade.js",
+      "number": 46,
+      "changed": [
+        {
+          "file": "src/act/feng/blade.js",
+          "op": "新增",
+          "patch": "+import {T,V,C,put,sat,sin,cos,PI,mix,max,min,clamp,abs} from './form.js'\n+// Swing coordinates are in the same space as the knight's pelvis: +X is his left.\n+export function swing(f,ride){\n+ let a=f.act\n+ if(!a)return null\n+ const s=a.side,p=sat(a.age/a.wind),q=sat((a.age-a.wind)/a.cut),finish=sat((a.age-a.wind-a.cut)/a.rest)\n+ const w=p*p*(3-2*p)*(1-finish*finish*(3-2*finish))\n+ let theta=ride?mix(2.17,.09,q):mix(1.74,-1.35,q)\n+ let phi=ride?mix(1.12,-.99,sat(q*1.62)):mix(1.06,-.63,sat(q*1.43))\n+ let v=V(s*sin(theta)*cos(phi),sin(phi),cos(theta)*cos(phi))\n+ let reach=ride?.706:.61\n+ let h=V(s*reach*sin(theta),mix(.833,ride?.026:.242,sat(q*1.54)),max(.149,cos(theta)*reach)+.073)\n+ if(!ride&&a.rider)h.y+=.626*sin(q*PI)\n+ let weight=min(1,q*1.5)\n+ let twist=s*(.469-.914*q)+(s===1?.73:.02)\n+ return {v,h,s,q,w,p,twist:twist*w,lean:-s*weight*w*(ride?.332:.126),live:a.age>=a.wind+.012&&q<.966}\n+}\n+export const attack=(side,wind=.304,cut=.289,rest=.286)=>({side,wind,cut,rest,age:0,charge:0,hit:new Set(),released:false})\n+export function advance(f,h,held,sound){\n+ const a=f.act\n+ if(!a)return\n+ a.age+=h\n+ if(!held)a.released=true\n+ if(!a.released&&a.age>=a.wind&&a.charge<1.65){\n+  a.age=a.wind;a.charge+=h\n+ }else if(a.age>a.wind&&!a.swish){\n+   a.swish=true;sound('swish',a.wind>.4?.61:1)\n+ }\n+ if(a.age>=a.wind+a.cut+a.rest)f.act=null\n+}\n+export function edgeAt(f,mounted){\n+ let a=swing(f,mounted)\n+ if(!a?.live)return\n+ const dir=V(0,1,0),h=a.h.clone().applyAxisAngle(dir,f.ch.yaw).add(V(...f.ch.feet))\n+ h.y+=mounted?1.699:f.walk.h\n+ let v=a.v.clone().applyAxisAngle(dir,f.ch.yaw)\n+ return {base:h.clone().addScaledVector(v,.137),end:h.addScaledVector(v,1.239)}\n+}\n+// Closest point on a blade segment against the target's vertical capsule.\n+// Sample the swept face between fixed ticks, not a camera ray or a selected target.\n+export function contact(now,last,feet,r,lo,hi){\n+ const [x,y,z]=feet\n+ for(let f of last?[0,.5,1]:[1]){\n+  const o=last?last.base.clone().lerp(now.base,f):now.base\n+  const tip=last?last.end.clone().lerp(now.end,f):now.end\n+  const l=new T.Line3(o,tip)\n+  let d=tip.clone().sub(o),u=clamp(((x-o.x)*d.x+(z-o.z)*d.z)/(d.x*d.x+d.z*d.z+.00001),0,1)\n+  let p=l.at(u,V()),a=V(x,clamp(p.y,y+lo,y+hi),z)\n+  l.closestPointToPoint(a,true,p)\n+  if(p.distanceToSquared(a)<r*r)return p\n+ }\n+}\n+export function arc(scene,color){\n+ let pts=[],g=new T.BufferGeometry(),m=new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})\n+ let a=new T.BufferAttribute(new Float32Array(96),3),col=new T.BufferAttribute(new Float32Array(96),3),idx=[]\n+ g.setAttribute('position',a);g.setAttribute('color',col)\n+ for(let i=0;i<30;i+=2)idx.push(i,i+1,i+2,i+1,i+3,i+2)\n+ g.setIndex(idx)\n+ let o=put(scene,new T.Mesh(g,m));o.frustumCulled=false;o.visible=false;o.renderOrder=18\n+ return (dt,edge)=>{\n+   pts.forEach(p=>p.life-=dt)\n+   if(edge)pts.unshift({...edge,life:.151})\n+   pts=pts.filter(p=>p.life>0)\n+   o.visible=pts.length>1\n+   if(!o.visible)return\n+   pts.forEach(({base,end,life},i)=>{\n+    let k=life/.151,v=end.clone().lerp(base,.58*k)\n+    a.setXYZ(2*i,v.x,v.y,v.z);a.setXYZ(2*i+1,end.x,end.y,end.z)\n+    let c=C(color).multiplyScalar(k*.73)\n+    col.setXYZ(2*i,.024,.019,0);col.setXYZ(2*i+1,c.r,c.g,c.b)\n+   })\n+   a.needsUpdate=col.needsUpdate=true;g.setDrawRange(0,(pts.length-1)*6)\n+ }\n+}\n+",
+          "hash": "437ba220c3239bb17c3ef182af768f451d62b8f5b0ccbbc055b26eaf9ac00974"
+        }
+      ]
+    },
+    {
+      "ms": 651590,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"knight.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {T,V\"))throw Error(\"import {T,V\");s=s.replaceAll(\"import {T,V\",\"import {swing} from './blade.js'\\nimport {T,V\");\nif(!s.includes(\".115,.052,.017],[.744,.039,.012],[1.063,.024,.009],[1.193\"))throw Error(\".115,.052,.017],[.744,.039,.012],[1.063,.024,.009],[1.193\");s=s.replaceAll(\".115,.052,.017],[.744,.039,.012],[1.063,.024,.009],[1.193\",\" .115,.078,.033],[.744,.065,.026],[1.063,.05,.024],[1.239\");\nif(!s.includes(\"0,.493,.017,.011,.746,.006);bake(sword)\"))throw Error(\"0,.493,.017,.011,.746,.006);bake(sword)\");s=s.replaceAll(\"0,.493,.017,.011,.746,.006);bake(sword)\",\"0,.543,.029,.021,.836,.008);bake(sword)\\n sword.children[0].material=sword.children[0].material.clone();sword.children[0].material.emissive.set(0x242634)\");\nif(!s.includes(\"horse,walk=null\"))throw Error(\"horse,walk=null\");s=s.replaceAll(\"horse,walk=null\",\"horse,walk=null,f=null\");\nif(!s.includes(\"  head.rotation.set\"))throw Error(\"  head.rotation.set\");s=s.replaceAll(\"  head.rotation.set\",\"  const blade=f?swing(f,!walk):null,block=f?.block||0\\n  chest.rotation.y+=blade?.twist||-block*.223\\n  chest.rotation.z+=blade?.lean||0\\n  chest.rotation.x-=.241*block+(f?.stun>0?.229:0)+(blade?.w||0)*(.267-(blade?.q||0)*.317)\\n  head.rotation.set\");\nif(!s.includes(\"  cloak.rotation.x\"))throw Error(\"  cloak.rotation.x\");s=s.replaceAll(\"  cloak.rotation.x\",\"  head.rotation.y-=chest.rotation.y*.67\\n  cloak.rotation.x\");\nif(!s.includes(\"   aim(arm,\"))throw Error(\"   aim(arm,\");s=s.replaceAll(\"   aim(arm,\",\"   if(s<0&&blade){\\n    const goal=blade.h.clone().applyQuaternion(chest.quaternion.clone().invert())\\n    hand=V(...hand).lerp(goal,blade.w).toArray()\\n    elbow=V(-.31,.536,0).lerp(V(...hand),.51).add(V(-.128,-.107,-.132)).toArray()\\n   }\\n   if(s>0){\\n    hand=V(...hand).lerp(V(.112,.429,.537),block).toArray()\\n    elbow=V(...elbow).lerp(V(.422,.318,.177),block).toArray()\\n   }\\n   aim(arm,\");\nif(!s.includes(\"shield.rotation.y=-.51;shield.position.x=foot?.107:.314\"))throw Error(\"shield.rotation.y=-.51;shield.position.x=foot?.107:.314\");s=s.replaceAll(\"shield.rotation.y=-.51;shield.position.x=foot?.107:.314\",\"shield.rotation.y=mix(-.51,-1.342,block);shield.position.x=mix(foot?.107:.314,.028,block);shield.position.z=mix(-.061,.106,block)\");\nif(!s.includes(\"  horse?.rein\"))throw Error(\"  horse?.rein\");s=s.replaceAll(\"  horse?.rein\",\"  if(blade){\\n   let v=blade.v.clone().applyQuaternion(chest.quaternion.clone().invert())\\n   let goal=new T.Quaternion().setFromUnitVectors(V(0,1,0),v)\\n   sword.quaternion.slerp(goal,blade.w)\\n  }else sword.rotateY(.8)\\n  sword.children[0].material.emissive.setScalar(blade?.live?.68:.094)\\n  horse?.rein\");\nfs.writeFileSync(p,s);}\n {let p=\"sounds.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(id==='whistle')\"))throw Error(\"  if(id==='whistle')\");s=s.replaceAll(\"  if(id==='whistle')\",\"  if(id==='swish')hit(890,3021,.277,.43,true)\\n  if(id==='clang'){\\n   hit(2320,2106,.45,.074);hit(1397,1320,.27,.092);hit(3122,761,.34,.504,true)\\n  }\\n  if(id==='chop'||id==='ram'){\\n   hit(147,37,.32,.47);hit(981,114,.32,.74,true);hit(3041,700,.128,.34,true)\\n  }\\n  if(id==='whistle')\");\nfs.writeFileSync(p,s);}\n {let p=\"../input.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"const out = { pointer,\"))throw Error(\"const out = { pointer,\");s=s.replaceAll(\"const out = { pointer,\",\"const out = { leftCut: keys.has('KeyH'), pointer,\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 47,
+      "by": "Codex"
+    },
+    {
+      "ms": 651667,
+      "command": "exit",
+      "detail": "",
+      "number": 47,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 651766,
+      "command": "diff",
+      "detail": "修改 src/act/feng/knight.js，修改 src/act/feng/sounds.js，修改 src/act/input.js",
+      "number": 47,
+      "changed": [
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -1,3 +1,4 @@\n+import {swing} from './blade.js'\n import {T,V,group,box,bulb,loft,rod,link,bake,aim,strap,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau} from './form.js'\n const iron=0x394655,blue=0x203447,edge=0xc6d5d8,coal=0x161827\n function crest(p,x,y,z,r){\n@@ -77,18 +78,24 @@\n  rod(sword,leather,[0,-.194,0],[0,.125,0],.028)\n  rod(sword,gold,[-.159,.112,0],[.159,.112,0],.024)\n  bulb(sword,gold,0,-.211,0,.042,.056,.048,1)\n- loft(sword,edge,[[.115,.052,.017],[.744,.039,.012],[1.063,.024,.009],[1.193,.001,.001]],4)\n- box(sword,steel,0,.493,.017,.011,.746,.006);bake(sword)\n+ loft(sword,edge,[[ .115,.078,.033],[.744,.065,.026],[1.063,.05,.024],[1.239,.001,.001]],4)\n+ box(sword,steel,0,.543,.029,.021,.836,.008);bake(sword)\n+ sword.children[0].material=sword.children[0].material.clone();sword.children[0].material.emissive.set(0x242634)\n  const shield=group(limbs[1].fist,.124,.01,-.061)\n  for(let [x,c,r] of [[0,gold,.398],[.019,ink,.371],[.026,coat,.342],[.033,blue,.289]]){\n   rod(shield,c,[x,0,0],[x+.036,0,0],r,r,12)\n  }\n  for(let i=0;i<12;i++)bulb(shield,gold,.054,.355*sin(i*PI/6),.355*cos(i*PI/6),.017,.016,.016)\n  let emblem=group(shield,.078);emblem.rotation.y=-PI/2;crest(emblem,0,0,0,.231);bake(shield)\n- function pose(t,speed,turn,horse,walk=null){\n+ function pose(t,speed,turn,horse,walk=null,f=null){\n   let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n   chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n+  const blade=f?swing(f,!walk):null,block=f?.block||0\n+  chest.rotation.y+=blade?.twist||-block*.223\n+  chest.rotation.z+=blade?.lean||0\n+  chest.rotation.x-=.241*block+(f?.stun>0?.229:0)+(blade?.w||0)*(.267-(blade?.q||0)*.317)\n   head.rotation.set(-k*.238-duck*.39,turn*.37+.051*sin(t*1.8),0)\n+  head.rotation.y-=chest.rotation.y*.67\n   cloak.rotation.x=(foot?.27:.55)+k*.42\n   for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n    let u=i/8-1,v=rows[j],bend=v*v\n@@ -117,10 +124,25 @@\n     elbow=[s*.329,.266,-.134-wave*.164]\n     hand=[s*.369,.11+k*.18,.136-wave*.225]\n    }\n+   if(s<0&&blade){\n+    const goal=blade.h.clone().applyQuaternion(chest.quaternion.clone().invert())\n+    hand=V(...hand).lerp(goal,blade.w).toArray()\n+    elbow=V(-.31,.536,0).lerp(V(...hand),.51).add(V(-.128,-.107,-.132)).toArray()\n+   }\n+   if(s>0){\n+    hand=V(...hand).lerp(V(.112,.429,.537),block).toArray()\n+    elbow=V(...elbow).lerp(V(.422,.318,.177),block).toArray()\n+   }\n    aim(arm,[s*.3,.53,0],elbow);aim(fore,elbow,hand);fist.position.set(...hand)\n   }\n-  shield.rotation.y=-.51;shield.position.x=foot?.107:.314\n+  shield.rotation.y=mix(-.51,-1.342,block);shield.position.x=mix(foot?.107:.314,.028,block);shield.position.z=mix(-.061,.106,block)\n   sword.rotation.set(foot?1.79:1.15+.12*k,-.51,-.113)\n+  if(blade){\n+   let v=blade.v.clone().applyQuaternion(chest.quaternion.clone().invert())\n+   let goal=new T.Quaternion().setFromUnitVectors(V(0,1,0),v)\n+   sword.quaternion.slerp(goal,blade.w)\n+  }else sword.rotateY(.8)\n+  sword.children[0].material.emissive.setScalar(blade?.live?.68:.094)\n   horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n  }\n  return {root,pose,sword,shield}\n",
+          "hash": "9779adc1438947cb407b3e8f1739f7db6d4344903fc27e032a5cde4006c142bd"
+        },
+        {
+          "file": "src/act/feng/sounds.js",
+          "op": "修改",
+          "patch": "@@ -28,6 +28,13 @@\n    hit(id==='step'?700:498+Math.random()*108,210,.169,.38,true)\n    if(id==='hoof')hit(1789,560,.078,.109,true,.026)\n   }\n+  if(id==='swish')hit(890,3021,.277,.43,true)\n+  if(id==='clang'){\n+   hit(2320,2106,.45,.074);hit(1397,1320,.27,.092);hit(3122,761,.34,.504,true)\n+  }\n+  if(id==='chop'||id==='ram'){\n+   hit(147,37,.32,.47);hit(981,114,.32,.74,true);hit(3041,700,.128,.34,true)\n+  }\n   if(id==='whistle'){hit(991,1521,.28,.083);hit(1547,1263,.5,.06,false,.138)}\n   if(id==='gear'){hit(2780,1890,.32,.071,true);hit(101,74,.17,.127)}\n  }\n",
+          "hash": "44baf7970761d65e7fc3eedf06a18795edd82a81b0db8bb0031bcf50c9bef774"
+        },
+        {
+          "file": "src/act/input.js",
+          "op": "修改",
+          "patch": "@@ -368,7 +368,7 @@\n         look[0] += (Number(down.lock) - Number(down.roll)) * dt * 2;\n         taps = []; dragPx = [0, 0];\n       }\n-      const out = { pointer, talkHeld: talk, stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, nearer, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };\n+      const out = { leftCut: keys.has('KeyH'), pointer, talkHeld: talk, stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, nearer, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };\n       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();\n       return out;\n     },\n",
+          "hash": "7d56ffbdc527a84943126c1e548a7f53377175faa609a256d48751dc328a5687"
+        }
+      ]
+    },
+    {
+      "ms": 711658,
+      "command": "exec",
+      "detail": "cat > src/act/feng/spar.js <<'EOF'\nimport {T,V,C,put,group,box,bulb,loft,rod,bake,gold,ivory,ink,red,leather,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\nimport {createCharacter} from '../controller.js'\nimport {damp,dampAngle} from '../camera-math.js'\nimport {knight} from './knight.js'\nimport {arc,edgeAt,contact,advance,attack} from './blade.js'\nconst dist=(p,q)=>hypot(p[0]-q[0],p[2]-q[2]),angle=(p,q)=>Math.atan2(q[0]-p[0],q[2]-p[2])\nconst degree=(p,q)=>Math.atan2(sin(p-q),cos(p-q))\nconst ember=0xffbe49\nfunction post(scene,x,y,z){\n const p=group(scene,x,y,z),wood=0x754431,torso=group(p,0,.49,0)\n for(let s of [-1,1]){\n  rod(p,wood,[0,.53,0],[.38*s,.003,.1],.059,.089)\n  rod(p,wood,[0,.521,0],[0,0,s*.347],.073)\n }\n rod(torso,wood,[0,-.426,0],[0,1.298,0],.109)\n rod(torso,wood,[-.584,.911,0],[.584,.911,0],.099)\n loft(torso,0xc68639,[[.311,.184,.191],[.684,.318,.239],[.998,.411,.256],[1.111,.221,.211]])\n for(let [r,c,Z] of [[.421,leather,-.19],[.37,ivory,-.241],[.289,red,-.266],[.18,ivory,-.289],[.099,red,-.323]]){\n  rod(torso,c,[0,.874,Z],[0,.874,Z-.071],r,r,12)\n }\n bulb(torso,0xca903f,0,1.346,0,.229,.26,.219,1)\n loft(torso,0x475363,[[1.37,.275,.246],[1.489,.241,.229],[1.627,.131,.139],[1.7,.029,.03]])\n rod(torso,red,[0,1.404,0],[0,1.482,0],.253)\n bake(torso)\n let foot=group(p);for(let o of [...p.children])if(o!==foot&&o!==torso)foot.add(o)\n bake(foot)\n return torso\n}\nexport function practice(base,env){\n const {ch,cam,DT:h,phys}=base\n const {scene,land,ride,sound,hud,camera}=env,H=land.H\n const node=(cls,parent=hud)=>{let n=document.createElement('div');n.className=cls;parent.append(n);return n}\n let hint=node('cutHint'),skill=node('skill'),flash=node('wound')\n const posts=[],foes=[],spar={hp:5,max:5,shields:0,wins:0,hits:0,charges:0,misses:0,blocks:0,cutL:0,cutR:0}\n let notice=node('impact'),nt=0,shake=0,frameTime=0\n const player={ch,walk:ride.walk,stun:0,act:null,block:0,parry:0,trail:arc(scene,0xffde8f)}\n const deck={player,posts,spar,foes,freeze:0,marked:null}\n for(let [x,z] of [[-1.535,8.9],[1.535,22],[0,37.5]]){\n  let feet=[x,H(x,z),z],target=post(scene,...feet)\n  posts.push({dummy:true,ch:{feet},target,stun:0,ram:0})\n }\n let sparks=Array.from({length:42},()=>{\n  let o=put(scene,new T.Mesh(new T.OctahedronGeometry(.029),new T.MeshBasicMaterial({color:ember})))\n  o.visible=false;return o\n }),k=0\n function burst(p,type,word){\n  for(let i=0;i<16;i++){\n   let s=sparks[k++%sparks.length]\n   s.visible=true;s.position.copy(p)\n   s.v=V(Math.random()-.5,Math.random()-.21,Math.random()-.5).multiplyScalar(5)\n   s.life=.147+Math.random()*.218;s.scale.set(.63,.63,Math.random()*4.57+1.056);s.lookAt(p.clone().add(s.v))\n   s.material.color.set(i%2?0xfff3d3:type==='clang'?0x9fdbff:0xffac34)\n  }\n  say(word);sound(type);shake=type==='ram'?.128:.072;deck.freeze=type==='clang'?.062:.084\n }\n function say(word){\n  nt=1.07;notice.textContent=word;notice.style.opacity=1\n }\n function soldier(x,z,color,name){\n  const body=createCharacter(phys,{pos:[x,H(x,z)+.12,z],yaw:PI,tune:{radius:.349}})\n  body.passBodies=true\n  let e={ch:body,spawn:[x,H(x,z),z],model:knight(scene,color),name,\n   walk:{phase:0,h:.91,air:0,crouch:0},act:null,block:0,guard:0,cd:.951,stun:0,ram:0,hit:0,swings:0,push:[0,0],label:node('foeTag'),trail:arc(scene,0xff6336)}\n  foes.push(e)\n  return e\n }\n let teacher=soldier(-2.46,30,0x176777,'教头 · 岩松')\n teacher.trainer=true\n function start(i){\n  if(i.guard||player.stun>0||ride.transfer||player.act)return\n  if(!i.attackPressed&&!i.pressed.has('KeyH'))return\n  let s=i.pressed.has('KeyH')||i.leftCut||i.stick[0]<-.39&&i.pressed.has('Mouse0')?1:-1\n  player.act=attack(s)\n  player.act.mouse=i.pressed.has('Mouse0')\n  player.act.fromLeft=i.pressed.has('KeyH')\n }\n function read(i,dt){\n  if(!player.act)start(i)\n  let a=player.act\n  if(a?.mouse&&a.age<=a.wind&&abs(i.look[0])>.031)a.side=Math.sign(i.look[0])\n  if(i.talkPressed||ride.transfer)player.act=null\n  if(i.hit.guard||i.guard&&!player.hold)player.parry=.307\n  player.hold=i.guard\n }\n function options(i){\n  let face=player.act||player.block>.1?cam.yaw:undefined\n  let e=deck.marked\n  if(e&&face!=null&&dist(e.ch.feet,ch.feet)<3.2)face=angle(ch.feet,e.ch.feet)\n  return {face,speedCap:player.act||i.guard?2.58:undefined}\n }\n function strike(e,p,ram=false){\n  let a=player.act,s=a?.side\n  let blocked=!ram&&!e.dummy&&e.block>.56&&cos(e.ch.yaw-angle(e.ch.feet,ch.feet))>.24\n  if(blocked){\n   e.guard=0;e.cd=.183;player.stun=.132\n   burst(p,'clang','盾挡');return\n  }\n  let power=ram?3:a.charge>.3||ride.speed>6.7?2:1\n  let word=ram?'冲 撞':s===1?'左 斩':'右 斩'\n  if(ram){spar.charges++;ride.speed*=.68;e.ram=1.591}\n  else if(s===1)spar.cutL++;else spar.cutR++\n  if(e.dummy){\n   spar.hits++;e.stun=.482;e.force=ram?1.46:.775;e.sign=s||0\n  }else{\n   e.act=null;e.stun=ram?.83:.416;e.hit=.29\n   let a=angle(ch.feet,e.ch.feet),k=ram?11:4.16\n   e.push=[sin(a)*k,cos(a)*k];e.cd=.615;e.guard=.813\n   if(e.trainer){\n    spar.hp-=power\n    if(spar.hp<=0){\n     word='试剑胜出';spar.wins++;e.rest=4.81;e.guard=0\n    }\n   }\n  }\n  burst(p,ram?'ram':'chop',word+(e.dummy?'  ·  命中':''))\n }\n function playerStep(i){\n  let a=player.act\n  player.stun=max(0,player.stun-h);player.parry-=h\n  player.block=damp(player.block,i.guard&&!a&&player.stun<=0?1:0,21,h)\n  advance(player,h,a?.fromLeft?i.leftCut:i.attack,sound)\n  const edge=edgeAt(player,ride.mounted)\n  player.trail(h,edge)\n  if(a&&!player.act&&!a.hit.size)spar.misses++\n  for(let e of [...posts,...foes]){\n   if(e.dummy){e.stun=max(0,e.stun-h);e.ram-=h}\n   if(e.rest>0||e.dead||e.out)continue\n   const p=e.ch.feet,d=dist(ch.feet,p)\n   if(d>3.6)continue\n   let hit\n   if(edge&&!a.hit.has(e)){\n    hit=contact(edge,a.last,p,e.dummy?.392:.347,.59,e.dummy?1.81:1.646)\n    if(hit){\n     let v=hit.clone().sub(V(...ch.feet).add(V(0,1.184,0))),l=v.length()\n     if(phys.sweepBall([ch.feet[0],ch.feet[1]+1.184,ch.feet[2]],v.normalize().toArray(),l,.061,ch.collider,true)>=l-.15){\n      a.hit.add(e);strike(e,hit)\n     }\n    }\n   }\n   if(!hit&&ride.mounted&&ride.speed>7&&e.ram<=0&&abs(ch.feet[1]-p[1])<1.05){\n    let u=angle(ch.feet,p)-ch.yaw\n    if(d*cos(u)>.1&&d*cos(u)<1.715&&abs(d*sin(u))<.724){\n     strike(e,V(...p).add(V(0,1.36,0)),true)\n    }\n   }\n  }\n  if(a)a.last=edge\n }\n function reply(e,pt){\n  let parry=player.parry>0,ok=player.block>.51||parry\n  if(ok&&cos(ch.yaw-angle(ch.feet,e.ch.feet))>.012){\n    spar.blocks++\n    burst(pt,'clang',parry?'完美格挡':'格 挡')\n    if(parry){e.stun=1.13;e.act=null;e.guard=0}\n    return\n  }\n  player.stun=.19;player.act=null;flash.style.opacity=.83\n  if(e.trainer){\n   spar.shields++\n   if(spar.shields>=3){\n    spar.shields=0;e.rest=3.46;e.guard=0\n    burst(pt,'chop','教头胜出');return\n   }\n  }\n  burst(pt,'chop','受 击')\n }\n function ai(e,d,yaw,active){\n  e.stun=max(0,e.stun-h);e.hit=max(0,e.hit-h);e.ram-=h;e.cd-=h;e.guard-=h\n  if(e.rest>0){\n   e.rest-=h\n   if(e.rest<=0){spar.hp=5;spar.shields=0}\n  }\n  let [x,y,z]=e.ch.feet,v=0,a=yaw,goal=yaw\n  if(!active||e.rest>0){\n    e.act=null;e.guard=0;e.cd=.571\n    a=angle(e.ch.feet,e.spawn)\n    if(dist(e.ch.feet,e.spawn)>.41){v=1.41;goal=a}\n    else goal=PI\n  }else if(e.stun<=0){\n    if(!e.act&&e.cd<=0&&d<1.985){\n     e.act=attack(e.swings++%2===0?-1:1,.638,.293,.37)\n     e.act.released=true;e.act.rider=ride.mounted;e.guard=0\n     e.cd=2.187\n    }\n    if(!e.act){\n     if(d>1.57)v=min(2.731,(d-1.371)*3)\n     if(d<1.18)v=-1.47\n     if(e.cd>.65&&e.cd<.94)e.guard=.321\n    }else{\n     if(e.act.age>e.act.wind*.78)goal=e.ch.yaw\n     if(e.act.age>e.act.wind&&e.act.age<e.act.wind+.097&&d>1.55)v=2.714\n    }\n  }\n  e.block=damp(e.block,e.guard>0&&!e.act&&e.stun<=0?1:0,17,h)\n  let speedX=sin(a)*v+e.push[0],speedZ=cos(a)*v+e.push[1]\n  e.push=e.push.map(v=>v*.892)\n  e.ch.step({move:[0,0],drive:{vel:[speedX,speedZ],yaw:dampAngle(e.ch.yaw,goal,8,h)}},h)\n  e.walk.phase+=h*min(13,abs(v)*3.19)\n  e.walk.h=.909+sin(e.walk.phase*2)*.033*sat(abs(v)/2)\n  let act=e.act\n  advance(e,h,false,sound)\n  let edge=edgeAt(e,false)\n  e.trail(h,edge)\n  if(edge&&act&&!act.hit.size){\n   const hit=contact(edge,act.last,ch.feet,ride.mounted?.476:.37,ride.mounted?1.264:.472,ride.mounted?2.56:1.65)\n   if(hit){act.hit.add(player);reply(e,hit)}\n   act.last=edge\n  }\n }\n function step(i){\n  playerStep(i)\n  deck.marked=null\n  for(let e of foes){\n   let d=dist(ch.feet,e.ch.feet),active=d<6.44&&dist(ch.feet,e.spawn)<10.339\n   if(active&&(!deck.marked||d<dist(ch.feet,deck.marked.ch.feet)))deck.marked=e\n   ai(e,d,angle(e.ch.feet,ch.feet),active)\n  }\n }\n function locate(el,v){\n  let u=v.project(camera)\n  el.style.display=u.z>1||u.z<0||abs(u.x)>1.05?'none':'block'\n  el.style.left=(50+50*u.x)+'%';el.style.top=(50-50*u.y)+'%'\n }\n function draw(t,dt){\n  frameTime+=dt;nt-=dt\n  notice.style.opacity=sat(nt*3)\n  flash.style.opacity=max(0,Number(flash.style.opacity)-dt*2.36)\n  shake=damp(shake,0,17,dt)\n  camera.position.x+=shake*sin(203*frameTime);camera.position.y+=shake*cos(166*frameTime)\n  camera.updateMatrixWorld()\n  for(let s of sparks)if(s.visible){\n   s.life-=dt;s.v.y-=dt*7.14;s.position.addScaledVector(s.v,dt);s.visible=s.life>0\n  }\n  for(let e of posts){\n   let k=sin(e.stun*11)*e.stun*2.3\n   e.target.rotation.set(-k*(e.force||0),0,k*(e.sign||0)*.76)\n  }\n  for(let e of foes){\n   let [x,y,z]=e.ch.feet,d=dist(ch.feet,e.ch.feet)\n   e.model.root.visible=d<57\n   e.label.style.display='none'\n   if(!e.model.root.visible)continue\n   e.model.root.position.set(x,y+e.walk.h,z)\n   e.model.root.rotation.set(-e.hit,e.ch.yaw,0,'YXZ')\n   e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n   if(d<10.2){\n    let wind=e.act&&e.act.age<e.act.wind\n    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'⚔  即将出手':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(spar.hp/5)*100+'%\"></i>'\n    e.label.classList.toggle('wind',!!wind)\n    locate(e.label,V(x,y+2.31,z))\n   }\n  }\n  let a=player.act\n  let label=a?(a.side===1?'左':'右')+(a.age<=a.wind?' · 蓄势':a.age<a.wind+a.cut?' · 挥斩':' · 收势'):player.block>.32?'举 盾':''\n  skill.textContent=label\n  let z=ch.feet[2]\n  let message='H 左斩　J 右斩　K 格挡'\n  if(deck.marked)message='对练　'+(3-spar.shields)+' / 3　　K 挡反　　H / J 出剑'\n  else if(ride.mounted&&z<10&&z>-2&&abs(ch.feet[0])<4)message='右靶　长按 J 举剑 · 松开斩击　　H 左斩'\n  else if(ride.mounted&&z<23&&z>14&&abs(ch.feet[0])<4)message='左靶　H 左斩　　风车后方与教头对练'\n  else if(ride.mounted&&z>=23&&z<38)message='直冲木靶　Shift　　教头对练　K 格挡'\n  hint.textContent=message\n }\n return Object.assign(deck,{step,draw,read,options})\n}\nEOF",
+      "number": 48,
+      "by": "Codex"
+    },
+    {
+      "ms": 711832,
+      "command": "exit",
+      "detail": "",
+      "number": 48,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 711935,
+      "command": "diff",
+      "detail": "新增 src/act/feng/spar.js",
+      "number": 48,
+      "changed": [
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "新增",
+          "patch": "+import {T,V,C,put,group,box,bulb,loft,rod,bake,gold,ivory,ink,red,leather,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {createCharacter} from '../controller.js'\n+import {damp,dampAngle} from '../camera-math.js'\n+import {knight} from './knight.js'\n+import {arc,edgeAt,contact,advance,attack} from './blade.js'\n+const dist=(p,q)=>hypot(p[0]-q[0],p[2]-q[2]),angle=(p,q)=>Math.atan2(q[0]-p[0],q[2]-p[2])\n+const degree=(p,q)=>Math.atan2(sin(p-q),cos(p-q))\n+const ember=0xffbe49\n+function post(scene,x,y,z){\n+ const p=group(scene,x,y,z),wood=0x754431,torso=group(p,0,.49,0)\n+ for(let s of [-1,1]){\n+  rod(p,wood,[0,.53,0],[.38*s,.003,.1],.059,.089)\n+  rod(p,wood,[0,.521,0],[0,0,s*.347],.073)\n+ }\n+ rod(torso,wood,[0,-.426,0],[0,1.298,0],.109)\n+ rod(torso,wood,[-.584,.911,0],[.584,.911,0],.099)\n+ loft(torso,0xc68639,[[.311,.184,.191],[.684,.318,.239],[.998,.411,.256],[1.111,.221,.211]])\n+ for(let [r,c,Z] of [[.421,leather,-.19],[.37,ivory,-.241],[.289,red,-.266],[.18,ivory,-.289],[.099,red,-.323]]){\n+  rod(torso,c,[0,.874,Z],[0,.874,Z-.071],r,r,12)\n+ }\n+ bulb(torso,0xca903f,0,1.346,0,.229,.26,.219,1)\n+ loft(torso,0x475363,[[1.37,.275,.246],[1.489,.241,.229],[1.627,.131,.139],[1.7,.029,.03]])\n+ rod(torso,red,[0,1.404,0],[0,1.482,0],.253)\n+ bake(torso)\n+ let foot=group(p);for(let o of [...p.children])if(o!==foot&&o!==torso)foot.add(o)\n+ bake(foot)\n+ return torso\n+}\n+export function practice(base,env){\n+ const {ch,cam,DT:h,phys}=base\n+ const {scene,land,ride,sound,hud,camera}=env,H=land.H\n+ const node=(cls,parent=hud)=>{let n=document.createElement('div');n.className=cls;parent.append(n);return n}\n+ let hint=node('cutHint'),skill=node('skill'),flash=node('wound')\n+ const posts=[],foes=[],spar={hp:5,max:5,shields:0,wins:0,hits:0,charges:0,misses:0,blocks:0,cutL:0,cutR:0}\n+ let notice=node('impact'),nt=0,shake=0,frameTime=0\n+ const player={ch,walk:ride.walk,stun:0,act:null,block:0,parry:0,trail:arc(scene,0xffde8f)}\n+ const deck={player,posts,spar,foes,freeze:0,marked:null}\n+ for(let [x,z] of [[-1.535,8.9],[1.535,22],[0,37.5]]){\n+  let feet=[x,H(x,z),z],target=post(scene,...feet)\n+  posts.push({dummy:true,ch:{feet},target,stun:0,ram:0})\n+ }\n+ let sparks=Array.from({length:42},()=>{\n+  let o=put(scene,new T.Mesh(new T.OctahedronGeometry(.029),new T.MeshBasicMaterial({color:ember})))\n+  o.visible=false;return o\n+ }),k=0\n+ function burst(p,type,word){\n+  for(let i=0;i<16;i++){\n+   let s=sparks[k++%sparks.length]\n+   s.visible=true;s.position.copy(p)\n+   s.v=V(Math.random()-.5,Math.random()-.21,Math.random()-.5).multiplyScalar(5)\n+   s.life=.147+Math.random()*.218;s.scale.set(.63,.63,Math.random()*4.57+1.056);s.lookAt(p.clone().add(s.v))\n+   s.material.color.set(i%2?0xfff3d3:type==='clang'?0x9fdbff:0xffac34)\n+  }\n+  say(word);sound(type);shake=type==='ram'?.128:.072;deck.freeze=type==='clang'?.062:.084\n+ }\n+ function say(word){\n+  nt=1.07;notice.textContent=word;notice.style.opacity=1\n+ }\n+ function soldier(x,z,color,name){\n+  const body=createCharacter(phys,{pos:[x,H(x,z)+.12,z],yaw:PI,tune:{radius:.349}})\n+  body.passBodies=true\n+  let e={ch:body,spawn:[x,H(x,z),z],model:knight(scene,color),name,\n+   walk:{phase:0,h:.91,air:0,crouch:0},act:null,block:0,guard:0,cd:.951,stun:0,ram:0,hit:0,swings:0,push:[0,0],label:node('foeTag'),trail:arc(scene,0xff6336)}\n+  foes.push(e)\n+  return e\n+ }\n+ let teacher=soldier(-2.46,30,0x176777,'教头 · 岩松')\n+ teacher.trainer=true\n+ function start(i){\n+  if(i.guard||player.stun>0||ride.transfer||player.act)return\n+  if(!i.attackPressed&&!i.pressed.has('KeyH'))return\n+  let s=i.pressed.has('KeyH')||i.leftCut||i.stick[0]<-.39&&i.pressed.has('Mouse0')?1:-1\n+  player.act=attack(s)\n+  player.act.mouse=i.pressed.has('Mouse0')\n+  player.act.fromLeft=i.pressed.has('KeyH')\n+ }\n+ function read(i,dt){\n+  if(!player.act)start(i)\n+  let a=player.act\n+  if(a?.mouse&&a.age<=a.wind&&abs(i.look[0])>.031)a.side=Math.sign(i.look[0])\n+  if(i.talkPressed||ride.transfer)player.act=null\n+  if(i.hit.guard||i.guard&&!player.hold)player.parry=.307\n+  player.hold=i.guard\n+ }\n+ function options(i){\n+  let face=player.act||player.block>.1?cam.yaw:undefined\n+  let e=deck.marked\n+  if(e&&face!=null&&dist(e.ch.feet,ch.feet)<3.2)face=angle(ch.feet,e.ch.feet)\n+  return {face,speedCap:player.act||i.guard?2.58:undefined}\n+ }\n+ function strike(e,p,ram=false){\n+  let a=player.act,s=a?.side\n+  let blocked=!ram&&!e.dummy&&e.block>.56&&cos(e.ch.yaw-angle(e.ch.feet,ch.feet))>.24\n+  if(blocked){\n+   e.guard=0;e.cd=.183;player.stun=.132\n+   burst(p,'clang','盾挡');return\n+  }\n+  let power=ram?3:a.charge>.3||ride.speed>6.7?2:1\n+  let word=ram?'冲 撞':s===1?'左 斩':'右 斩'\n+  if(ram){spar.charges++;ride.speed*=.68;e.ram=1.591}\n+  else if(s===1)spar.cutL++;else spar.cutR++\n+  if(e.dummy){\n+   spar.hits++;e.stun=.482;e.force=ram?1.46:.775;e.sign=s||0\n+  }else{\n+   e.act=null;e.stun=ram?.83:.416;e.hit=.29\n+   let a=angle(ch.feet,e.ch.feet),k=ram?11:4.16\n+   e.push=[sin(a)*k,cos(a)*k];e.cd=.615;e.guard=.813\n+   if(e.trainer){\n+    spar.hp-=power\n+    if(spar.hp<=0){\n+     word='试剑胜出';spar.wins++;e.rest=4.81;e.guard=0\n+    }\n+   }\n+  }\n+  burst(p,ram?'ram':'chop',word+(e.dummy?'  ·  命中':''))\n+ }\n+ function playerStep(i){\n+  let a=player.act\n+  player.stun=max(0,player.stun-h);player.parry-=h\n+  player.block=damp(player.block,i.guard&&!a&&player.stun<=0?1:0,21,h)\n+  advance(player,h,a?.fromLeft?i.leftCut:i.attack,sound)\n+  const edge=edgeAt(player,ride.mounted)\n+  player.trail(h,edge)\n+  if(a&&!player.act&&!a.hit.size)spar.misses++\n+  for(let e of [...posts,...foes]){\n+   if(e.dummy){e.stun=max(0,e.stun-h);e.ram-=h}\n+   if(e.rest>0||e.dead||e.out)continue\n+   const p=e.ch.feet,d=dist(ch.feet,p)\n+   if(d>3.6)continue\n+   let hit\n+   if(edge&&!a.hit.has(e)){\n+    hit=contact(edge,a.last,p,e.dummy?.392:.347,.59,e.dummy?1.81:1.646)\n+    if(hit){\n+     let v=hit.clone().sub(V(...ch.feet).add(V(0,1.184,0))),l=v.length()\n+     if(phys.sweepBall([ch.feet[0],ch.feet[1]+1.184,ch.feet[2]],v.normalize().toArray(),l,.061,ch.collider,true)>=l-.15){\n+      a.hit.add(e);strike(e,hit)\n+     }\n+    }\n+   }\n+   if(!hit&&ride.mounted&&ride.speed>7&&e.ram<=0&&abs(ch.feet[1]-p[1])<1.05){\n+    let u=angle(ch.feet,p)-ch.yaw\n+    if(d*cos(u)>.1&&d*cos(u)<1.715&&abs(d*sin(u))<.724){\n+     strike(e,V(...p).add(V(0,1.36,0)),true)\n+    }\n+   }\n+  }\n+  if(a)a.last=edge\n+ }\n+ function reply(e,pt){\n+  let parry=player.parry>0,ok=player.block>.51||parry\n+  if(ok&&cos(ch.yaw-angle(ch.feet,e.ch.feet))>.012){\n+    spar.blocks++\n+    burst(pt,'clang',parry?'完美格挡':'格 挡')\n+    if(parry){e.stun=1.13;e.act=null;e.guard=0}\n+    return\n+  }\n+  player.stun=.19;player.act=null;flash.style.opacity=.83\n+  if(e.trainer){\n+   spar.shields++\n+   if(spar.shields>=3){\n+    spar.shields=0;e.rest=3.46;e.guard=0\n+    burst(pt,'chop','教头胜出');return\n+   }\n+  }\n+  burst(pt,'chop','受 击')\n+ }\n+ function ai(e,d,yaw,active){\n+  e.stun=max(0,e.stun-h);e.hit=max(0,e.hit-h);e.ram-=h;e.cd-=h;e.guard-=h\n+  if(e.rest>0){\n+   e.rest-=h\n+   if(e.rest<=0){spar.hp=5;spar.shields=0}\n+  }\n+  let [x,y,z]=e.ch.feet,v=0,a=yaw,goal=yaw\n+  if(!active||e.rest>0){\n+    e.act=null;e.guard=0;e.cd=.571\n+    a=angle(e.ch.feet,e.spawn)\n+    if(dist(e.ch.feet,e.spawn)>.41){v=1.41;goal=a}\n+    else goal=PI\n+  }else if(e.stun<=0){\n+    if(!e.act&&e.cd<=0&&d<1.985){\n+     e.act=attack(e.swings++%2===0?-1:1,.638,.293,.37)\n+     e.act.released=true;e.act.rider=ride.mounted;e.guard=0\n+     e.cd=2.187\n+    }\n+    if(!e.act){\n+     if(d>1.57)v=min(2.731,(d-1.371)*3)\n+     if(d<1.18)v=-1.47\n+     if(e.cd>.65&&e.cd<.94)e.guard=.321\n+    }else{\n+     if(e.act.age>e.act.wind*.78)goal=e.ch.yaw\n+     if(e.act.age>e.act.wind&&e.act.age<e.act.wind+.097&&d>1.55)v=2.714\n+    }\n+  }\n+  e.block=damp(e.block,e.guard>0&&!e.act&&e.stun<=0?1:0,17,h)\n+  let speedX=sin(a)*v+e.push[0],speedZ=cos(a)*v+e.push[1]\n+  e.push=e.push.map(v=>v*.892)\n+  e.ch.step({move:[0,0],drive:{vel:[speedX,speedZ],yaw:dampAngle(e.ch.yaw,goal,8,h)}},h)\n+  e.walk.phase+=h*min(13,abs(v)*3.19)\n+  e.walk.h=.909+sin(e.walk.phase*2)*.033*sat(abs(v)/2)\n+  let act=e.act\n+  advance(e,h,false,sound)\n+  let edge=edgeAt(e,false)\n+  e.trail(h,edge)\n+  if(edge&&act&&!act.hit.size){\n+   const hit=contact(edge,act.last,ch.feet,ride.mounted?.476:.37,ride.mounted?1.264:.472,ride.mounted?2.56:1.65)\n+   if(hit){act.hit.add(player);reply(e,hit)}\n+   act.last=edge\n+  }\n+ }\n+ function step(i){\n+  playerStep(i)\n+  deck.marked=null\n+  for(let e of foes){\n+   let d=dist(ch.feet,e.ch.feet),active=d<6.44&&dist(ch.feet,e.spawn)<10.339\n+   if(active&&(!deck.marked||d<dist(ch.feet,deck.marked.ch.feet)))deck.marked=e\n+   ai(e,d,angle(e.ch.feet,ch.feet),active)\n+  }\n+ }\n+ function locate(el,v){\n+  let u=v.project(camera)\n+  el.style.display=u.z>1||u.z<0||abs(u.x)>1.05?'none':'block'\n+  el.style.left=(50+50*u.x)+'%';el.style.top=(50-50*u.y)+'%'\n+ }\n+ function draw(t,dt){\n+  frameTime+=dt;nt-=dt\n+  notice.style.opacity=sat(nt*3)\n+  flash.style.opacity=max(0,Number(flash.style.opacity)-dt*2.36)\n+  shake=damp(shake,0,17,dt)\n+  camera.position.x+=shake*sin(203*frameTime);camera.position.y+=shake*cos(166*frameTime)\n+  camera.updateMatrixWorld()\n+  for(let s of sparks)if(s.visible){\n+   s.life-=dt;s.v.y-=dt*7.14;s.position.addScaledVector(s.v,dt);s.visible=s.life>0\n+  }\n+  for(let e of posts){\n+   let k=sin(e.stun*11)*e.stun*2.3\n+   e.target.rotation.set(-k*(e.force||0),0,k*(e.sign||0)*.76)\n+  }\n+  for(let e of foes){\n+   let [x,y,z]=e.ch.feet,d=dist(ch.feet,e.ch.feet)\n+   e.model.root.visible=d<57\n+   e.label.style.display='none'\n+   if(!e.model.root.visible)continue\n+   e.model.root.position.set(x,y+e.walk.h,z)\n+   e.model.root.rotation.set(-e.hit,e.ch.yaw,0,'YXZ')\n+   e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n+   if(d<10.2){\n+    let wind=e.act&&e.act.age<e.act.wind\n+    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'⚔  即将出手':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(spar.hp/5)*100+'%\"></i>'\n+    e.label.classList.toggle('wind',!!wind)\n+    locate(e.label,V(x,y+2.31,z))\n+   }\n+  }\n+  let a=player.act\n+  let label=a?(a.side===1?'左':'右')+(a.age<=a.wind?' · 蓄势':a.age<a.wind+a.cut?' · 挥斩':' · 收势'):player.block>.32?'举 盾':''\n+  skill.textContent=label\n+  let z=ch.feet[2]\n+  let message='H 左斩　J 右斩　K 格挡'\n+  if(deck.marked)message='对练　'+(3-spar.shields)+' / 3　　K 挡反　　H / J 出剑'\n+  else if(ride.mounted&&z<10&&z>-2&&abs(ch.feet[0])<4)message='右靶　长按 J 举剑 · 松开斩击　　H 左斩'\n+  else if(ride.mounted&&z<23&&z>14&&abs(ch.feet[0])<4)message='左靶　H 左斩　　风车后方与教头对练'\n+  else if(ride.mounted&&z>=23&&z<38)message='直冲木靶　Shift　　教头对练　K 格挡'\n+  hint.textContent=message\n+ }\n+ return Object.assign(deck,{step,draw,read,options})\n+}\n+",
+          "hash": "f231b2dc41baa342c19c4cd96c2e126d3fbcff70b09cff66772dc74e252fa90e"
+        }
+      ]
+    },
+    {
+      "ms": 724460,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {stable}\"))throw Error(\"import {stable}\");s=s.replaceAll(\"import {stable}\",\"import {practice} from './spar.js'\\nimport {stable}\");\nif(!s.includes(\" const $=id\"))throw Error(\" const $=id\");s=s.replaceAll(\" const $=id\",\" const battle=practice(base,{scene,land,ride,sound,hud,camera})\\n const $=id\");\nif(!s.includes(\"cam.toWorld(i.stick))\"))throw Error(\"cam.toWorld(i.stick))\");s=s.replaceAll(\"cam.toWorld(i.stick))\",\"cam.toWorld(i.stick),battle.options(i))\");\nif(!s.includes(\"  if(i.talkPressed)\"))throw Error(\"  if(i.talkPressed)\");s=s.replaceAll(\"  if(i.talkPressed)\",\"  battle.read(i,dt)\\n  if(i.talkPressed)\");\nif(!s.includes(\"  bank+=dt\\n  while(bank>=DT){step(i);bank-=DT}\"))throw Error(\"  bank+=dt\\n  while(bank>=DT){step(i);bank-=DT}\");s=s.replaceAll(\"  bank+=dt\\n  while(bank>=DT){step(i);bank-=DT}\",\"  bank+=max(0,dt-battle.freeze)\\n  battle.freeze=max(0,battle.freeze-dt)\\n  while(bank>=DT){step(i);battle.step(i);bank-=DT;if(battle.freeze>0){bank=0;break}}\");\nif(!s.includes(\"seated?null:ride.walk)\"))throw Error(\"seated?null:ride.walk)\");s=s.replaceAll(\"seated?null:ride.walk)\",\"seated?null:ride.walk,battle.player)\");\nif(!s.includes(\"  renderer.render(scene,camera)\"))throw Error(\"  renderer.render(scene,camera)\");s=s.replaceAll(\"  renderer.render(scene,camera)\",\"  battle.draw(time,dt)\\n  renderer.render(scene,camera)\");\nif(!s.includes(\"{...base,ride,view\"))throw Error(\"{...base,ride,view\");s=s.replaceAll(\"{...base,ride,view\",\"{...base,ride,battle,view\");\nfs.writeFileSync(p,s);}\n {let p=\"riding.css\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"#keys,.touch-btn.attack,.touch-btn.guard\"))throw Error(\"#keys,.touch-btn.attack,.touch-btn.guard\");s=s.replaceAll(\"#keys,.touch-btn.attack,.touch-btn.guard\",\"#keys\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 49,
+      "by": "Codex"
+    },
+    {
+      "ms": 724556,
+      "command": "exit",
+      "detail": "",
+      "number": 49,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 724653,
+      "command": "diff",
+      "detail": "修改 src/act/feng/ride.js，修改 src/act/feng/riding.css",
+      "number": 49,
+      "changed": [
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -1,6 +1,7 @@\n import {createInput} from '../input.js'\n import {damp,dampAngle} from '../camera-math.js'\n import {T,V,C,group,put,box,bulb,rod,bake,gold,ink,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {practice} from './spar.js'\n import {stable} from './stable.js'\n import {sounds} from './sounds.js'\n import {courser} from './courser.js'\n@@ -49,6 +50,7 @@\n  <div id=\"gait\"><span id=\"mode\"></span><span id=\"meter\"></span><div id=\"rail\"><i></i></div></div>\n  <div id=\"prompt\"></div><div id=\"keys\"></div>`\n  document.body.appendChild(hud)\n+ const battle=practice(base,{scene,land,ride,sound,hud,camera})\n  const $=id=>hud.querySelector('#'+id)\n  const help='<kbd>W A D</kbd> 驭马　<kbd>Shift</kbd> 疾驰　<kbd>S</kbd> 勒停　<kbd>空格</kbd> 跃障　<kbd>F</kbd> 下马'\n  const footHelp='<kbd>WASD</kbd> 行走　<kbd>Shift</kbd> 跑　<kbd>空格</kbd> 跳　<kbd>R</kbd> 召回　<kbd>F</kbd> 上马'\n@@ -87,7 +89,7 @@\n   phys.step(DT)\n   time+=DT;steps++;barn.transfer(DT)\n   if(!ride.mounted){\n-   barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick))\n+   barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick),battle.options(i))\n    jumpQ=0;i.crouchPressed=false\n    return\n   }\n@@ -107,11 +109,13 @@\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   const i=input.read(dt)\n+  battle.read(i,dt)\n   if(i.talkPressed){barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\n   if(i.pressed.has('KeyR'))barn.recall()\n   if(i.jumpPressed)jumpQ=.17\n-  bank+=dt\n-  while(bank>=DT){step(i);bank-=DT}\n+  bank+=max(0,dt-battle.freeze)\n+  battle.freeze=max(0,battle.freeze-dt)\n+  while(bank>=DT){step(i);battle.step(i);bank-=DT;if(battle.freeze>0){bank=0;break}}\n   let [x,y,z]=ch.feet,v=ride.speed\n   let turnKey=(i.lockHeld?1:0)-(i.down.roll?1:0)\n   i.look[0]+=turnKey*dt*2.26\n@@ -140,7 +144,7 @@\n   }else{\n    hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\n   }\n-  hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk)\n+  hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk,battle.player)\n   if(!seated)horse.rein(null,time)\n   hero.root.visible=!c.tooClose\n   let horseDist=horse.root.position.clone();horseDist.y+=1.336\n@@ -152,9 +156,10 @@\n   }\n   sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n   land.update(time,camera);hudStep(x,z)\n+  battle.draw(time,dt)\n   renderer.render(scene,camera)\n   requestAnimationFrame(frame)\n  }\n- window.__act={...base,ride,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n+ window.__act={...base,ride,battle,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n  requestAnimationFrame(frame)\n }\n",
+          "hash": "f302572278f64b7c72f36dc147a468f5b8b7b58501cf32b9a01c26bed20a1f68"
+        },
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -6,7 +6,7 @@\n #rose span,#dest{position:absolute;transform:translateX(-50%);white-space:nowrap}#rose span{font:13px serif}#dest{top:32px;font-size:13px;letter-spacing:1px}#dest:before{content:'◆';font-size:12px;color:#ffdc86;position:absolute;left:50%;top:-16px;transform:translateX(-50%)}\n #gait{bottom:5.5%;left:3%;width:157px}#meter{float:right;font:14px Georgia,serif;margin-top:5px;color:#ffedc0}#mode{font:bold 17px serif}#rail{margin-top:9px;background:#211c19a1;height:4px;outline:1px solid #fffdca80}#rail i{display:block;background:#f9c468;height:100%}\n #keys{bottom:5%;right:3%;font-size:13px;line-height:2.35;text-align:right}#keys kbd{font:600 12px sans-serif;border:1px solid #e4d4ab91;box-shadow:0 1px 0 #e4d4ab8a;border-radius:4px;background:#15171783;padding:3px 6px}\n-@media(pointer:coarse){#gait{bottom:25%}#keys,.touch-btn.attack,.touch-btn.guard{display:none}}\n+@media(pointer:coarse){#gait{bottom:25%}#keys{display:none}}\n @media(max-width:810px){#keys{font-size:11px;max-width:52vw}#gait{width:118px}}\n #prompt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);font-size:14px;letter-spacing:2px;color:#ffe7a7;background:linear-gradient(90deg,transparent,#16120ecc 30%,#16120ecc 70%,transparent);padding:6px 38px;white-space:nowrap}\n #prompt:empty{display:none}\n",
+          "hash": "e5eec66375ddb6b7376efc7d8a00eeea1f648927358394c31121cbf976ea79c9"
+        }
+      ]
+    },
+    {
+      "ms": 724656,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n.cutHint,.impact,.skill,.foeTag,.wound{position:absolute;pointer-events:none}\n.cutHint{right:3%;bottom:10%;letter-spacing:1px;font-size:13px;color:#fff1c1}\n.impact{top:25%;left:50%;transform:translateX(-50%);font:700 22px serif;letter-spacing:4px;color:#ffdf80;white-space:nowrap}\n.skill{bottom:10%;left:50%;transform:translateX(-50%);letter-spacing:3px;color:#ffe59e;background:linear-gradient(90deg,transparent,#2b2114be,transparent);padding:2px 26px}\n.foeTag{transform:translate(-50%,-100%);text-align:center;white-space:nowrap;color:#fff4c5;text-shadow:0 1px 4px black;font-size:13px;letter-spacing:1px;min-width:85px;border-bottom:4px solid #342522da}\n.foeTag i{height:3px;display:block;position:absolute;background:#e7b765;top:100%}\n.foeTag.wind b{background:#952920ec;color:white;padding:3px 6px}\n.wound{inset:0;opacity:0;box-shadow:0 0 90px #ff402bcc inset}\n@media(max-width:890px){.cutHint{bottom:13%;font-size:11px}.skill{bottom:21%}}\n@media(pointer:coarse){.cutHint{display:none}}\nEOF",
+      "number": 50,
+      "by": "Codex"
+    },
+    {
+      "ms": 724712,
+      "command": "exit",
+      "detail": "",
+      "number": 50,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 724800,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 50,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -11,3 +11,13 @@\n #prompt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);font-size:14px;letter-spacing:2px;color:#ffe7a7;background:linear-gradient(90deg,transparent,#16120ecc 30%,#16120ecc 70%,transparent);padding:6px 38px;white-space:nowrap}\n #prompt:empty{display:none}\n @media(pointer:coarse){.touch-btn{font-size:12px!important}.touch-btn.roll,.touch-btn.lock{display:none}}\n+.cutHint,.impact,.skill,.foeTag,.wound{position:absolute;pointer-events:none}\n+.cutHint{right:3%;bottom:10%;letter-spacing:1px;font-size:13px;color:#fff1c1}\n+.impact{top:25%;left:50%;transform:translateX(-50%);font:700 22px serif;letter-spacing:4px;color:#ffdf80;white-space:nowrap}\n+.skill{bottom:10%;left:50%;transform:translateX(-50%);letter-spacing:3px;color:#ffe59e;background:linear-gradient(90deg,transparent,#2b2114be,transparent);padding:2px 26px}\n+.foeTag{transform:translate(-50%,-100%);text-align:center;white-space:nowrap;color:#fff4c5;text-shadow:0 1px 4px black;font-size:13px;letter-spacing:1px;min-width:85px;border-bottom:4px solid #342522da}\n+.foeTag i{height:3px;display:block;position:absolute;background:#e7b765;top:100%}\n+.foeTag.wind b{background:#952920ec;color:white;padding:3px 6px}\n+.wound{inset:0;opacity:0;box-shadow:0 0 90px #ff402bcc inset}\n+@media(max-width:890px){.cutHint{bottom:13%;font-size:11px}.skill{bottom:21%}}\n+@media(pointer:coarse){.cutHint{display:none}}\n",
+          "hash": "e819c6c740acddbd1d08aabdfc25406ebb397fddb7e1ce29537c2571c4ff442d"
+        }
+      ]
+    },
+    {
+      "ms": 724802,
+      "command": "exec",
+      "detail": "sed -i \"s/__act.view.renderer?.info.render.triangles/battle?.spar.hits,battle?.spar.cutR,battle?.spar.charges,battle?.spar.misses,battle?.spar.blocks,battle?.spar.hp/\" /tmp/test.mjs\nnode /tmp/test.mjs @open2 f48,w f21,w,j @load f29,w @cut 1200,w @halt",
+      "number": 51,
+      "by": "Codex"
+    },
+    {
+      "ms": 742794,
+      "command": "exit",
+      "detail": "file:///kit/playtest.mjs:62\n    const check=()=>{if(problems.length)throw Error(problems.slice(0,5).join('\\n'))};\n                                              ^\n\nError: swing2 is not a function\n    at check (file:///kit/playtest.mjs:62:47)\n    at withPlayer.viewport.viewport (file:///kit/playtest.mjs:83:14)\n    at runNextTicks (node:internal/process/task_queues:64:5)\n    at process.processImmediate (node:internal/timers:452:9)\n    at process.callbackTrampoline (node:internal/async_hooks:130:17)\n    at async openPlayer (file:///kit/playtest.mjs:46:12)\n    at async withBrowserSlot (file:///kit/browser-slot.mjs:27:32)\n    at async file:///tmp/test.mjs:2:1\n\nNode.js v22.24.0\n",
+      "number": 51,
+      "code": 1,
+      "by": "Codex"
+    },
+    {
+      "ms": 746877,
+      "command": "exec",
+      "detail": "sed -i 's/{swing} from/{swing as swordPose} from/;s/f?swing(f/f?swordPose(f/' src/act/feng/knight.js\nnode /tmp/test.mjs @open2 f43,w f20,w,j @load f26,w @cut 1200,w @halt",
+      "number": 52,
+      "by": "Codex"
+    },
+    {
+      "ms": 755463,
+      "command": "exit",
+      "detail": "[\n  61,\n  2766,\n  [ '0.0', '3.6', '0.0' ],\n  '0.00',\n  '0.70',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马\\n右靶　长按 J 举剑 · 松开斩击　　H 左斩',\n  0,\n  0,\n  0,\n  0,\n  0,\n  5\n]\n[\n  115,\n  3659,\n  [ '0.0', '3.6', '3.0' ],\n  '0.00',\n  '0.01',\n  '5.5',\n  '\\n快 步\\n20 km/h\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马\\n右靶　长按 J 举剑 · 松开斩击　　H 左斩',\n  0,\n  0,\n  0,\n  0,\n  0,\n  5\n]\n[\n  153,\n  4405,\n  [ '0.0', '3.5', '6.7' ],\n  '0.00',\n  '0.00',\n  '5.4',\n  '\\n' +\n    '快 步\\n' +\n    '19 km/h\\n' +\n    '空格 · 越过木栏\\n' +\n    'W A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马\\n' +\n    '右靶　长按 J 举剑 · 松开斩击　　H 左斩\\n' +\n    '右 · 挥斩',\n  0,\n  0,\n  0,\n  0,\n  0,\n  5\n]\n[\n  170,\n  4608,\n  [ '0.0', '3.4', '7.9' ],\n  '0.00',\n  '0.00',\n  '3.8',\n  '\\n' +\n    '快 步\\n' +\n    '14 km/h\\n' +\n    '空格 · 越过木栏\\n' +\n    'W A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马\\n' +\n    '右靶　长按 J 举剑 · 松开斩击　　H 左斩\\n' +\n    '右 · 收势',\n  0,\n  0,\n  0,\n  0,\n  0,\n  5\n]\n[\n  207,\n  5212,\n  [ '0.0', '3.1', '11.1' ],\n  '0.00',\n  '0.00',\n  '5.6',\n  '\\n快 步\\n20 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马\\nH 左斩　J 右斩　K 格挡',\n  0,\n  0,\n  0,\n  1,\n  0,\n  5\n]\n[\n  219,\n  5445,\n  [ '0.0', '2.9', '12.1' ],\n  '0.00',\n  '0.00',\n  '4.6',\n  '\\n快 步\\n16 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马\\nH 左斩　J 右斩　K 格挡',\n  0,\n  0,\n  0,\n  1,\n  0,\n  5\n]\n[\n  302,\n  6807,\n  [ '0.0', '2.7', '13.4' ],\n  '0.00',\n  '0.00',\n  '0.1',\n  '\\n驻 马\\n0 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马\\nH 左斩　J 右斩　K 格挡',\n  0,\n  0,\n  0,\n  1,\n  0,\n  5\n]\n[\n  315,\n  7011,\n  [ '0.0', '2.7', '13.4' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '\\n驻 马\\n0 km/h\\n空格 · 越过木栏\\nW A D 驭马　Shift 疾驰　S 勒停　空格 跃障　F 下马\\nH 左斩　J 右斩　K 格挡',\n  0,\n  0,\n  0,\n  1,\n  0,\n  5\n]\n",
+      "number": 52,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 755558,
+      "command": "diff",
+      "detail": "修改 src/act/feng/knight.js",
+      "number": 52,
+      "changed": [
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -1,4 +1,4 @@\n-import {swing} from './blade.js'\n+import {swing as swordPose} from './blade.js'\n import {T,V,group,box,bulb,loft,rod,link,bake,aim,strap,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau} from './form.js'\n const iron=0x394655,blue=0x203447,edge=0xc6d5d8,coal=0x161827\n function crest(p,x,y,z,r){\n@@ -90,7 +90,7 @@\n  function pose(t,speed,turn,horse,walk=null,f=null){\n   let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n   chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n-  const blade=f?swing(f,!walk):null,block=f?.block||0\n+  const blade=f?swordPose(f,!walk):null,block=f?.block||0\n   chest.rotation.y+=blade?.twist||-block*.223\n   chest.rotation.z+=blade?.lean||0\n   chest.rotation.x-=.241*block+(f?.stun>0?.229:0)+(blade?.w||0)*(.267-(blade?.q||0)*.317)\n",
+          "hash": "1c33b8edc8a4d7d3c81519d9281bff084617b251f059dd706a96d23871410796"
+        }
+      ]
+    },
+    {
+      "ms": 770151,
+      "command": "exec",
+      "detail": "cat > /tmp/cuts.mjs <<'EOF'\nimport {playtest} from '/kit/playtest.mjs'\nawait playtest(async ({page:p,frame})=>{\n const f=frame(),k=p.keyboard\n const down=(...keys)=>Promise.all(keys.map(v=>k.down(v))),up=(...keys)=>Promise.all(keys.map(v=>k.up(v))),wait=ms=>p.waitForTimeout(ms),snap=n=>p.screenshot({path:'/tmp/'+n+'.png'})\n await f.waitForFunction(()=>window.__act?.steps>15);await f.focus('#view')\n const at=z=>f.waitForFunction(z=>__act.ch.feet[2]>=z,z)\n const log=async()=>console.log(await f.evaluate(()=>{const {ch,ride,battle:b}=__act;return [ch.feet.map(e=>e.toFixed(1)),ride.mounted,b.spar,b.player.act?.age,b.foes[0].ch.feet.map(x=>x.toFixed(1))]}))\n await down('w','z')\n await at(4.98);await down(process.argv[2]||'j');await snap('wind')\n await at(7.74);await log();await up(process.argv[2]||'j');await wait(192);await snap('hit');await log()\n await up('z');await at(12.7);await down('Space');await at(15.3);await up('Space');await down('h');await at(19.9);await up('h')\n await at(23);await log()\n await at(25.45);await up('w');await down('s');await wait(591);await up('s');await down('f');await wait(193);await up('f')\n await down('k');await wait(2402);await snap('parry');await log()\n await up('k')\n for(let j=0;j<5;j++){await k.press('j');await wait(997)}\n await snap('done');await log()\n},{timeout:12000,viewport:{width:1152,height:720}})\nEOF\nnode /tmp/cuts.mjs",
+      "number": 53,
+      "by": "Codex"
+    },
+    {
+      "ms": 791358,
+      "command": "exit",
+      "detail": "[\n  [ '0.0', '3.4', '7.8' ],\n  true,\n  {\n    hp: 5,\n    max: 5,\n    shields: 0,\n    wins: 0,\n    hits: 0,\n    charges: 0,\n    misses: 0,\n    blocks: 0,\n    cutL: 0,\n    cutR: 0\n  },\n  0.304,\n  [ '-2.5', '0.5', '30.0' ]\n]\n[\n  [ '0.0', '3.4', '8.4' ],\n  true,\n  {\n    hp: 5,\n    max: 5,\n    shields: 0,\n    wins: 0,\n    hits: 1,\n    charges: 0,\n    misses: 0,\n    blocks: 0,\n    cutL: 0,\n    cutR: 1\n  },\n  0.4706666666666666,\n  [ '-2.5', '0.5', '30.0' ]\n]\n[\n  [ '0.0', '0.8', '23.0' ],\n  true,\n  {\n    hp: 5,\n    max: 5,\n    shields: 0,\n    wins: 0,\n    hits: 2,\n    charges: 0,\n    misses: 0,\n    blocks: 0,\n    cutL: 1,\n    cutR: 1\n  },\n  0.8206666666666677,\n  [ '-2.5', '0.5', '30.0' ]\n]\n[\n  [ '-1.6', '0.5', '26.8' ],\n  false,\n  {\n    hp: 5,\n    max: 5,\n    shields: 0,\n    wins: 0,\n    hits: 2,\n    charges: 0,\n    misses: 0,\n    blocks: 2,\n    cutL: 1,\n    cutR: 1\n  },\n  undefined,\n  [ '-1.3', '0.5', '28.3' ]\n]\n[\n  [ '-1.6', '0.5', '26.8' ],\n  false,\n  {\n    hp: 0,\n    max: 5,\n    shields: 0,\n    wins: 1,\n    hits: 2,\n    charges: 0,\n    misses: 0,\n    blocks: 2,\n    cutL: 1,\n    cutR: 6\n  },\n  undefined,\n  [ '-1.9', '0.5', '29.8' ]\n]\n",
+      "number": 53,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 807327,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"spar.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"'⚔  即将出手'\"))throw Error(\"'⚔  即将出手'\");s=s.replaceAll(\"'⚔  即将出手'\",\"'出剑在即'\");\nif(!s.includes(\"  let z=ch.feet[2]\"))throw Error(\"  let z=ch.feet[2]\");s=s.replaceAll(\"  let z=ch.feet[2]\",\"  let z=ch.feet[2]\");\nif(!s.includes(\"'对练　'\"))throw Error(\"'对练　'\");s=s.replaceAll(\"'对练　'\",\"'对练　'\");\nif(!s.includes(\"notice.style.opacity=sat(nt*3)\"))throw Error(\"notice.style.opacity=sat(nt*3)\");s=s.replaceAll(\"notice.style.opacity=sat(nt*3)\",\"notice.style.opacity=sat(nt*4)\");\nif(!s.includes(\"  let a=player.act\\n  let label=\"))throw Error(\"  let a=player.act\\n  let label=\");s=s.replaceAll(\"  let a=player.act\\n  let label=\",\"  let a=player.act\\n  let label=\");\nfs.writeFileSync(p,s);}\n {let p=\"blade.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"multiplyScalar(k*.73)\"))throw Error(\"multiplyScalar(k*.73)\");s=s.replaceAll(\"multiplyScalar(k*.73)\",\"multiplyScalar(k*.478)\");\nif(!s.includes(\".58*k\"))throw Error(\".58*k\");s=s.replaceAll(\".58*k\",\".397*k\");\nfs.writeFileSync(p,s);}\n {let p=\"knight.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"blade?.live?.68:.094\"))throw Error(\"blade?.live?.68:.094\");s=s.replaceAll(\"blade?.live?.68:.094\",\"blade?.live?.45:.084\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"x<4&&z>5&&z<14\"))throw Error(\"x<4&&z>5&&z<14\");s=s.replaceAll(\"x<4&&z>5&&z<14\",\"x<4&&z>9.7&&z<14\");\nif(!s.includes(\"  camera.position.set(...c.pos);camera.lookAt(...c.look)\"))throw Error(\"  camera.position.set(...c.pos);camera.lookAt(...c.look)\");s=s.replaceAll(\"  camera.position.set(...c.pos);camera.lookAt(...c.look)\",\"  camera.position.set(...c.pos)\\n  const flank=!!battle.marked&&!ride.mounted&&cam.cur>3\\n  ride.shoulder=damp(ride.shoulder||0,flank?.84:0,5,dt)\\n  const offset=V(-cos(cam.yaw)*ride.shoulder,ride.shoulder*.89,sin(cam.yaw)*ride.shoulder)\\n  const camExtra=offset.length()\\n  if(camExtra>.01){\\n    const stop=phys.sweepBall(c.pos,offset.clone().normalize().toArray(),camExtra,.17,ch.collider)\\n    camera.position.addScaledVector(offset,stop/camExtra)\\n  }\\n  let eye=V(...c.look);eye.addScaledVector(offset,.314)\\n  camera.lookAt(eye)\");\nif(!s.includes(\"  battle.draw(time,dt)\"))throw Error(\"  battle.draw(time,dt)\");s=s.replaceAll(\"  battle.draw(time,dt)\",\"  if(battle.marked)$('prompt').textContent=''\\n  battle.draw(time,dt)\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 54,
+      "by": "Codex"
+    },
+    {
+      "ms": 807417,
+      "command": "exit",
+      "detail": "",
+      "number": 54,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 807517,
+      "command": "diff",
+      "detail": "修改 src/act/feng/blade.js，修改 src/act/feng/knight.js，修改 src/act/feng/ride.js，修改 src/act/feng/spar.js",
+      "number": 54,
+      "changed": [
+        {
+          "file": "src/act/feng/blade.js",
+          "op": "修改",
+          "patch": "@@ -64,9 +64,9 @@\n    o.visible=pts.length>1\n    if(!o.visible)return\n    pts.forEach(({base,end,life},i)=>{\n-    let k=life/.151,v=end.clone().lerp(base,.58*k)\n+    let k=life/.151,v=end.clone().lerp(base,.397*k)\n     a.setXYZ(2*i,v.x,v.y,v.z);a.setXYZ(2*i+1,end.x,end.y,end.z)\n-    let c=C(color).multiplyScalar(k*.73)\n+    let c=C(color).multiplyScalar(k*.478)\n     col.setXYZ(2*i,.024,.019,0);col.setXYZ(2*i+1,c.r,c.g,c.b)\n    })\n    a.needsUpdate=col.needsUpdate=true;g.setDrawRange(0,(pts.length-1)*6)\n",
+          "hash": "c4226b00ab0290dbde0d8018ec6a4b80eb936a7922f176c3d9d74d83965e8667"
+        },
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -142,7 +142,7 @@\n    let goal=new T.Quaternion().setFromUnitVectors(V(0,1,0),v)\n    sword.quaternion.slerp(goal,blade.w)\n   }else sword.rotateY(.8)\n-  sword.children[0].material.emissive.setScalar(blade?.live?.68:.094)\n+  sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\n   horse?.rein(limbs[1].fist.getWorldPosition(V()),t)\n  }\n  return {root,pose,sword,shield}\n",
+          "hash": "0c645f7ae1247dffbf0a77588bdbae56f58d8101ad74662d8efae013f04cae21"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -75,7 +75,7 @@\n   }\n   const h=ride.mounted?help:footHelp\n   if($('keys').innerHTML!==h)$('keys').innerHTML=h\n-  $('prompt').textContent=ride.transfer?'':!ride.mounted?(nearby?'F  ·  上马':ride.recall?'战马正在赶来':'R  ·  呼哨召马'):x>-5.7&&x<4&&z>5&&z<14?'空格  ·  越过木栏':''\n+  $('prompt').textContent=ride.transfer?'':!ride.mounted?(nearby?'F  ·  上马':ride.recall?'战马正在赶来':'R  ·  呼哨召马'):x>-5.7&&x<4&&z>9.7&&z<14?'空格  ·  越过木栏':''\n   const angle=a=>Math.atan2(sin(a),cos(a))\n   Array.from($('rose').children).forEach((n,i)=>n.style.left=50+angle(cam.yaw+i*tau/32)*48+'%')\n   let d=angle(cam.yaw-Math.atan2(48-x,105-z))\n@@ -122,7 +122,17 @@\n   if(i.look[0]||i.look[1])hold=3.75;else hold-=dt\n   if(ride.mounted&&hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n   let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,look:i.look,zoom:i.zoom})\n-  camera.position.set(...c.pos);camera.lookAt(...c.look)\n+  camera.position.set(...c.pos)\n+  const flank=!!battle.marked&&!ride.mounted&&cam.cur>3\n+  ride.shoulder=damp(ride.shoulder||0,flank?.84:0,5,dt)\n+  const offset=V(-cos(cam.yaw)*ride.shoulder,ride.shoulder*.89,sin(cam.yaw)*ride.shoulder)\n+  const camExtra=offset.length()\n+  if(camExtra>.01){\n+    const stop=phys.sweepBall(c.pos,offset.clone().normalize().toArray(),camExtra,.17,ch.collider)\n+    camera.position.addScaledVector(offset,stop/camExtra)\n+  }\n+  let eye=V(...c.look);eye.addScaledVector(offset,.314)\n+  camera.lookAt(eye)\n   camera.fov=damp(camera.fov,48+v*.43,4,dt);camera.updateProjectionMatrix()\n   let mount=ride.mounted?ch:ride.mount,[hx,hy,hz]=mount.feet,dir=mount.yaw\n   horse.root.position.set(hx,hy,hz);horse.root.rotation.y=dir\n@@ -156,6 +166,7 @@\n   }\n   sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n   land.update(time,camera);hudStep(x,z)\n+  if(battle.marked)$('prompt').textContent=''\n   battle.draw(time,dt)\n   renderer.render(scene,camera)\n   requestAnimationFrame(frame)\n",
+          "hash": "cab13b288be3d040fd0ffa0e0727837dc0ac2f1e0728a3a26fd0975304bd5ccd"
+        },
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -223,7 +223,7 @@\n  }\n  function draw(t,dt){\n   frameTime+=dt;nt-=dt\n-  notice.style.opacity=sat(nt*3)\n+  notice.style.opacity=sat(nt*4)\n   flash.style.opacity=max(0,Number(flash.style.opacity)-dt*2.36)\n   shake=damp(shake,0,17,dt)\n   camera.position.x+=shake*sin(203*frameTime);camera.position.y+=shake*cos(166*frameTime)\n@@ -245,7 +245,7 @@\n    e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n    if(d<10.2){\n     let wind=e.act&&e.act.age<e.act.wind\n-    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'⚔  即将出手':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(spar.hp/5)*100+'%\"></i>'\n+    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(spar.hp/5)*100+'%\"></i>'\n     e.label.classList.toggle('wind',!!wind)\n     locate(e.label,V(x,y+2.31,z))\n    }\n",
+          "hash": "3c5d389fafcde2563d7bc220dcf06d63b6e42bca964dbecfe0aa31d158bf1550"
+        }
+      ]
+    },
+    {
+      "ms": 807520,
+      "command": "exec",
+      "detail": "sed -i \"s/await snap('wind')/await wait(642);await snap('wind')/;s/wait(192)/wait(283)/;s/await up('z');/if(process.argv[2])return;await up('z');/\" /tmp/cuts.mjs\nnode /tmp/cuts.mjs h",
+      "number": 55,
+      "by": "Codex"
+    },
+    {
+      "ms": 808808,
+      "command": "feedback",
+      "detail": "我在 V1 骑过木栏，下马走到草棚，再召回上马，进村后有了方向，但村里现在没有人真正生活和做事。先按约定交好 V2、V3，不要收工。接着我希望同一款游戏再连续交三次大更新，每版都先让我实际玩，完成一版再写下一版，保留前面所有体验。V4 让村里有人可找、有钱和补给的取舍，能亲自招募不同兵种，带自己的队伍一起出村打仗，打赢得到钱物，部下会伤亡，能整补；V5 进入真正指挥，战旗和兵种要一眼分清，步兵和弓手可以分别列阵、指定位置、坚守和冲锋，号令能改变实际战况，敌人会应对。V6 给我更大的战役视野，打开真正可交互的地形大地图，能辨认多座据点和在移动的敌友部队、查看情况并行军拦截，返回小队第三人称实战，钱、兵、战果和时间要彼此相连，能保存再继续。我要立刻能玩的实景，补充界面简约精致。进度以实机截图为准。后面还会有骑射、商路、攻城和守城等需求，先专心做上述内容。",
+      "watching": "V1 · 风车驿｜下马入村",
+      "key": "note-5"
+    },
+    {
+      "ms": 815833,
+      "command": "exit",
+      "detail": "[\n  [ '0.0', '3.5', '7.8' ],\n  true,\n  {\n    hp: 5,\n    max: 5,\n    shields: 0,\n    wins: 0,\n    hits: 0,\n    charges: 0,\n    misses: 0,\n    blocks: 0,\n    cutL: 0,\n    cutR: 0\n  },\n  0.304,\n  [ '-2.5', '0.5', '30.0' ]\n]\n[\n  [ '0.0', '3.4', '8.9' ],\n  true,\n  {\n    hp: 5,\n    max: 5,\n    shields: 0,\n    wins: 0,\n    hits: 0,\n    charges: 0,\n    misses: 0,\n    blocks: 0,\n    cutL: 0,\n    cutR: 0\n  },\n  0.7706666666666675,\n  [ '-2.5', '0.5', '30.0' ]\n]\n",
+      "number": 55,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 815920,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-5"
+      ]
+    },
+    {
+      "ms": 820155,
+      "command": "message",
+      "detail": "收到，继续同一份工程，按 V2、V3、V4、V5、V6 逐版实测并发布。刚才实测同一路线，右斩能中右靶，换左斩就挥空；越栏后也能中左靶、下马挡住教头并反击。我先交 V2，再做原野小队接战。"
+    },
+    {
+      "ms": 829438,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.down(\"w\");await k.down('z');await f.waitForFunction(()=>__act.ch.feet[2]>5);await k.down('j');await f.waitForFunction(()=>__act.ch.feet[2]>7.75);await k.up('j');await f.waitForFunction(()=>__act.battle.spar.cutR===1);await k.up('w');await k.up('z');assert(await ui.locator('.impact').isVisible());return true;",
+      "number": 56,
+      "by": "Codex"
+    },
+    {
+      "ms": 839688,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 56,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 839827,
+      "command": "stage",
+      "detail": "W＋Z 慢步直行，第一靶在右，按住 J 举剑，马头快到靶前松手；过木栏换 H 斩左靶。左键也可挥斩，K 或右键正面格挡，临击格挡能反制。风车后找蓝衣教头；Shift 加速正冲第三靶。",
+      "step": 3,
+      "title": "V2 · 刃过双靶｜风车下的对练",
+      "number": 56,
+      "hash": "e824fbe1c7954d2deccaad6bec4569b4d07af74cd05e465d3acb16444fb2fdd2",
+      "demo": [
+        {
+          "keys": [],
+          "ms": 300
+        },
+        {
+          "keys": [
+            "KeyW",
+            "KeyZ"
+          ],
+          "ms": 2580
+        },
+        {
+          "keys": [
+            "KeyW",
+            "KeyZ",
+            "KeyJ"
+          ],
+          "ms": 1340
+        },
+        {
+          "keys": [
+            "KeyW",
+            "KeyZ"
+          ],
+          "ms": 760
+        },
+        {
+          "keys": [
+            "KeyW"
+          ],
+          "ms": 1250
+        },
+        {
+          "keys": [
+            "KeyW",
+            "Space"
+          ],
+          "ms": 410
+        },
+        {
+          "keys": [
+            "KeyW",
+            "KeyH"
+          ],
+          "ms": 660
+        },
+        {
+          "keys": [
+            "KeyW"
+          ],
+          "ms": 940
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 480
+        },
+        {
+          "keys": [
+            "KeyF"
+          ],
+          "ms": 460
+        },
+        {
+          "keys": [
+            "KeyK"
+          ],
+          "ms": 1600
+        },
+        {
+          "keys": [
+            "KeyJ"
+          ],
+          "ms": 120
+        },
+        {
+          "keys": [],
+          "ms": 800
+        }
+      ],
+      "note": "在同一路线骑到约 8 米处松手。用 J 斩右靶命中一次，换 H 斩向左边则挥空。对照骑战画面，握剑一侧的肩膀和刀弧能让人看清方向，远处的教头还容易和路边的靶子混在一起。",
+      "cover": "stage-3.jpg"
     }
   ]
 }
