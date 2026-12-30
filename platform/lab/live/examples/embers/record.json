@@ -1710,6 +1710,340 @@
       ],
       "note": "在同一路线骑到约 8 米处松手。用 J 斩右靶命中一次，换 H 斩向左边则挥空。对照骑战画面，握剑一侧的肩膀和刀弧能让人看清方向，远处的教头还容易和路边的靶子混在一起。",
       "cover": "stage-3.jpg"
+    },
+    {
+      "ms": 853137,
+      "command": "message",
+      "detail": "V2 已保存，演示会从慢步蓄剑开始。V3 的敌军会在村外巡行，可以骑过去接战，也能吹号引他们过来；不会用结算面板代替交手。胜负、战利品和战败重整会在实景里完成。"
+    },
+    {
+      "ms": 854297,
+      "command": "exec",
+      "detail": "grep -nE 'function|deck|teacher|spar\\.|  if\\(e\\.trainer|if\\(active|foes' src/act/feng/spar.js; head -55 src/act/feng/knight.js; grep -nE 'function|step|battle|jumpQ' src/act/feng/ride.js",
+      "number": 57,
+      "by": "Codex"
+    },
+    {
+      "ms": 854377,
+      "command": "exit",
+      "detail": "9:function post(scene,x,y,z){\n29:export function practice(base,env){\n34: const posts=[],foes=[],spar={hp:5,max:5,shields:0,wins:0,hits:0,charges:0,misses:0,blocks:0,cutL:0,cutR:0}\n37: const deck={player,posts,spar,foes,freeze:0,marked:null}\n46: function burst(p,type,word){\n54:  say(word);sound(type);shake=type==='ram'?.128:.072;deck.freeze=type==='clang'?.062:.084\n56: function say(word){\n59: function soldier(x,z,color,name){\n64:  foes.push(e)\n67: let teacher=soldier(-2.46,30,0x176777,'教头 · 岩松')\n68: teacher.trainer=true\n69: function start(i){\n77: function read(i,dt){\n85: function options(i){\n87:  let e=deck.marked\n91: function strike(e,p,ram=false){\n100:  if(ram){spar.charges++;ride.speed*=.68;e.ram=1.591}\n101:  else if(s===1)spar.cutL++;else spar.cutR++\n103:   spar.hits++;e.stun=.482;e.force=ram?1.46:.775;e.sign=s||0\n108:   if(e.trainer){\n109:    spar.hp-=power\n110:    if(spar.hp<=0){\n111:     word='试剑胜出';spar.wins++;e.rest=4.81;e.guard=0\n117: function playerStep(i){\n124:  if(a&&!player.act&&!a.hit.size)spar.misses++\n125:  for(let e of [...posts,...foes]){\n149: function reply(e,pt){\n152:    spar.blocks++\n158:  if(e.trainer){\n159:   spar.shields++\n160:   if(spar.shields>=3){\n161:    spar.shields=0;e.rest=3.46;e.guard=0\n167: function ai(e,d,yaw,active){\n171:   if(e.rest<=0){spar.hp=5;spar.shields=0}\n210: function step(i){\n212:  deck.marked=null\n213:  for(let e of foes){\n215:   if(active&&(!deck.marked||d<dist(ch.feet,deck.marked.ch.feet)))deck.marked=e\n219: function locate(el,v){\n224: function draw(t,dt){\n238:  for(let e of foes){\n248:    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(spar.hp/5)*100+'%\"></i>'\n258:  if(deck.marked)message='对练　'+(3-spar.shields)+' / 3　　K 挡反　　H / J 出剑'\n264: return Object.assign(deck,{step,draw,read,options})\nimport {swing as swordPose} from './blade.js'\nimport {T,V,group,box,bulb,loft,rod,link,bake,aim,strap,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau} from './form.js'\nconst iron=0x394655,blue=0x203447,edge=0xc6d5d8,coal=0x161827\nfunction crest(p,x,y,z,r){\n for(let s of [-1,1]){\n  rod(p,gold,[x,y-r,z],[x+s*r*.48,y,z],.01,.022,4)\n  rod(p,gold,[x+s*r*.48,y,z],[x,y+r,z],.022,.005,4)\n  for(let i=0;i<3;i++)rod(p,gold,[x+s*r*.37,y+r*(.3-i*.31),z],[x+s*r*(1.08-i*.12),y+r*(.98-i*.39),z],.014,.003,4)\n }\n bulb(p,ivory,x,y,z,.038,.064,.014)\n}\nexport function knight(scene,coat=red){\n let root=group(scene),chest=group(root),armor=group(chest)\n loft(armor,blue,[[-.115,.241,.171],[.1,.196,.155],[.34,.217,.141],[.52,.287,.187,.023],[.621,.246,.146],[.7,.119,.102]],10)\n for(let i=0;i<5;i++)loft(armor,i%2?iron:0x526274,[[.14+i*.073,.226+i*.015,.166+i*.009],[.25+i*.073,.201+i*.015,.148+i*.01]],10)\n loft(armor,leather,[[.085,.239,.176],[.157,.224,.172]],10);box(armor,gold,0,.122,.174,.087,.055,.025)\n for(let s of [-1,1]){\n  for(let i=0;i<3;i++){\n   let x=(.3-i*.012)*s,y=.468+i*.061\n   bulb(armor,i===0?gold:steel,x,y,0,.148,.09,.206,1)\n   bulb(armor,iron,x,y+.021,0,.152,.09,.209,1)\n   bulb(armor,gold,x,y,.202,.018,.018,.017)\n  }\n  bulb(armor,coat,.196*s,.625,-.05,.145,.097,.163,1)\n  bulb(armor,gold,.189*s,.606,.121,.039,.04,.025,1)\n }\n loft(armor,coat,[[.615,.244,.195],[.686,.224,.158],[.762,.144,.132]],11)\n bake(armor)\n let head=group(chest,0,.71,.015)\n loft(head,steel,[[.016,.144,.143],[.144,.149,.163,.008],[.244,.151,.169],[.313,.105,.134],[.352,.03,.041]],12)\n loft(head,gold,[[.211,.16,.186],[.235,.159,.182]],12)\n box(head,coal,0,.153,.134,.244,.081,.069)\n loft(head,iron,[[.014,.088,.071,.131],[.128,.146,.086,.129],[.146,.133,.064,.12]],9)\n box(head,gold,0,.175,.192,.023,.119,.027,-.23)\n for(let s of [-1,1]){\n  bulb(head,iron,s*.129,.109,.018,.04,.145,.122,1)\n  bulb(head,gold,s*.166,.184,.015,.029,.031,.018)\n  rod(head,gold,[s*.127,.147,.152],[s*.06,.005,.187],.01)\n }\n rod(head,gold,[0,.293,0],[0,.385,0],.044,.032)\n loft(head,coat,[[-.298,.021,.039,.219],[-.22,.047,.086,.309],[-.098,.061,.08,.398],[0,.052,.079,.41],[.078,.017,.032,.417]],7,true)\n bake(head)\n let cloak=group(chest,0,.625,-.135)\n const cloth=new T.BufferGeometry(),cols=[],idx=[],points=[]\n const rows=[0,.119,.22,.33,.45,.59,.71,.82,.901,.929,.97,1],width=17\n for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n   let n=j*width+i\n   points.push(0,0,0)\n   let col=new T.Color(j===9||i===1||i===15?gold:coat)\n   col.multiplyScalar(i%3===0?.65:1.1)\n   cols.push(col.r,col.g,col.b)\n   if(i&&j)idx.push(n-width-1,n-1,n,n-width-1,n,n-width)\n }\n const clothPos=new T.Float32BufferAttribute(points,3)\n cloth.setAttribute('position',clothPos);cloth.setAttribute('color',new T.Float32BufferAttribute(cols,3));cloth.setIndex(idx)\n12:export function openSteppe(base){\n20: function resize(){\n36: function dust(v,speed){\n47: const hud=document.createElement('div');hud.id='steppe'\n53: const battle=practice(base,{scene,land,ride,sound,hud,camera})\n63: function hudStep(x,z){\n85: let time=0,steps=0,hold=0,prev=performance.now(),bank=0,jumpQ=0\n88: function step(i){\n89:  phys.step(DT)\n90:  time+=DT;steps++;barn.transfer(DT)\n92:   barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick),battle.options(i))\n93:   jumpQ=0;i.crouchPressed=false\n104:  ch.step({move:[0,0],drive:{vel:[sin(yaw)*v,cos(yaw)*v],yaw,launch:jumpQ>0?7.6:0,gravity:20}},DT)\n105:  if(ch.vel[1]>1)jumpQ=0;else jumpQ-=DT\n109: function frame(ms){\n112:  battle.read(i,dt)\n115:  if(i.jumpPressed)jumpQ=.17\n116:  bank+=max(0,dt-battle.freeze)\n117:  battle.freeze=max(0,battle.freeze-dt)\n118:  while(bank>=DT){step(i);battle.step(i);bank-=DT;if(battle.freeze>0){bank=0;break}}\n126:  const flank=!!battle.marked&&!ride.mounted&&cam.cur>3\n157:  hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk,battle.player)\n169:  if(battle.marked)$('prompt').textContent=''\n170:  battle.draw(time,dt)\n174: window.__act={...base,ride,battle,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n",
+      "number": 57,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 866884,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"knight.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"knight(scene,coat=red)\"))throw Error(\"knight(scene,coat=red)\");s=s.replaceAll(\"knight(scene,coat=red)\",\"knight(scene,coat=red,style='rider')\");\nif(!s.includes(\" let root=group(scene)\"))throw Error(\" let root=group(scene)\");s=s.replaceAll(\" let root=group(scene)\",\" const foe=style==='raider'||style==='chief'\\n let root=group(scene)\");\nif(!s.includes(\"loft(armor,i%2?iron:0x526274\"))throw Error(\"loft(armor,i%2?iron:0x526274\");s=s.replaceAll(\"loft(armor,i%2?iron:0x526274\",\"loft(armor,foe?(i%2?0x201d29:0x442d36):i%2?iron:0x526274\");\nif(!s.includes(\" rod(head,gold,[0,.293\"))throw Error(\" rod(head,gold,[0,.293\");s=s.replaceAll(\" rod(head,gold,[0,.293\",\" if(foe){\\n  loft(head,0x352936,[[.194,.171,.189],[.3,.118,.139],[.446,.012,.014]],9)\\n  for(let s of [-1,1])rod(head,style==='chief'?gold:0x9196a0,[s*.134,.195,0],[s*.246,style==='chief'?.439:.29,-.086],.049,.004)\\n }else{\\n rod(head,gold,[0,.293\");\nif(!s.includes(\" bake(head)\"))throw Error(\" bake(head)\");s=s.replaceAll(\" bake(head)\",\" }\\n bake(head)\");\nif(!s.includes(\"crest(emblem,0,0,0,.231);bake(shield)\"))throw Error(\"crest(emblem,0,0,0,.231);bake(shield)\");s=s.replaceAll(\"crest(emblem,0,0,0,.231);bake(shield)\",\"if(foe){\\n  for(let s of [-1,1])box(emblem,ivory,0,0,0,.053,.53,.022,0,0,.689*s)\\n }else crest(emblem,0,0,0,.231)\\n bake(shield)\");\nfs.writeFileSync(p,s);}\n {let p=\"sounds.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(id==='swish')\"))throw Error(\"  if(id==='swish')\");s=s.replaceAll(\"  if(id==='swish')\",\"  if(id==='horn'){hit(129,159,1.37,.186);hit(284,319,.944,.064);hit(611,817,.693,.1,true)}\\n  if(id==='swish')\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 58,
+      "by": "Codex"
+    },
+    {
+      "ms": 866981,
+      "command": "exit",
+      "detail": "",
+      "number": 58,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 867075,
+      "command": "diff",
+      "detail": "修改 src/act/feng/knight.js，修改 src/act/feng/sounds.js",
+      "number": 58,
+      "changed": [
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -9,10 +9,11 @@\n  }\n  bulb(p,ivory,x,y,z,.038,.064,.014)\n }\n-export function knight(scene,coat=red){\n+export function knight(scene,coat=red,style='rider'){\n+ const foe=style==='raider'||style==='chief'\n  let root=group(scene),chest=group(root),armor=group(chest)\n  loft(armor,blue,[[-.115,.241,.171],[.1,.196,.155],[.34,.217,.141],[.52,.287,.187,.023],[.621,.246,.146],[.7,.119,.102]],10)\n- for(let i=0;i<5;i++)loft(armor,i%2?iron:0x526274,[[.14+i*.073,.226+i*.015,.166+i*.009],[.25+i*.073,.201+i*.015,.148+i*.01]],10)\n+ for(let i=0;i<5;i++)loft(armor,foe?(i%2?0x201d29:0x442d36):i%2?iron:0x526274,[[.14+i*.073,.226+i*.015,.166+i*.009],[.25+i*.073,.201+i*.015,.148+i*.01]],10)\n  loft(armor,leather,[[.085,.239,.176],[.157,.224,.172]],10);box(armor,gold,0,.122,.174,.087,.055,.025)\n  for(let s of [-1,1]){\n   for(let i=0;i<3;i++){\n@@ -37,8 +38,13 @@\n   bulb(head,gold,s*.166,.184,.015,.029,.031,.018)\n   rod(head,gold,[s*.127,.147,.152],[s*.06,.005,.187],.01)\n  }\n+ if(foe){\n+  loft(head,0x352936,[[.194,.171,.189],[.3,.118,.139],[.446,.012,.014]],9)\n+  for(let s of [-1,1])rod(head,style==='chief'?gold:0x9196a0,[s*.134,.195,0],[s*.246,style==='chief'?.439:.29,-.086],.049,.004)\n+ }else{\n  rod(head,gold,[0,.293,0],[0,.385,0],.044,.032)\n  loft(head,coat,[[-.298,.021,.039,.219],[-.22,.047,.086,.309],[-.098,.061,.08,.398],[0,.052,.079,.41],[.078,.017,.032,.417]],7,true)\n+ }\n  bake(head)\n  let cloak=group(chest,0,.625,-.135)\n  const cloth=new T.BufferGeometry(),cols=[],idx=[],points=[]\n@@ -86,7 +92,10 @@\n   rod(shield,c,[x,0,0],[x+.036,0,0],r,r,12)\n  }\n  for(let i=0;i<12;i++)bulb(shield,gold,.054,.355*sin(i*PI/6),.355*cos(i*PI/6),.017,.016,.016)\n- let emblem=group(shield,.078);emblem.rotation.y=-PI/2;crest(emblem,0,0,0,.231);bake(shield)\n+ let emblem=group(shield,.078);emblem.rotation.y=-PI/2;if(foe){\n+  for(let s of [-1,1])box(emblem,ivory,0,0,0,.053,.53,.022,0,0,.689*s)\n+ }else crest(emblem,0,0,0,.231)\n+ bake(shield)\n  function pose(t,speed,turn,horse,walk=null,f=null){\n   let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n   chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n",
+          "hash": "e91ff9d066f7549bbcdd46ad6d24c042f6e8a227116520651a85159c2b361300"
+        },
+        {
+          "file": "src/act/feng/sounds.js",
+          "op": "修改",
+          "patch": "@@ -28,6 +28,7 @@\n    hit(id==='step'?700:498+Math.random()*108,210,.169,.38,true)\n    if(id==='hoof')hit(1789,560,.078,.109,true,.026)\n   }\n+  if(id==='horn'){hit(129,159,1.37,.186);hit(284,319,.944,.064);hit(611,817,.693,.1,true)}\n   if(id==='swish')hit(890,3021,.277,.43,true)\n   if(id==='clang'){\n    hit(2320,2106,.45,.074);hit(1397,1320,.27,.092);hit(3122,761,.34,.504,true)\n",
+          "hash": "88d810805cc40281294c7b8bba0c627ba45b7d775a7ea5954f96997d2a5dc147"
+        }
+      ]
+    },
+    {
+      "ms": 900186,
+      "command": "exec",
+      "detail": "cat > src/act/feng/skirmish.js <<'EOF'\nimport {V,clamp,sat,min,max,hypot,sin,cos,PI,abs} from './form.js'\nimport {dampAngle} from '../camera-math.js'\nconst distance=(a,b)=>hypot(a[0]-b[0],a[2]-b[2])\nconst dir=(a,b)=>Math.atan2(b[0]-a[0],b[2]-a[2])\nexport function skirmish(base,env,deck,tools){\n const {phys,DT,cam,ch,store}=base,{land,ride,sound,camera,hud}=env\n const {H,map}=land,{soldier,say,node}=tools\n const stat=node('warStatus'),result=node('verdict'),health=node('health')\n const wallet={coins:42,food:6,wins:0,losses:0}\n let saved\n try{saved=JSON.parse(store?.getItem('feng.baggage')||'{}');for(let k in wallet)if(Number.isFinite(saved[k]))wallet[k]=max(0,saved[k])}catch{}\n function save(){try{store?.setItem('feng.baggage',JSON.stringify(wallet))}catch{}}\n let enemies=Array.from({length:3},(_,i)=>{\n   const chief=i===0\n   let e=soldier(0,-32,chief?0x561739:0x292331,chief?'鸦首':i===1?'游刃':'盾卫',chief?'chief':'raider')\n   e.ch.collider.setSensor(true);e.idx=i\n   return e\n })\n const war={enemies,wallet,save,hp:100,max:100,state:'roam',t:0,cd:0,inv:0,reward:0,aim:0}\n function reset(){\n  war.state='roam';war.hp=100;war.t=0;war.inv=0;war.reward=0\n  enemies.forEach((e,i)=>{\n   const x=(i===0?0:i===1?3.35:-3.35)+sin(wallet.wins)*3,z=i===0?-28:-31\n   let p=[x,H(x,z)+.041,z];e.ch.teleport(p,0)\n   e.spawn=p;e.dead=false;e.max=i===0?4:3;e.hp=e.max;e.fall=0;e.push=[0,0];e.hit=e.stun=e.block=e.guard=e.ram=0\n   e.act=null;e.path=[];e.next=0;e.cd=i*.382\n  })\n }\n reset()\n function begin(call=false){\n   if(war.state!=='roam')return\n   war.state='fight';war.t=0;war.aim=call?1.12:0\n   if(call&&ride.speed<1){\n    ch.yaw=dir(ch.feet,enemies[0].ch.feet)\n    cam.pitch=max(.184,cam.pitch)\n   }\n   sound('horn');say('鸦旗来袭')\n }\n function finish(win){\n   war.state=win?'won':'lost';war.t=0;war.aim=0\n   if(win){\n    wallet.wins++;war.reward=25+wallet.wins%5*3;wallet.coins+=war.reward;wallet.food+=3\n   }else{\n    wallet.losses++;war.reward=min(8,wallet.coins);wallet.coins-=war.reward\n    ride.speed=0;deck.player.act=null\n   }\n   save()\n }\n function hurt(e,amount){\n  if(e.dead||war.state!=='fight')return\n  e.hp=max(e.hp-amount,0)\n  if(!e.hp){\n   e.dead=true;e.act=null;e.block=e.guard=0\n   if(enemies.every(f=>f.dead))finish(true)\n  }\n }\n function hit(e){\n  if(war.inv>0||war.state!=='fight')return\n  war.inv=.619;war.hp=max(0,war.hp-(e.idx===0?22:16))\n  if(!war.hp)finish(false)\n }\n function input(i,dt){\n  war.aim-=dt\n  if(i.pressed.has('KeyB')&&war.state!=='lost'){\n   if(war.state==='won'&&war.t>1)reset()\n   begin(true)\n  }\n  if(war.state==='lost'&&war.t>.47&&(i.pressed.has('KeyT')||i.talkPressed)){\n   if(!ride.mounted)ride.mount.collider.setEnabled(false)\n   ride.mounted=true;ride.turn=ride.speed=0;ride.transfer=null;ride.recall=false\n   ch.T.radius=.51;ch.collider.setRadius(.51)\n   ch.teleport([0,H(0,0)+.048,0],0)\n   cam.reset({target:ch.feet,yaw:.702,pitch:.09})\n   i.talkPressed=false\n   reset()\n  }\n  if(war.aim>0&&war.state==='fight'&&!i.look[0])cam.yaw=dampAngle(cam.yaw,dir(ch.feet,enemies[0].ch.feet),8,dt)\n }\n function tick(){\n  war.t+=DT;war.inv-=DT\n  const d=min(...enemies.map(e=>distance(e.ch.feet,ch.feet)))\n  if(war.state==='roam'&&d<16.9)begin()\n  if(war.state==='won'&&war.t>8)reset()\n }\n function route(e,target,speed){\n  let p=e.ch.feet,x=p[0],z=p[2],d=distance(p,target)\n  if(map.clear(x,z,target[0],target[2]))return [dir(p,target),speed]\n  e.next-=DT\n  if(e.next<=0){\n   e.path=map.find(p,target,1.31);e.next=.63\n  }\n  while(e.path.length&&hypot(x-e.path[0][0],z-e.path[0][1])<.56)e.path.shift()\n  let point=e.path[0]\n  if(point)return [Math.atan2(point[0]-x,point[1]-z),speed]\n  return [dir(p,target),d>1?speed:0]\n }\n function plan(e,d,yaw){\n  let p=e.ch.feet,a=yaw,v=0,goal=yaw\n  if(war.state==='roam'){\n   let t=[e.spawn[0]+sin(war.t*.38)*5,0,e.spawn[2]+sin(war.t*.577)*2.75]\n   a=dir(p,t);v=min(2.06,distance(p,t)*2.6);goal=a\n  }else if(war.state==='fight'&&e.stun<=0){\n   let side=e.idx===1?1:e.idx===2?-1:0\n   let dx=ch.feet[0],dz=ch.feet[2],u=ch.yaw\n   let t=[dx+1.69*side*cos(u)+sin(u)*1.23,0,dz-1.69*side*sin(u)+cos(u)*1.23]\n   if(d>3.5){\n    ;[a,v]=route(e,t,e.idx===0?4.357:e.idx===1?5.13:4.65)\n    goal=a\n   }else if(!e.act){\n    if(d>1.77){a=yaw+side*.371;v=min(3.318,(d-1.377)*3.45)}\n    else if(d<1.209)v=-1.61\n    else if(e.guard>0){v=.87;a+=side===1?1.69:-1.69}\n   }\n   if(e.idx===2&&!e.act&&ride.speed>8&&d<5.99)e.guard=.263\n  }\n  return {a,v,goal}\n }\n function separate(e){\n   let x=0,z=0\n   for(let other of enemies){\n    if(other===e||other.dead)continue\n    const d=distance(e.ch.feet,other.ch.feet)\n    if(d<1.17){\n     let a=dir(other.ch.feet,e.ch.feet)\n     x+=sin(a)*(1.17-d)*3;z+=cos(a)*(1.17-d)*3\n    }\n   }\n   return [x,z]\n }\n function draw(t,dt){\n  let live=enemies.filter(e=>!e.dead)\n  health.innerHTML='<div><strong>体力　'+war.hp+'</strong>　 <span>银币 '+wallet.coins+'　粮 '+wallet.food+'</span></div><i style=\"width:'+war.hp+'%\"></i>'\n  let near=live.sort((a,b)=>distance(ch.feet,a.ch.feet)-distance(ch.feet,b.ch.feet))[0]\n  let d=near?distance(ch.feet,near.ch.feet):0\n  let a=near?dir(ch.feet,near.ch.feet)-cam.yaw:0\n  let arrow=cos(a)<-.65?'后方':sin(a)>.54?'左侧':sin(a)<-.54?'右侧':'前方'\n  stat.innerHTML=war.state==='roam'?'<b>鸦旗巡队</b><small>'+arrow+'  '+Math.round(d)+' 米　<kbd>B</kbd> 迎战</small>':war.state==='fight'?'<b>交战　'+live.length+' / '+enemies.length+'</b><small>'+arrow+'　'+Math.round(d)+' 米</small>':''\n  result.innerHTML=war.state==='won'?'<b>鸦旗溃败</b>缴获 '+war.reward+' 银币　口粮 +3　　B 再战':war.state==='lost'?'<b>战 败</b>遗失 '+war.reward+' 银币　　T 重整上鞍':''\n  hud.classList.toggle('downed',war.state==='lost')\n }\n return Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\n}\nEOF",
+      "number": 59,
+      "by": "Codex"
+    },
+    {
+      "ms": 900380,
+      "command": "exit",
+      "detail": "",
+      "number": 59,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 900467,
+      "command": "diff",
+      "detail": "新增 src/act/feng/skirmish.js",
+      "number": 59,
+      "changed": [
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "新增",
+          "patch": "+import {V,clamp,sat,min,max,hypot,sin,cos,PI,abs} from './form.js'\n+import {dampAngle} from '../camera-math.js'\n+const distance=(a,b)=>hypot(a[0]-b[0],a[2]-b[2])\n+const dir=(a,b)=>Math.atan2(b[0]-a[0],b[2]-a[2])\n+export function skirmish(base,env,deck,tools){\n+ const {phys,DT,cam,ch,store}=base,{land,ride,sound,camera,hud}=env\n+ const {H,map}=land,{soldier,say,node}=tools\n+ const stat=node('warStatus'),result=node('verdict'),health=node('health')\n+ const wallet={coins:42,food:6,wins:0,losses:0}\n+ let saved\n+ try{saved=JSON.parse(store?.getItem('feng.baggage')||'{}');for(let k in wallet)if(Number.isFinite(saved[k]))wallet[k]=max(0,saved[k])}catch{}\n+ function save(){try{store?.setItem('feng.baggage',JSON.stringify(wallet))}catch{}}\n+ let enemies=Array.from({length:3},(_,i)=>{\n+   const chief=i===0\n+   let e=soldier(0,-32,chief?0x561739:0x292331,chief?'鸦首':i===1?'游刃':'盾卫',chief?'chief':'raider')\n+   e.ch.collider.setSensor(true);e.idx=i\n+   return e\n+ })\n+ const war={enemies,wallet,save,hp:100,max:100,state:'roam',t:0,cd:0,inv:0,reward:0,aim:0}\n+ function reset(){\n+  war.state='roam';war.hp=100;war.t=0;war.inv=0;war.reward=0\n+  enemies.forEach((e,i)=>{\n+   const x=(i===0?0:i===1?3.35:-3.35)+sin(wallet.wins)*3,z=i===0?-28:-31\n+   let p=[x,H(x,z)+.041,z];e.ch.teleport(p,0)\n+   e.spawn=p;e.dead=false;e.max=i===0?4:3;e.hp=e.max;e.fall=0;e.push=[0,0];e.hit=e.stun=e.block=e.guard=e.ram=0\n+   e.act=null;e.path=[];e.next=0;e.cd=i*.382\n+  })\n+ }\n+ reset()\n+ function begin(call=false){\n+   if(war.state!=='roam')return\n+   war.state='fight';war.t=0;war.aim=call?1.12:0\n+   if(call&&ride.speed<1){\n+    ch.yaw=dir(ch.feet,enemies[0].ch.feet)\n+    cam.pitch=max(.184,cam.pitch)\n+   }\n+   sound('horn');say('鸦旗来袭')\n+ }\n+ function finish(win){\n+   war.state=win?'won':'lost';war.t=0;war.aim=0\n+   if(win){\n+    wallet.wins++;war.reward=25+wallet.wins%5*3;wallet.coins+=war.reward;wallet.food+=3\n+   }else{\n+    wallet.losses++;war.reward=min(8,wallet.coins);wallet.coins-=war.reward\n+    ride.speed=0;deck.player.act=null\n+   }\n+   save()\n+ }\n+ function hurt(e,amount){\n+  if(e.dead||war.state!=='fight')return\n+  e.hp=max(e.hp-amount,0)\n+  if(!e.hp){\n+   e.dead=true;e.act=null;e.block=e.guard=0\n+   if(enemies.every(f=>f.dead))finish(true)\n+  }\n+ }\n+ function hit(e){\n+  if(war.inv>0||war.state!=='fight')return\n+  war.inv=.619;war.hp=max(0,war.hp-(e.idx===0?22:16))\n+  if(!war.hp)finish(false)\n+ }\n+ function input(i,dt){\n+  war.aim-=dt\n+  if(i.pressed.has('KeyB')&&war.state!=='lost'){\n+   if(war.state==='won'&&war.t>1)reset()\n+   begin(true)\n+  }\n+  if(war.state==='lost'&&war.t>.47&&(i.pressed.has('KeyT')||i.talkPressed)){\n+   if(!ride.mounted)ride.mount.collider.setEnabled(false)\n+   ride.mounted=true;ride.turn=ride.speed=0;ride.transfer=null;ride.recall=false\n+   ch.T.radius=.51;ch.collider.setRadius(.51)\n+   ch.teleport([0,H(0,0)+.048,0],0)\n+   cam.reset({target:ch.feet,yaw:.702,pitch:.09})\n+   i.talkPressed=false\n+   reset()\n+  }\n+  if(war.aim>0&&war.state==='fight'&&!i.look[0])cam.yaw=dampAngle(cam.yaw,dir(ch.feet,enemies[0].ch.feet),8,dt)\n+ }\n+ function tick(){\n+  war.t+=DT;war.inv-=DT\n+  const d=min(...enemies.map(e=>distance(e.ch.feet,ch.feet)))\n+  if(war.state==='roam'&&d<16.9)begin()\n+  if(war.state==='won'&&war.t>8)reset()\n+ }\n+ function route(e,target,speed){\n+  let p=e.ch.feet,x=p[0],z=p[2],d=distance(p,target)\n+  if(map.clear(x,z,target[0],target[2]))return [dir(p,target),speed]\n+  e.next-=DT\n+  if(e.next<=0){\n+   e.path=map.find(p,target,1.31);e.next=.63\n+  }\n+  while(e.path.length&&hypot(x-e.path[0][0],z-e.path[0][1])<.56)e.path.shift()\n+  let point=e.path[0]\n+  if(point)return [Math.atan2(point[0]-x,point[1]-z),speed]\n+  return [dir(p,target),d>1?speed:0]\n+ }\n+ function plan(e,d,yaw){\n+  let p=e.ch.feet,a=yaw,v=0,goal=yaw\n+  if(war.state==='roam'){\n+   let t=[e.spawn[0]+sin(war.t*.38)*5,0,e.spawn[2]+sin(war.t*.577)*2.75]\n+   a=dir(p,t);v=min(2.06,distance(p,t)*2.6);goal=a\n+  }else if(war.state==='fight'&&e.stun<=0){\n+   let side=e.idx===1?1:e.idx===2?-1:0\n+   let dx=ch.feet[0],dz=ch.feet[2],u=ch.yaw\n+   let t=[dx+1.69*side*cos(u)+sin(u)*1.23,0,dz-1.69*side*sin(u)+cos(u)*1.23]\n+   if(d>3.5){\n+    ;[a,v]=route(e,t,e.idx===0?4.357:e.idx===1?5.13:4.65)\n+    goal=a\n+   }else if(!e.act){\n+    if(d>1.77){a=yaw+side*.371;v=min(3.318,(d-1.377)*3.45)}\n+    else if(d<1.209)v=-1.61\n+    else if(e.guard>0){v=.87;a+=side===1?1.69:-1.69}\n+   }\n+   if(e.idx===2&&!e.act&&ride.speed>8&&d<5.99)e.guard=.263\n+  }\n+  return {a,v,goal}\n+ }\n+ function separate(e){\n+   let x=0,z=0\n+   for(let other of enemies){\n+    if(other===e||other.dead)continue\n+    const d=distance(e.ch.feet,other.ch.feet)\n+    if(d<1.17){\n+     let a=dir(other.ch.feet,e.ch.feet)\n+     x+=sin(a)*(1.17-d)*3;z+=cos(a)*(1.17-d)*3\n+    }\n+   }\n+   return [x,z]\n+ }\n+ function draw(t,dt){\n+  let live=enemies.filter(e=>!e.dead)\n+  health.innerHTML='<div><strong>体力　'+war.hp+'</strong>　 <span>银币 '+wallet.coins+'　粮 '+wallet.food+'</span></div><i style=\"width:'+war.hp+'%\"></i>'\n+  let near=live.sort((a,b)=>distance(ch.feet,a.ch.feet)-distance(ch.feet,b.ch.feet))[0]\n+  let d=near?distance(ch.feet,near.ch.feet):0\n+  let a=near?dir(ch.feet,near.ch.feet)-cam.yaw:0\n+  let arrow=cos(a)<-.65?'后方':sin(a)>.54?'左侧':sin(a)<-.54?'右侧':'前方'\n+  stat.innerHTML=war.state==='roam'?'<b>鸦旗巡队</b><small>'+arrow+'  '+Math.round(d)+' 米　<kbd>B</kbd> 迎战</small>':war.state==='fight'?'<b>交战　'+live.length+' / '+enemies.length+'</b><small>'+arrow+'　'+Math.round(d)+' 米</small>':''\n+  result.innerHTML=war.state==='won'?'<b>鸦旗溃败</b>缴获 '+war.reward+' 银币　口粮 +3　　B 再战':war.state==='lost'?'<b>战 败</b>遗失 '+war.reward+' 银币　　T 重整上鞍':''\n+  hud.classList.toggle('downed',war.state==='lost')\n+ }\n+ return Object.assign(war,{input,tick,hurt,hit,plan,separate,draw,route,begin,reset})\n+}\n+",
+          "hash": "85d77dbe374d73381704a76eec4d8f61289fd41ff2a422544408e66cfed98210"
+        }
+      ]
+    },
+    {
+      "ms": 926104,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"spar.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {createCharacter}\"))throw Error(\"import {createCharacter}\");s=s.replaceAll(\"import {createCharacter}\",\"import {skirmish} from './skirmish.js'\\nimport {createCharacter}\");\nif(!s.includes(\"soldier(x,z,color,name)\"))throw Error(\"soldier(x,z,color,name)\");s=s.replaceAll(\"soldier(x,z,color,name)\",\"soldier(x,z,color,name,style)\");\nif(!s.includes(\"knight(scene,color)\"))throw Error(\"knight(scene,color)\");s=s.replaceAll(\"knight(scene,color)\",\"knight(scene,color,style)\");\nif(!s.includes(\" teacher.trainer=true\"))throw Error(\" teacher.trainer=true\");s=s.replaceAll(\" teacher.trainer=true\",\" teacher.trainer=true\\n const war=deck.war=skirmish(base,env,deck,{soldier,say,node})\");\nif(!s.includes(\"  if(!player.act)start(i)\"))throw Error(\"  if(!player.act)start(i)\");s=s.replaceAll(\"  if(!player.act)start(i)\",\"  war.input(i,dt)\\n  if(war.state==='lost')return\\n  if(!player.act)start(i)\");\nif(!s.includes(\"   if(e.trainer){\\n    spar.hp\"))throw Error(\"   if(e.trainer){\\n    spar.hp\");s=s.replaceAll(\"   if(e.trainer){\\n    spar.hp\",\"   if(!e.trainer){war.hurt(e,power);word=e.dead?'击 溃':word+'  −'+power}\\n   if(e.trainer){\\n    spar.hp\");\nif(!s.includes(\"if(e.rest>0||e.dead||e.out)\"))throw Error(\"if(e.rest>0||e.dead||e.out)\");s=s.replaceAll(\"if(e.rest>0||e.dead||e.out)\",\"if(e.rest>0||e.dead||e.out||e.trainer&&war.state==='fight')\");\nif(!s.includes(\" function reply(e,pt){\"))throw Error(\" function reply(e,pt){\");s=s.replaceAll(\" function reply(e,pt){\",\" function reply(e,pt){\\n  if(!e.trainer&&war.inv>0)return\");\nif(!s.includes(\"  player.stun=.19\"))throw Error(\"  player.stun=.19\");s=s.replaceAll(\"  player.stun=.19\",\"  if(!e.trainer)war.hit(e)\\n  player.stun=.19\");\nif(!s.includes(\"  e.block=damp(e.block\"))throw Error(\"  e.block=damp(e.block\");s=s.replaceAll(\"  e.block=damp(e.block\",\"  if(!e.trainer){\\n   let m=war.plan(e,d,yaw)\\n   if(!e.act){a=m.a;v=m.v;goal=m.goal}\\n   if(e.act&&e.act.age<.025){e.act.wind=.516+e.idx*.089;e.cd=1.87+e.idx*.234}\\n  }\\n  e.block=damp(e.block\");\nif(!s.includes(\"  e.push=e.push.map\"))throw Error(\"  e.push=e.push.map\");s=s.replaceAll(\"  e.push=e.push.map\",\"  if(!e.trainer){let [dx,dz]=war.separate(e);speedX+=dx;speedZ+=dz}\\n  e.push=e.push.map\");\nif(!s.includes(\"  playerStep(i)\"))throw Error(\"  playerStep(i)\");s=s.replaceAll(\"  playerStep(i)\",\"  war.tick()\\n  if(war.state==='lost')return\\n  playerStep(i)\");\nif(!s.includes(\"   let d=dist(ch.feet,e.ch.feet),active=d<6.44&&dist(ch.feet,e.spawn)<10.339\"))throw Error(\"   let d=dist(ch.feet,e.ch.feet),active=d<6.44&&dist(ch.feet,e.spawn)<10.339\");s=s.replaceAll(\"   let d=dist(ch.feet,e.ch.feet),active=d<6.44&&dist(ch.feet,e.spawn)<10.339\",\"   if(e.dead){e.fall=sat(e.fall+h*2.38);e.trail(h);continue}\\n   let d=dist(ch.feet,e.ch.feet),active=e.trainer?war.state!=='fight'&&d<6.44&&dist(ch.feet,e.spawn)<10.339:war.state==='fight'\\n   if(!active&&d>63&&!e.trainer)continue\");\nif(!s.includes(\"   if(active&&(!deck.marked\"))throw Error(\"   if(active&&(!deck.marked\");s=s.replaceAll(\"   if(active&&(!deck.marked\",\"   if(active&&d<6&&(!deck.marked\");\nif(!s.includes(\"  frameTime+=dt;\"))throw Error(\"  frameTime+=dt;\");s=s.replaceAll(\"  frameTime+=dt;\",\"  war.draw(t,dt)\\n  frameTime+=dt;\");\nif(!s.includes(\"   e.model.root.position.set(x,y+e.walk.h,z)\"))throw Error(\"   e.model.root.position.set(x,y+e.walk.h,z)\");s=s.replaceAll(\"   e.model.root.position.set(x,y+e.walk.h,z)\",\"   let fall=e.fall||0\\n   e.model.root.position.set(x,y+e.walk.h-.708*fall,z)\");\nif(!s.includes(\"set(-e.hit,e.ch.yaw,0\"))throw Error(\"set(-e.hit,e.ch.yaw,0\");s=s.replaceAll(\"set(-e.hit,e.ch.yaw,0\",\"set(-e.hit-1.58*fall,e.ch.yaw,fall*.38\");\nif(!s.includes(\"   if(d<10.2){\"))throw Error(\"   if(d<10.2){\");s=s.replaceAll(\"   if(d<10.2){\",\"   if(!e.dead&&d<(e.trainer?10.2:15.4)&&(!e.trainer||war.state!=='fight')){\");\nif(!s.includes(\"sat(spar.hp/5)\"))throw Error(\"sat(spar.hp/5)\");s=s.replaceAll(\"sat(spar.hp/5)\",\"sat(e.trainer?spar.hp/5:e.hp/e.max)\");\nif(!s.includes(\"    e.label.classList.toggle('wind'\"))throw Error(\"    e.label.classList.toggle('wind'\");s=s.replaceAll(\"    e.label.classList.toggle('wind'\",\"    e.label.classList.toggle('bad',!e.trainer)\\n    e.label.classList.toggle('wind'\");\nif(!s.includes(\"  if(deck.marked)message\"))throw Error(\"  if(deck.marked)message\");s=s.replaceAll(\"  if(deck.marked)message\",\"  if(war.state==='fight')message='H 左斩　J 右斩　K 格挡　Shift 冲撞'\\n  else if(deck.marked)message\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(!ride.mounted){\\n   barn.walkStep\"))throw Error(\"  if(!ride.mounted){\\n   barn.walkStep\");s=s.replaceAll(\"  if(!ride.mounted){\\n   barn.walkStep\",\"  if(battle.war.state==='lost')return\\n  if(!ride.mounted){\\n   barn.walkStep\");\nif(!s.includes(\"  if(i.talkPressed){\"))throw Error(\"  if(i.talkPressed){\");s=s.replaceAll(\"  if(i.talkPressed){\",\"  if(i.talkPressed&&battle.war.state!=='lost'){ \");\nif(!s.includes(\"  if(!seated)horse.rein\"))throw Error(\"  if(!seated)horse.rein\");s=s.replaceAll(\"  if(!seated)horse.rein\",\"  if(battle.war.state==='lost'){\\n   let k=sat(battle.war.t*1.38)\\n   hero.root.position.y=mix(hero.root.position.y,y+.214,k)\\n   hero.root.position.x+=cos(ch.yaw)*1.219*k;hero.root.position.z-=sin(ch.yaw)*1.219*k\\n   hero.root.rotation.x=-1.52*k;hero.root.rotation.z=-.45*k\\n  }\\n  if(!seated)horse.rein\");\nif(!s.includes(\"if(battle.marked)$\"))throw Error(\"if(battle.marked)$\");s=s.replaceAll(\"if(battle.marked)$\",\"if(battle.marked||battle.war.state==='fight')$\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 60,
+      "by": "Codex"
+    },
+    {
+      "ms": 926398,
+      "command": "exit",
+      "detail": "",
+      "number": 60,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 926535,
+      "command": "diff",
+      "detail": "修改 src/act/feng/ride.js，修改 src/act/feng/spar.js",
+      "number": 60,
+      "changed": [
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -88,6 +88,7 @@\n  function step(i){\n   phys.step(DT)\n   time+=DT;steps++;barn.transfer(DT)\n+  if(battle.war.state==='lost')return\n   if(!ride.mounted){\n    barn.walkStep({...i,jumpPressed:jumpQ>0},ride.transfer?[0,0]:cam.toWorld(i.stick),battle.options(i))\n    jumpQ=0;i.crouchPressed=false\n@@ -110,7 +111,7 @@\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   const i=input.read(dt)\n   battle.read(i,dt)\n-  if(i.talkPressed){barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\n+  if(i.talkPressed&&battle.war.state!=='lost'){ barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\n   if(i.pressed.has('KeyR'))barn.recall()\n   if(i.jumpPressed)jumpQ=.17\n   bank+=max(0,dt-battle.freeze)\n@@ -155,6 +156,12 @@\n    hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\n   }\n   hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk,battle.player)\n+  if(battle.war.state==='lost'){\n+   let k=sat(battle.war.t*1.38)\n+   hero.root.position.y=mix(hero.root.position.y,y+.214,k)\n+   hero.root.position.x+=cos(ch.yaw)*1.219*k;hero.root.position.z-=sin(ch.yaw)*1.219*k\n+   hero.root.rotation.x=-1.52*k;hero.root.rotation.z=-.45*k\n+  }\n   if(!seated)horse.rein(null,time)\n   hero.root.visible=!c.tooClose\n   let horseDist=horse.root.position.clone();horseDist.y+=1.336\n@@ -166,7 +173,7 @@\n   }\n   sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n   land.update(time,camera);hudStep(x,z)\n-  if(battle.marked)$('prompt').textContent=''\n+  if(battle.marked||battle.war.state==='fight')$('prompt').textContent=''\n   battle.draw(time,dt)\n   renderer.render(scene,camera)\n   requestAnimationFrame(frame)\n",
+          "hash": "e08b95293a5f98650a7d7b3cde7bfd5faaaaa85c1373e81b5fe4e73536ec06bb"
+        },
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -1,4 +1,5 @@\n import {T,V,C,put,group,box,bulb,loft,rod,bake,gold,ivory,ink,red,leather,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {skirmish} from './skirmish.js'\n import {createCharacter} from '../controller.js'\n import {damp,dampAngle} from '../camera-math.js'\n import {knight} from './knight.js'\n@@ -56,16 +57,17 @@\n  function say(word){\n   nt=1.07;notice.textContent=word;notice.style.opacity=1\n  }\n- function soldier(x,z,color,name){\n+ function soldier(x,z,color,name,style){\n   const body=createCharacter(phys,{pos:[x,H(x,z)+.12,z],yaw:PI,tune:{radius:.349}})\n   body.passBodies=true\n-  let e={ch:body,spawn:[x,H(x,z),z],model:knight(scene,color),name,\n+  let e={ch:body,spawn:[x,H(x,z),z],model:knight(scene,color,style),name,\n    walk:{phase:0,h:.91,air:0,crouch:0},act:null,block:0,guard:0,cd:.951,stun:0,ram:0,hit:0,swings:0,push:[0,0],label:node('foeTag'),trail:arc(scene,0xff6336)}\n   foes.push(e)\n   return e\n  }\n  let teacher=soldier(-2.46,30,0x176777,'教头 · 岩松')\n  teacher.trainer=true\n+ const war=deck.war=skirmish(base,env,deck,{soldier,say,node})\n  function start(i){\n   if(i.guard||player.stun>0||ride.transfer||player.act)return\n   if(!i.attackPressed&&!i.pressed.has('KeyH'))return\n@@ -75,6 +77,8 @@\n   player.act.fromLeft=i.pressed.has('KeyH')\n  }\n  function read(i,dt){\n+  war.input(i,dt)\n+  if(war.state==='lost')return\n   if(!player.act)start(i)\n   let a=player.act\n   if(a?.mouse&&a.age<=a.wind&&abs(i.look[0])>.031)a.side=Math.sign(i.look[0])\n@@ -105,6 +109,7 @@\n    e.act=null;e.stun=ram?.83:.416;e.hit=.29\n    let a=angle(ch.feet,e.ch.feet),k=ram?11:4.16\n    e.push=[sin(a)*k,cos(a)*k];e.cd=.615;e.guard=.813\n+   if(!e.trainer){war.hurt(e,power);word=e.dead?'击 溃':word+'  −'+power}\n    if(e.trainer){\n     spar.hp-=power\n     if(spar.hp<=0){\n@@ -124,7 +129,7 @@\n   if(a&&!player.act&&!a.hit.size)spar.misses++\n   for(let e of [...posts,...foes]){\n    if(e.dummy){e.stun=max(0,e.stun-h);e.ram-=h}\n-   if(e.rest>0||e.dead||e.out)continue\n+   if(e.rest>0||e.dead||e.out||e.trainer&&war.state==='fight')continue\n    const p=e.ch.feet,d=dist(ch.feet,p)\n    if(d>3.6)continue\n    let hit\n@@ -147,6 +152,7 @@\n   if(a)a.last=edge\n  }\n  function reply(e,pt){\n+  if(!e.trainer&&war.inv>0)return\n   let parry=player.parry>0,ok=player.block>.51||parry\n   if(ok&&cos(ch.yaw-angle(ch.feet,e.ch.feet))>.012){\n     spar.blocks++\n@@ -154,6 +160,7 @@\n     if(parry){e.stun=1.13;e.act=null;e.guard=0}\n     return\n   }\n+  if(!e.trainer)war.hit(e)\n   player.stun=.19;player.act=null;flash.style.opacity=.83\n   if(e.trainer){\n    spar.shields++\n@@ -191,8 +198,14 @@\n      if(e.act.age>e.act.wind&&e.act.age<e.act.wind+.097&&d>1.55)v=2.714\n     }\n   }\n+  if(!e.trainer){\n+   let m=war.plan(e,d,yaw)\n+   if(!e.act){a=m.a;v=m.v;goal=m.goal}\n+   if(e.act&&e.act.age<.025){e.act.wind=.516+e.idx*.089;e.cd=1.87+e.idx*.234}\n+  }\n   e.block=damp(e.block,e.guard>0&&!e.act&&e.stun<=0?1:0,17,h)\n   let speedX=sin(a)*v+e.push[0],speedZ=cos(a)*v+e.push[1]\n+  if(!e.trainer){let [dx,dz]=war.separate(e);speedX+=dx;speedZ+=dz}\n   e.push=e.push.map(v=>v*.892)\n   e.ch.step({move:[0,0],drive:{vel:[speedX,speedZ],yaw:dampAngle(e.ch.yaw,goal,8,h)}},h)\n   e.walk.phase+=h*min(13,abs(v)*3.19)\n@@ -208,11 +221,15 @@\n   }\n  }\n  function step(i){\n+  war.tick()\n+  if(war.state==='lost')return\n   playerStep(i)\n   deck.marked=null\n   for(let e of foes){\n-   let d=dist(ch.feet,e.ch.feet),active=d<6.44&&dist(ch.feet,e.spawn)<10.339\n-   if(active&&(!deck.marked||d<dist(ch.feet,deck.marked.ch.feet)))deck.marked=e\n+   if(e.dead){e.fall=sat(e.fall+h*2.38);e.trail(h);continue}\n+   let d=dist(ch.feet,e.ch.feet),active=e.trainer?war.state!=='fight'&&d<6.44&&dist(ch.feet,e.spawn)<10.339:war.state==='fight'\n+   if(!active&&d>63&&!e.trainer)continue\n+   if(active&&d<6&&(!deck.marked||d<dist(ch.feet,deck.marked.ch.feet)))deck.marked=e\n    ai(e,d,angle(e.ch.feet,ch.feet),active)\n   }\n  }\n@@ -222,6 +239,7 @@\n   el.style.left=(50+50*u.x)+'%';el.style.top=(50-50*u.y)+'%'\n  }\n  function draw(t,dt){\n+  war.draw(t,dt)\n   frameTime+=dt;nt-=dt\n   notice.style.opacity=sat(nt*4)\n   flash.style.opacity=max(0,Number(flash.style.opacity)-dt*2.36)\n@@ -240,12 +258,14 @@\n    e.model.root.visible=d<57\n    e.label.style.display='none'\n    if(!e.model.root.visible)continue\n-   e.model.root.position.set(x,y+e.walk.h,z)\n-   e.model.root.rotation.set(-e.hit,e.ch.yaw,0,'YXZ')\n+   let fall=e.fall||0\n+   e.model.root.position.set(x,y+e.walk.h-.708*fall,z)\n+   e.model.root.rotation.set(-e.hit-1.58*fall,e.ch.yaw,fall*.38,'YXZ')\n    e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n-   if(d<10.2){\n+   if(!e.dead&&d<(e.trainer?10.2:15.4)&&(!e.trainer||war.state!=='fight')){\n     let wind=e.act&&e.act.age<e.act.wind\n-    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(spar.hp/5)*100+'%\"></i>'\n+    e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(e.trainer?spar.hp/5:e.hp/e.max)*100+'%\"></i>'\n+    e.label.classList.toggle('bad',!e.trainer)\n     e.label.classList.toggle('wind',!!wind)\n     locate(e.label,V(x,y+2.31,z))\n    }\n@@ -255,7 +275,8 @@\n   skill.textContent=label\n   let z=ch.feet[2]\n   let message='H 左斩　J 右斩　K 格挡'\n-  if(deck.marked)message='对练　'+(3-spar.shields)+' / 3　　K 挡反　　H / J 出剑'\n+  if(war.state==='fight')message='H 左斩　J 右斩　K 格挡　Shift 冲撞'\n+  else if(deck.marked)message='对练　'+(3-spar.shields)+' / 3　　K 挡反　　H / J 出剑'\n   else if(ride.mounted&&z<10&&z>-2&&abs(ch.feet[0])<4)message='右靶　长按 J 举剑 · 松开斩击　　H 左斩'\n   else if(ride.mounted&&z<23&&z>14&&abs(ch.feet[0])<4)message='左靶　H 左斩　　风车后方与教头对练'\n   else if(ride.mounted&&z>=23&&z<38)message='直冲木靶　Shift　　教头对练　K 格挡'\n",
+          "hash": "d65c592d915fd700a24475c221c6621d19ce2ac1501057d6f96aaac447230da2"
+        }
+      ]
+    },
+    {
+      "ms": 926538,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n.health,.warStatus,.verdict{position:absolute}.health{bottom:11.7%;left:3%;font-size:12px;color:#ffe2a5;width:157px;border-bottom:6px solid #241815d9}.health div{padding-bottom:4px;white-space:nowrap;display:flex;justify-content:space-between}.health strong{color:white}.health i{position:absolute;height:5px;background:#c94630;box-shadow:0 0 0 1px #e6bd8488}\n.warStatus{top:4%;right:3%;font-size:15px;letter-spacing:2px;text-align:right}\n.warStatus small{display:block;letter-spacing:1px;color:#ffe6b4}.warStatus kbd{border:1px solid #ffe3a595;padding:1px 4px;border-radius:3px}\n.foeTag.bad{color:#ffe2dc}.foeTag.bad i{background:#ec6941}\n.verdict{left:50%;top:22%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:15px serif;color:#fae9b6;background:linear-gradient(90deg,transparent,#1a181bcc 33%,#1a181bcc 67%,transparent);padding:14px 64px}.verdict b{display:block;font-size:30px;letter-spacing:8px;margin-bottom:8px}\n.verdict:empty,.downed #prompt,.downed #keys,.downed .skill,.downed .cutHint,.downed .impact,.downed .foeTag{display:none!important}\n#steppe.downed{box-shadow:0 0 235px 58px #180507c9 inset}\n@media(max-height:610px){.health{bottom:16%}.cutHint{bottom:15%}}\n@media(pointer:coarse){.health{bottom:36%}}\nEOF",
+      "number": 61,
+      "by": "Codex"
+    },
+    {
+      "ms": 926608,
+      "command": "exit",
+      "detail": "",
+      "number": 61,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 926715,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 61,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -21,3 +21,12 @@\n .wound{inset:0;opacity:0;box-shadow:0 0 90px #ff402bcc inset}\n @media(max-width:890px){.cutHint{bottom:13%;font-size:11px}.skill{bottom:21%}}\n @media(pointer:coarse){.cutHint{display:none}}\n+.health,.warStatus,.verdict{position:absolute}.health{bottom:11.7%;left:3%;font-size:12px;color:#ffe2a5;width:157px;border-bottom:6px solid #241815d9}.health div{padding-bottom:4px;white-space:nowrap;display:flex;justify-content:space-between}.health strong{color:white}.health i{position:absolute;height:5px;background:#c94630;box-shadow:0 0 0 1px #e6bd8488}\n+.warStatus{top:4%;right:3%;font-size:15px;letter-spacing:2px;text-align:right}\n+.warStatus small{display:block;letter-spacing:1px;color:#ffe6b4}.warStatus kbd{border:1px solid #ffe3a595;padding:1px 4px;border-radius:3px}\n+.foeTag.bad{color:#ffe2dc}.foeTag.bad i{background:#ec6941}\n+.verdict{left:50%;top:22%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:15px serif;color:#fae9b6;background:linear-gradient(90deg,transparent,#1a181bcc 33%,#1a181bcc 67%,transparent);padding:14px 64px}.verdict b{display:block;font-size:30px;letter-spacing:8px;margin-bottom:8px}\n+.verdict:empty,.downed #prompt,.downed #keys,.downed .skill,.downed .cutHint,.downed .impact,.downed .foeTag{display:none!important}\n+#steppe.downed{box-shadow:0 0 235px 58px #180507c9 inset}\n+@media(max-height:610px){.health{bottom:16%}.cutHint{bottom:15%}}\n+@media(pointer:coarse){.health{bottom:36%}}\n",
+          "hash": "6015fad4ed1704063e748ce8b82ce84a395c31021911b15e297c671b660f987b"
+        }
+      ]
+    },
+    {
+      "ms": 926718,
+      "command": "exec",
+      "detail": "cp /tmp/test.mjs /tmp/war.mjs; sed -i 's/battle?.spar.hits,.*spar.hp/battle.war.state,battle.war.hp,battle.war.enemies.map(e=>[Math.round(e.ch.feet[0]),Math.round(e.ch.feet[2]),e.hp])/' /tmp/war.mjs\nnode /tmp/war.mjs 145,b 2100,w,Shift @charge 1250,s 2010,k @fight 140,j 990 130,h 2101",
+      "number": 62,
+      "by": "Codex"
+    },
+    {
+      "ms": 941649,
+      "command": "exit",
+      "detail": "[\n  72,\n  3091,\n  [ '0.0', '3.6', '0.0' ],\n  '3.10',\n  '2.82',\n  '0.0',\n  '\\n体力　100\\n　\\n银币 42　粮 6',\n  'fight',\n  100,\n  [ [ 1, -26, 4 ], [ 4, -29, 3 ], [ -2, -29, 3 ] ]\n]\n[\n  199,\n  5422,\n  [ '0.7', '2.0', '-17.5' ],\n  '3.10',\n  '3.10',\n  '7.6',\n  '\\n体力　100\\n　\\n银币 42　粮 6\\n鸦首\\n举盾',\n  'fight',\n  100,\n  [ [ 1, -19, 1 ], [ 1, -19, 0 ], [ 0, -20, 3 ] ]\n]\n[\n  209,\n  5598,\n  [ '0.8', '1.8', '-18.7' ],\n  '3.10',\n  '3.10',\n  '6.7',\n  '\\n体力　100\\n　\\n银币 42　粮 6\\n鸦首\\n出剑在即',\n  'fight',\n  100,\n  [ [ 1, -19, 1 ], [ 1, -19, 0 ], [ -0, -20, 3 ] ]\n]\n[\n  286,\n  6991,\n  [ '0.8', '1.5', '-19.9' ],\n  '3.10',\n  '3.10',\n  '0.0',\n  '\\n体力　84\\n　\\n银币 42　粮 6\\n鸦首\\n盾卫',\n  'fight',\n  84,\n  [ [ 1, -19, 1 ], [ 1, -19, 0 ], [ -0, -20, 3 ] ]\n]\n[\n  407,\n  9155,\n  [ '0.8', '1.5', '-19.9' ],\n  '3.10',\n  '3.10',\n  '0.0',\n  '\\n体力　62\\n　\\n银币 42　粮 6\\n鸦首\\n盾卫',\n  'fight',\n  62,\n  [ [ 1, -19, 1 ], [ 1, -19, 0 ], [ -0, -19, 3 ] ]\n]\n[\n  423,\n  9391,\n  [ '0.8', '1.5', '-19.9' ],\n  '3.10',\n  '3.10',\n  '0.0',\n  '\\n体力　62\\n　\\n银币 42　粮 6\\n鸦首\\n盾卫',\n  'fight',\n  62,\n  [ [ 1, -19, 1 ], [ 1, -19, 0 ], [ -0, -19, 3 ] ]\n]\n[\n  441,\n  9692,\n  [ '0.8', '1.5', '-19.9' ],\n  '3.10',\n  '3.10',\n  '0.0',\n  '\\n体力　62\\n　\\n银币 42　粮 6\\n举盾\\n举盾',\n  'fight',\n  62,\n  [ [ 1, -19, 1 ], [ 1, -19, 0 ], [ -0, -19, 3 ] ]\n]\n[\n  501,\n  10691,\n  [ '0.8', '1.5', '-19.9' ],\n  '3.10',\n  '3.10',\n  '0.0',\n  '\\n体力　62\\n　\\n银币 42　粮 6\\n鸦首\\n出剑在即',\n  'fight',\n  62,\n  [ [ 1, -19, 1 ], [ 1, -19, 0 ], [ -0, -19, 3 ] ]\n]\n[\n  509,\n  10957,\n  [ '0.8', '1.5', '-19.9' ],\n  '3.10',\n  '3.10',\n  '0.0',\n  '\\n体力　40\\n　\\n银币 42　粮 6\\n鸦首\\n出剑在即',\n  'fight',\n  40,\n  [ [ 1, -19, 1 ], [ 1, -19, 0 ], [ -0, -19, 3 ] ]\n]\n[\n  633,\n  13100,\n  [ '0.8', '1.5', '-19.9' ],\n  '3.10',\n  '3.10',\n  '0.0',\n  '\\n体力　18\\n　\\n银币 42　粮 6\\n鸦首\\n出剑在即',\n  'fight',\n  18,\n  [ [ 2, -19, 1 ], [ 1, -19, 0 ], [ 0, -19, 3 ] ]\n]\n",
+      "number": 62,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 961788,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"skirmish.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"   begin(true)\"))throw Error(\"   begin(true)\");s=s.replaceAll(\"   begin(true)\",\"   if(war.state==='fight'&&ride.speed<1){\\n    const e=enemies.filter(e=>!e.dead).sort((a,b)=>distance(ch.feet,a.ch.feet)-distance(ch.feet,b.ch.feet))[0]\\n    if(e)cam.yaw=ch.yaw=dir(ch.feet,e.ch.feet)\\n   }\\n   begin(true)\");\nif(!s.includes(\" if(war.state==='roam'&&d<16.9)\"))throw Error(\" if(war.state==='roam'&&d<16.9)\");s=s.replaceAll(\" if(war.state==='roam'&&d<16.9)\",\" if(war.state==='roam'&&d<16.9)\");\nif(!s.includes(\"war.state==='fight'?'<b>交战\"))throw Error(\"war.state==='fight'?'<b>交战\");s=s.replaceAll(\"war.state==='fight'?'<b>交战\",\"war.state==='fight'?'<b>交战\");\nif(!s.includes(\"' 米</small>':'\"))throw Error(\"' 米</small>':'\");s=s.replaceAll(\"' 米</small>':'\",\"' 米 · B 转身</small>':'\");\nif(!s.includes(\"if(d>3.5){\"))throw Error(\"if(d>3.5){\");s=s.replaceAll(\"if(d>3.5){\",\"if(d>3.5){\");\nif(!s.includes(\"if(d>1.77)\"))throw Error(\"if(d>1.77)\");s=s.replaceAll(\"if(d>1.77)\",\"if(d>1.66)\");\nif(!s.includes(\"if(d<1.209)v=-1.61\"))throw Error(\"if(d<1.209)v=-1.61\");s=s.replaceAll(\"if(d<1.209)v=-1.61\",\"if(d<1.32)v=-1.89\");\nfs.writeFileSync(p,s);}\n {let p=\"spar.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  for(let e of foes){\\n   let [x,y,z]\"))throw Error(\"  for(let e of foes){\\n   let [x,y,z]\");s=s.replaceAll(\"  for(let e of foes){\\n   let [x,y,z]\",\"  let tags=[]\\n  for(let e of foes){\\n   let [x,y,z]\");\nif(!s.includes(\"    locate(e.label,V(x,y+2.31,z))\"))throw Error(\"    locate(e.label,V(x,y+2.31,z))\");s=s.replaceAll(\"    locate(e.label,V(x,y+2.31,z))\",\"    let dy=2.31\\n    let around=angle(ch.feet,e.ch.feet)\\n    for(let [a,k] of tags)if(abs(degree(around,a))<.587)dy=max(dy,k+.389)\\n    tags.push([around,dy]);locate(e.label,V(x,y+dy,z))\");\nif(!s.includes(\"  let a=player.act\\n  let label=\"))throw Error(\"  let a=player.act\\n  let label=\");s=s.replaceAll(\"  let a=player.act\\n  let label=\",\"  if(war.state==='won'||war.state==='lost')notice.style.opacity=0\\n  let a=player.act\\n  let label=\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"const flank=!!battle.marked&&!ride.mounted&&cam.cur>3\"))throw Error(\"const flank=!!battle.marked&&!ride.mounted&&cam.cur>3\");s=s.replaceAll(\"const flank=!!battle.marked&&!ride.mounted&&cam.cur>3\",\"const flank=!!battle.marked&&cam.cur>3\");\nif(!s.includes(\"flank?.84:0\"))throw Error(\"flank?.84:0\");s=s.replaceAll(\"flank?.84:0\",\"flank?(ride.mounted?.617:.84):0\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 63,
+      "by": "Codex"
+    },
+    {
+      "ms": 961887,
+      "command": "exit",
+      "detail": "",
+      "number": 63,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 961991,
+      "command": "diff",
+      "detail": "修改 src/act/feng/ride.js，修改 src/act/feng/skirmish.js，修改 src/act/feng/spar.js",
+      "number": 63,
+      "changed": [
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -124,8 +124,8 @@\n   if(ride.mounted&&hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n   let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,look:i.look,zoom:i.zoom})\n   camera.position.set(...c.pos)\n-  const flank=!!battle.marked&&!ride.mounted&&cam.cur>3\n-  ride.shoulder=damp(ride.shoulder||0,flank?.84:0,5,dt)\n+  const flank=!!battle.marked&&cam.cur>3\n+  ride.shoulder=damp(ride.shoulder||0,flank?(ride.mounted?.617:.84):0,5,dt)\n   const offset=V(-cos(cam.yaw)*ride.shoulder,ride.shoulder*.89,sin(cam.yaw)*ride.shoulder)\n   const camExtra=offset.length()\n   if(camExtra>.01){\n",
+          "hash": "4d119d2796c59439729a053fb71272ced98b36cebd051098296fa75fdb90b407"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -63,6 +63,10 @@\n   war.aim-=dt\n   if(i.pressed.has('KeyB')&&war.state!=='lost'){\n    if(war.state==='won'&&war.t>1)reset()\n+   if(war.state==='fight'&&ride.speed<1){\n+    const e=enemies.filter(e=>!e.dead).sort((a,b)=>distance(ch.feet,a.ch.feet)-distance(ch.feet,b.ch.feet))[0]\n+    if(e)cam.yaw=ch.yaw=dir(ch.feet,e.ch.feet)\n+   }\n    begin(true)\n   }\n   if(war.state==='lost'&&war.t>.47&&(i.pressed.has('KeyT')||i.talkPressed)){\n@@ -107,8 +111,8 @@\n     ;[a,v]=route(e,t,e.idx===0?4.357:e.idx===1?5.13:4.65)\n     goal=a\n    }else if(!e.act){\n-    if(d>1.77){a=yaw+side*.371;v=min(3.318,(d-1.377)*3.45)}\n-    else if(d<1.209)v=-1.61\n+    if(d>1.66){a=yaw+side*.371;v=min(3.318,(d-1.377)*3.45)}\n+    else if(d<1.32)v=-1.89\n     else if(e.guard>0){v=.87;a+=side===1?1.69:-1.69}\n    }\n    if(e.idx===2&&!e.act&&ride.speed>8&&d<5.99)e.guard=.263\n@@ -134,7 +138,7 @@\n   let d=near?distance(ch.feet,near.ch.feet):0\n   let a=near?dir(ch.feet,near.ch.feet)-cam.yaw:0\n   let arrow=cos(a)<-.65?'后方':sin(a)>.54?'左侧':sin(a)<-.54?'右侧':'前方'\n-  stat.innerHTML=war.state==='roam'?'<b>鸦旗巡队</b><small>'+arrow+'  '+Math.round(d)+' 米　<kbd>B</kbd> 迎战</small>':war.state==='fight'?'<b>交战　'+live.length+' / '+enemies.length+'</b><small>'+arrow+'　'+Math.round(d)+' 米</small>':''\n+  stat.innerHTML=war.state==='roam'?'<b>鸦旗巡队</b><small>'+arrow+'  '+Math.round(d)+' 米　<kbd>B</kbd> 迎战</small>':war.state==='fight'?'<b>交战　'+live.length+' / '+enemies.length+'</b><small>'+arrow+'　'+Math.round(d)+' 米 · B 转身</small>':''\n   result.innerHTML=war.state==='won'?'<b>鸦旗溃败</b>缴获 '+war.reward+' 银币　口粮 +3　　B 再战':war.state==='lost'?'<b>战 败</b>遗失 '+war.reward+' 银币　　T 重整上鞍':''\n   hud.classList.toggle('downed',war.state==='lost')\n  }\n",
+          "hash": "167bf61542808d1cc3551868cfc50af60ca2b1fbe5ab5e7c1564cfeea0d4ec9c"
+        },
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -253,6 +253,7 @@\n    let k=sin(e.stun*11)*e.stun*2.3\n    e.target.rotation.set(-k*(e.force||0),0,k*(e.sign||0)*.76)\n   }\n+  let tags=[]\n   for(let e of foes){\n    let [x,y,z]=e.ch.feet,d=dist(ch.feet,e.ch.feet)\n    e.model.root.visible=d<57\n@@ -267,9 +268,13 @@\n     e.label.innerHTML='<b>'+(e.rest>0?'整备中':wind?'出剑在即':e.block>.56?'举盾':e.name)+'</b><i style=\"width:'+sat(e.trainer?spar.hp/5:e.hp/e.max)*100+'%\"></i>'\n     e.label.classList.toggle('bad',!e.trainer)\n     e.label.classList.toggle('wind',!!wind)\n-    locate(e.label,V(x,y+2.31,z))\n+    let dy=2.31\n+    let around=angle(ch.feet,e.ch.feet)\n+    for(let [a,k] of tags)if(abs(degree(around,a))<.587)dy=max(dy,k+.389)\n+    tags.push([around,dy]);locate(e.label,V(x,y+dy,z))\n    }\n   }\n+  if(war.state==='won'||war.state==='lost')notice.style.opacity=0\n   let a=player.act\n   let label=a?(a.side===1?'左':'右')+(a.age<=a.wind?' · 蓄势':a.age<a.wind+a.cut?' · 挥斩':' · 收势'):player.block>.32?'举 盾':''\n   skill.textContent=label\n",
+          "hash": "fdf2f68e9e5d110f9b4bf60ac25608063ea147e35bab5787f7e6fa31af30db70"
+        }
+      ]
+    },
+    {
+      "ms": 961994,
+      "command": "exec",
+      "detail": "sed -i 's/await info()$/if(!pair.startsWith(\"7\"))await info()/' /tmp/war.mjs\nnode /tmp/war.mjs 130,b 1805,w,Shift 776,s 730,b 710,j 710,h 735,j 703,h 709,j 703,h @finish 930",
+      "number": 64,
+      "by": "Codex"
+    },
+    {
+      "ms": 976263,
+      "command": "exit",
+      "detail": "[\n  69,\n  2943,\n  [ '0.0', '3.6', '0.0' ],\n  '3.10',\n  '2.86',\n  '0.0',\n  ' · B 转身\\n体力　100\\n　\\n银币 42　粮 6',\n  'fight',\n  100,\n  [ [ 1, -26, 4 ], [ 4, -29, 3 ], [ -2, -29, 3 ] ]\n]\n[\n  190,\n  5045,\n  [ '0.6', '2.2', '-16.2' ],\n  '3.10',\n  '3.10',\n  '10.1',\n  ' · B 转身\\n体力　100\\n　\\n银币 42　粮 6\\n鸦首\\n游刃\\n举盾',\n  'fight',\n  100,\n  [ [ 1, -18, 1 ], [ 1, -19, 3 ], [ -0, -20, 3 ] ]\n]\n[\n  543,\n  11729,\n  [ '0.7', '1.9', '-18.0' ],\n  '2.99',\n  '2.99',\n  '0.0',\n  ' · B 转身\\n体力　46\\n　\\n银币 42　粮 6\\n盾卫',\n  'fight',\n  46,\n  [ [ 0, -19, 0 ], [ 1, -19, 0 ], [ -1, -19, 3 ] ]\n]\n[\n  603,\n  12691,\n  [ '0.7', '1.9', '-18.0' ],\n  '2.99',\n  '2.99',\n  '0.0',\n  ' · B 转身\\n体力　46\\n　\\n银币 42　粮 6\\n盾卫',\n  'fight',\n  46,\n  [ [ 0, -19, 0 ], [ 1, -19, 0 ], [ -1, -18, 3 ] ]\n]\n",
+      "number": 64,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 986765,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.press('b');await f.waitForFunction(()=>__act.battle.war.state==='fight');await k.down('w');await k.down('Shift');await f.waitForFunction(()=>__act.battle.war.enemies.some(e=>e.hp<e.max));await k.up('w');await k.up('Shift');await k.down('s');await ms(560);await k.up('s');assert(await ui.locator('.warStatus').isVisible());return true;",
+      "number": 65,
+      "by": "Codex"
+    },
+    {
+      "ms": 995907,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 65,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 996063,
+      "command": "stage",
+      "detail": "原野南侧有三名巡兵。静止按 B 转身迎战，Shift＋W 冲开队形，S 勒停，H/J 分侧出剑，K 挡反。停马按 B 面向最近敌人。打赢得银币口粮，战败按 T 重整。",
+      "step": 4,
+      "title": "V3 · 鸦旗来袭｜南坡遭遇战",
+      "number": 65,
+      "hash": "e6fe1f17a71d50283a78b9894fbc0e9ce90e6026fe69f4cb2428c3d10e90d946",
+      "demo": [
+        {
+          "keys": [],
+          "ms": 600
+        },
+        {
+          "keys": [
+            "KeyB"
+          ],
+          "ms": 420
+        },
+        {
+          "keys": [
+            "KeyW",
+            "ShiftLeft"
+          ],
+          "ms": 1750
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 790
+        },
+        {
+          "keys": [
+            "KeyB"
+          ],
+          "ms": 110
+        },
+        {
+          "keys": [
+            "KeyK"
+          ],
+          "ms": 390
+        },
+        {
+          "keys": [
+            "KeyH"
+          ],
+          "ms": 170
+        },
+        {
+          "keys": [],
+          "ms": 850
+        },
+        {
+          "keys": [
+            "KeyJ"
+          ],
+          "ms": 110
+        },
+        {
+          "keys": [],
+          "ms": 850
+        },
+        {
+          "keys": [
+            "KeyB"
+          ],
+          "ms": 100
+        },
+        {
+          "keys": [
+            "KeyJ"
+          ],
+          "ms": 360
+        },
+        {
+          "keys": [],
+          "ms": 780
+        },
+        {
+          "keys": [
+            "KeyK"
+          ],
+          "ms": 560
+        },
+        {
+          "keys": [
+            "KeyH"
+          ],
+          "ms": 150
+        },
+        {
+          "keys": [],
+          "ms": 880
+        }
+      ],
+      "note": "按 B 转身冲阵，停马举盾可挡下迎面一剑。另一次停在包围中，体力降到 0，损失 8 银币。按 T 满体力回到起点，银币仍少了 8。对照多人近战画面，敌人意图文字压到骑手身上，已经反馈给作者。",
+      "cover": "stage-4.jpg"
     }
   ]
 }

@@ -1,17 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {develop,labJobs,revisionSource} from '../scripts/lab-task.mjs';
-import {demoOf,liveRoom,readStage} from '../scripts/lab-live.mjs';
+import {demoOf,liveRoom,packId,readStage} from '../scripts/lab-live.mjs';
 
 function temp(t){
   const dir=mkdtempSync(path.join(tmpdir(),'studio-live-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   return dir;
 }
+
+test('公开回放逐版对应原始可玩包、操作脚本和实拍，可单独取回追改',()=>{
+  const root=new URL('../platform/lab/live/examples/',import.meta.url);
+  const load=file=>JSON.parse(readFileSync(new URL(file,root),'utf8'));
+  for(const {key,cover} of load('index.json')){
+    const stages=load(key+'/record.json').events.filter(e=>e.command==='stage');
+    assert.ok(stages.length);
+    if(cover)assert.equal(cover,stages.at(-1).cover);
+    const seen=new Set();
+    for(const [i,e] of stages.entries()){
+      const ref='sample:'+key+':'+(i+1);
+      assert.equal(e.step,i+1,ref);
+      const {game}=revisionSource(ref);
+      const pack={...game.pack};
+      if(game.originHash){
+        assert.equal(game.originHash,e.hash,ref);
+        assert.equal(pack.compression,'gzip',ref);
+        pack.js=gunzipSync(Buffer.from(pack.js,'base64')).toString('base64');
+      }
+      assert.equal(packId(pack),e.hash,ref);
+      assert.ok(!seen.has(e.hash),ref);
+      seen.add(e.hash);
+      assert.deepEqual(demoOf(game.demo),e.demo,ref);
+      if(e.cover){
+        assert.match(e.cover,/^[\w-]+\.jpg$/);
+        assert.ok(e.note?.trim(),ref);
+        const photo=readFileSync(new URL(key+'/'+e.cover,root));
+        assert.equal(photo.readUInt16BE(),0xffd8,ref);
+        assert.equal(photo.readUInt16BE(photo.length-2),0xffd9,ref);
+      }
+    }
+  }
+});
 
 test('可玩阶段独立保存，重复提交、取消和无效编号都不能改变旧版',t=>{
   const dir=temp(t),id=randomUUID(),controller=new AbortController(),log=[];
