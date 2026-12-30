@@ -1,5 +1,5 @@
 {
-  "state": "running",
+  "state": "completed",
   "startImage": "look-02.jpg",
   "events": [
     {
@@ -8270,7 +8270,7 @@
           "ms": 5870
         }
       ],
-      "note": "M → 6 → 空格，新局带常备军攻关。指挥争旗夺关后重载，13 名常备军、20 名乡勇加 4 名援兵，下一场野战上阵 37 人。我亲自抢旗的另一局只剩 4 点生命。",
+      "note": "M → 6 → 空格，常备军出战。夺关后重开，13 名常备军、20 名乡勇加 4 名援兵，野战实到 37 人。另一局亲自夺旗，只剩 4 点生命，随即迎击丢了关，回营整补后带 52 人重夺，重开仍归我方。",
       "photos": [
         {
           "image": "stage-18-1.jpg",
@@ -8299,9 +8299,153 @@
         {
           "image": "stage-18-7.jpg",
           "caption": "占关援军"
+        },
+        {
+          "image": "stage-18-8.jpg",
+          "caption": "失守"
+        },
+        {
+          "image": "stage-18-9.jpg",
+          "caption": "回营整补"
+        },
+        {
+          "image": "stage-18-10.jpg",
+          "caption": "再次进军"
+        },
+        {
+          "image": "stage-18-11.jpg",
+          "caption": "重夺"
+        },
+        {
+          "image": "stage-18-12.jpg",
+          "caption": "读档保留"
+        },
+        {
+          "image": "look-103.jpg",
+          "caption": "老城守旗"
         }
       ],
       "cover": "stage-18.jpg"
+    },
+    {
+      "ms": 8095235,
+      "command": "exec",
+      "detail": "timeout 25 node /kit/check.mjs; ls /tmp/*.js; cat src/act/feng/ride.js | tail -95",
+      "number": 80,
+      "by": "Codex"
+    },
+    {
+      "ms": 8101766,
+      "command": "exit",
+      "detail": "{\"canvas\":2,\"elements\":99,\"text\":\"烽 原\\n风车驿\\n北\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n东\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n南\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n西\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n烬石堡 115 米\\n驻 马\\n0 km/h\\n鸦旗巡队\\n后方 26 米　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nU 开弓\\nM 行军图\\nG 驿市 · 商行\\nV 赤原会战　N → V 募军\\nM → 6　断霞关\\nN 营帐 · 暂停\"} /tmp/preview.png\n/tmp/active.js\n/tmp/aim.js\n/tmp/benefit.js\n/tmp/blade.js\n/tmp/field.js\n/tmp/pass.js\n/tmp/r14.js\n/tmp/rally.js\n/tmp/retake.js\n/tmp/side.js\n/tmp/siege.js\n/tmp/test13.js\n/tmp/town.js\n  battle.freeze=max(0,battle.freeze-dt)\n  while(bank>=DT){step(i);stride();battle.step(i);fort.tick();bank-=DT;if(battle.freeze>0){bank=0;break}}\n  let [x,y,z]=ch.feet,v=ride.speed\n  let turnKey=(i.lockHeld?1:0)-(i.down.roll?1:0)\n  i.look[0]+=turnKey*dt*2.26\n  if(i.look[0]||i.look[1])hold=3.75;else hold-=dt\n  if(!battle.player.bow&&ride.mounted&&hold<0&&(v>.15||abs(ride.turn)>.03))cam.yaw=dampAngle(cam.yaw,ch.yaw,4.62,dt)\n  let c=cam.update(dt,{target:ch.feet,focusHeight:ride.mounted?2.02:1.28-.33*ride.walk.crouch,look:i.look,zoom:i.zoom})\n  camera.position.set(...c.pos)\n  const flank=!!battle.marked&&cam.cur>3\n  ride.shoulder=damp(ride.shoulder||0,flank?(ride.mounted?.617:.84):0,5,dt)\n  const offset=V(-cos(cam.yaw)*ride.shoulder,ride.shoulder*.89,sin(cam.yaw)*ride.shoulder)\n  const camExtra=offset.length()\n  if(camExtra>.01){\n    const stop=phys.sweepBall(c.pos,offset.clone().normalize().toArray(),camExtra,.17,ch.collider)\n    camera.position.addScaledVector(offset,stop/camExtra)\n  }\n  let eye=V(...c.look);eye.addScaledVector(offset,.314)\n  camera.lookAt(eye)\n  camera.fov=damp(camera.fov,(corps.active?57:48)+v*.43,4,dt);camera.updateProjectionMatrix()\n  let mount=ride.mounted?ch:ride.mount,[hx,hy,hz]=mount.feet,dir=mount.yaw\n  horse.root.position.set(hx,hy,hz);horse.root.rotation.y=dir\n  let {bob,pitch,roll,stand}=horse.flight\n  const tr=ride.transfer\n  let seated=ride.mounted\n  if(tr){\n   let u=tr.mounting?1-tr.t:tr.t\n   let q=u*u*(3-2*u)\n   seated=q<.38\n   hero.root.position.set(...tr.a).lerp(V(...tr.b),q)\n   hero.root.position.y+=1.699-.791*q+.34*sin(u*PI)\n   hero.root.rotation.set(.246*sin(u*PI),tr.yaw,.19*sin(u*PI),'YXZ')\n  }else if(ride.mounted){\n   hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob+stand\n   hero.root.rotation.set(pitch*.52,ch.yaw,roll*.83,'YXZ')\n  }else{\n   hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\n  }\n  battle.player.lift=ride.mounted?bob+stand:0\n  if(battle.player.bow&&battle.war.state!=='lost'){\n   battle.player.aimYaw=cam.yaw;battle.player.aimPitch=cam.pitch\n   if(!seated)hero.root.rotation.y=cam.yaw\n   battle.player.torso=seated?Math.atan2(sin(cam.yaw-ch.yaw),cos(cam.yaw-ch.yaw)):0\n   battle.player.bowPitch=clamp(cam.pitch,-.28,.46)\n  }\n  hero.pose(time,seated?v:ch.anim.speed,ride.turn,seated?horse:null,seated?null:ride.walk,battle.player)\n  if(battle.war.state==='lost'){\n   let k=sat(battle.war.t*1.38)\n   hero.root.position.y=mix(hero.root.position.y,y+.214,k)\n   hero.root.position.x+=cos(ch.yaw)*1.219*k;hero.root.position.z-=sin(ch.yaw)*1.219*k\n   hero.root.rotation.x=-1.52*k;hero.root.rotation.z=-.45*k\n  }\n  if(!seated)horse.rein(null,time)\n  hero.root.visible=!c.tooClose||slowed\n  let horseDist=horse.root.position.clone();horseDist.y+=1.336\n  let off=camera.position.clone().sub(horseDist)\n  horse.root.visible=ride.mounted?!c.tooClose:!(off.length()<1.73||(off.clone().normalize().dot(camera.getWorldDirection(V()))<-.951&&off.length()<cam.cur-.6))\n  for(let o of dusts)if(o.visible){\n   o.life-=dt;o.visible=o.life>0;o.scale.setScalar(o.size*(1-o.life)*1.53)\n   o.material.opacity=max(0,o.life*.62);o.position.y+=dt*.42;o.position.x+=dt*o.u\n  }\n  battle.arch.aimCam(dt)\n  if(ride.profile){\n    let side=ride.profile===1?1:-1,lead=1.03*v/15+.223,center=V(x,y+1.589,z)\n    const arm=V(-cos(dir)*side,.112,sin(dir)*side).normalize()\n    const span=6.39+v*.087\n    const stop=phys.sweepBall(center.toArray(),arm.toArray(),span,.143,ch.collider,true)\n    if(stop>2.31){\n     camera.position.copy(center).addScaledVector(arm,stop)\n     camera.lookAt(center.add(V(sin(dir)*lead,0,cos(dir)*lead)))\n     camera.fov=46;camera.updateProjectionMatrix()\n     horse.root.visible=hero.root.visible=true\n    }\n  }\n  hud.classList.toggle('profileRide',!!ride.profile)\n  if(corps.active&&corps.watch&&!cmd.active&&!battle.player.bow){\n   if(corps.pass.active){\n    camera.position.set(-66+(corps.pass.defending?22:-22),H(-66,-20)+42,-20);camera.lookAt(-66,H(-66,-20),-20)\n   }else{\n    camera.position.set(16,H(53,-6)+36,-5);camera.lookAt(51,H(51,-6),-6)\n   }\n   camera.fov=56;camera.updateProjectionMatrix()\n  }\n  fort.counter.view();cmd.view()\n  if(slowed)horse.root.visible=true\n  weather(time,x,y,z);sun.target.position.set(x,y,z)\n  map.life(time);land.update(time,camera);hudStep(x,z)\n  if(battle.marked||battle.war.state==='fight')$('prompt').textContent=''\n  battle.draw(time,dt);fort.draw(time,dt)\n  corps.draw(time);renderer.render(scene,camera)\n  requestAnimationFrame(frame)\n }\n window.__act={...base,ride,battle,map,market,tent,corps,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n requestAnimationFrame(frame)\n}\n",
+      "number": 80,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 8108573,
+      "command": "exec",
+      "detail": "cat >/tmp/demofinal.js <<'EOF'\nlet demo=[{\"keys\":[\"KeyM\"],\"ms\":320},{\"keys\":[\"Digit6\"],\"ms\":310},{\"keys\":[\"Space\"],\"ms\":300},{\"keys\":[],\"ms\":4900},{\"keys\":[\"Digit1\"],\"ms\":280},{\"keys\":[\"Digit6\"],\"ms\":280},{\"keys\":[\"Digit3\"],\"ms\":280},{\"keys\":[\"KeyC\"],\"ms\":300},{\"keys\":[],\"ms\":1300},{\"keys\":[\"Digit5\"],\"ms\":290},{\"keys\":[],\"ms\":5870}]\nfor(let {keys,ms} of demo){\n for(let k of keys)await dn(k)\n await page.waitForTimeout(ms)\n for(let k of keys)await up(k)\n}\nconsole.log(await ev(()=>{let {corps:c,battle:{war:w}}=__act;return [c.pass.active,c.watch,c.orders.map(o=>o.mode),w.t,c.ours.filter(f=>!f.dead).length,c.foes.filter(f=>!f.dead).length,c.pass.balance]}));await shot('demofinal')\nEOF\ntimeout 30 node /tmp/run.mjs demofinal",
+      "number": 81,
+      "by": "Codex"
+    },
+    {
+      "ms": 8129189,
+      "command": "exit",
+      "detail": "[ true, true, [ 4, 0, 2 ], 10.433333333333431, 28, 22, [ 11, 7 ] ]\n",
+      "number": 81,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 8134484,
+      "command": "view",
+      "detail": "/tmp/demofinal.jpg",
+      "screen": "look-101.jpg"
+    },
+    {
+      "ms": 8134492,
+      "command": "exec",
+      "detail": "cat /tmp/active.js /tmp/rally.js /tmp/aim.js; head -100 src/act/feng/muster.js",
+      "number": 82,
+      "by": "Codex"
+    },
+    {
+      "ms": 8134631,
+      "command": "exit",
+      "detail": "if(!seed){\n await shot('start')\n await dn('KeyW');await wait(()=>__act.battle.war.party.near===1);await up('KeyW');await dn('KeyS');await tap('Digit1');await tap('Digit1');await tap('Digit2');await up('KeyS')\n await stat()\n await key('KeyM');await wait(()=>__act.map.active);await key('Digit4');await wait(()=>__act.map.choice.id===3);await key('Space');await wait(()=>!__act.map.active)\n await stat();await snapshot('front')\n}\nif(seed!=='owned'){\n await tap('KeyY');await dn('ShiftLeft');await dn('KeyW');await wait(()=>__act.ch.feet[2]>88)\n await stat()\n for(let i=0;i<4&&await ev(()=>__act.battle.war.siege.gate>0);i++)await tap('KeyJ',48)\n await wait(()=>__act.ch.feet[2]>102);await up('KeyW');await up('ShiftLeft');await dn('KeyS');await tick(51);await up('KeyS')\n for(let i=0;i<14&&await ev(()=>__act.battle.war.state==='fight');i++){await stat();await tap('KeyB');await tap(i%2?'KeyJ':'KeyH',54)}\n await stat();await shot('attack');if(!await ev(()=>__act.battle.war.siege.owned))return\n await snapshot('owned')\n}\nawait tap('KeyY');await tap('Digit2');await tap('Digit2');await tap('Digit1')\nawait stat();await shot(mode+'prep')\nawait tap('KeyY');await tick(97);await shot(mode+'play')\nawait wait(()=>__act.battle.war.t>8.78)\nawait tap('Digit1')\nawait tap('KeyJ')\nawait tick(61);await stat();await shot('drop')\nawait wait(()=>__act.battle.war.t>12.54)\nawait tap('Digit3')\nawait tap('KeyJ')\nawait stat()\nawait tick(65)\nfor(let i=0;i<20;i++){\n await stat();if(await ev(()=>!!__act.battle.war.siege.counter.end))break\n if(i===3)await shot('climb')\n if(i===3)await tap('Digit4')\n await tick(60)\n}\nawait shot(mode+'end')\nconst count=()=>ev(()=>{\n const {corps:c,battle:{war:w},ch}=__act\n const list=army=>army.filter(x=>x.role===2&&!x.dead),u=list(c.ours),v=list(c.foes)\n const avg=(u,f)=>+(u.reduce((a,b)=>a+f(b),0)/(u.length||1)).toFixed(1)\n return [w.state,+w.t.toFixed(2),c.ours.filter(x=>!x.dead).length,c.foes.filter(x=>!x.dead).length,u.length,v.length,avg(u,x=>x.speed),avg(v,x=>x.speed),avg(u,x=>x.ch.feet[0]),u.filter(x=>Math.hypot(ch.feet[0]-x.ch.feet[0],ch.feet[2]-x.ch.feet[2])<15).length,c.charges,c.blocks,w.hp,u.map(x=>[x.hp,x.rideState,Math.round(x.ch.feet[0]),Math.round(x.ch.feet[2])].join('/')).join(' ')]\n})\nif(mode.includes('big')){\n await key('KeyN');await wait(()=>__act.tent.active);await key('KeyV');await wait(()=>__act.tent.army)\n for(let k of [3,2,1]){await key('Digit'+k);await page.waitForTimeout(220)}\n await key('KeyN');await wait(()=>!__act.tent.active)\n}\nawait tap('KeyV');await tap('Digit1');await tap('KeyX');await tap('Digit3')\nif(mode==='danger')await tap('KeyX')\nawait tap('KeyC')\nawait tap('Digit5')\nfor(let t of [2.8,4.5,7,9,11.5,14]){\n await frame().waitForFunction(t=>!__act.corps.active||__act.battle.war.t>=t,t)\n if(t===4.5&&!mode.includes('charge'))await key('KeyV')\n if(t===9&&!mode.includes('charge'))await key('KeyC')\n console.log(JSON.stringify(await count()))\n if(t===4.5||t===9||t===14)await shot(mode+t)\n if(!await ev(()=>__act.corps.active))break\n}\nawait dn('KeyQ');await page.waitForTimeout(400);await up('KeyQ')\nawait dn('KeyW');await dn('ShiftLeft');await wait(()=>__act.ch.feet[2]>13);await tick(26);await up('KeyW');await up('ShiftLeft')\nawait tap('KeyU');await dn('KeyK');await dn('KeyJ');await tick(66)\nconst state=()=>ev(()=>{const {view,cam,ch,battle:b}=__act;return [ch.feet,cam.yaw,cam.pitch,view.camera.position.toArray(),view.camera.fov,document.querySelector('.bowSight').style.cssText,b.arch.cover,b.arch.hits]})\nawait shot(mode+'focus');console.log(await state())\nawait up('KeyJ');await tick(38);console.log(await state())\nimport {pass as ravine} from './pass.js'\nimport {rideLine} from './cavalry.js'\nimport {ranks} from './ranks.js'\nimport {V,sin,cos,PI,sat,min,max,hypot,abs,clamp} from './form.js'\nimport {dampAngle} from '../camera-math.js'\nconst gap=(p,q)=>hypot(p[0]-q[0],p[2]-q[2])\nconst labels=['枪盾','长弓','骠骑'],names=['推进','坚守','突击','随行','争旗'],forms=['横列','楔阵','纵深'],sum=a=>a.reduce((x,y)=>x+y,0)\nconst defaults=()=>({men:[8,5,4],wounded:[0,0,0],wins:0,battles:0})\nexport function muster(base,env,deck,map){\n const {ch,cam,store,DT:h}=base,{land,hud,ride,sound}=env,{war}=deck,{H}=land,{wallet:w,party}=war\n const show=ranks(env),banner=document.createElement('div')\n banner.className='army';hud.append(banner)\n let data=defaults()\n try{\n  const prev=JSON.parse(store.getItem('feng.legion'))\n  if(prev&&['men','wounded'].every(k=>prev[k]?.length===3&&prev[k].every(x=>Number.isInteger(x)&&x>=0&&x<=60))&&sum(prev.men)+sum(prev.wounded)<=60)data=prev\n }catch{}\n const corps=war.corps={active:false,selected:3,arrows:[],foes:[],ours:[],units:[],orders:[],get data(){return data},kills:0,volley:0,charges:0,blocks:0,hungry:false}\n const pass=corps.pass=ravine(base,env,deck,map)\n const save=()=>{store.setItem('feng.legion',JSON.stringify(data));war.save()}\n const need=()=>Math.ceil(sum(data.men)/8)\n let ridingIn=false,old=[],armed=false,trail=0,after='',budget=0,frame=0\n function barracks(k){\n  if(war.state==='fight'||map.march||war.siege.mode!=='idle')return '先结束战斗或行军'\n  if(k===4){\n    if(!sum(data.wounded))return '没有待医伤兵'\n    if(w.coins<5||w.food<1)return '整补需要 5 银 1 粮'\n    w.coins-=5;w.food--;data.men=data.men.map((v,i)=>v+data.wounded[i]);data.wounded=[0,0,0]\n  }else if(k===5){\n    if(w.coins<6)return '购粮需要 6 银'\n    w.coins-=6;w.food+=5\n  }else{\n   const n=[6,4,3][k-1],price=[12,12,15][k-1]\n   let count=min(n,60-sum(data.men)-sum(data.wounded))\n   if(count<=0)return '已满编 60 人'\n   if(w.coins<price)return '银币不足'\n   w.coins-=price;data.men[k-1]+=count\n  }\n  save();armed=false;sound('gear');return k===5?'行粮 +5':k===4?'伤兵归队':'已编入 '+labels[k-1]+' 营'\n }\n function manifest(){\n   return '<div class=\"legionSheet\"><h3>常备军　'+sum(data.men)+' 人　·　伤 '+sum(data.wounded)+'　/　上限 60</h3>'+\n    labels.map((x,i)=>'<button data-k=\"'+(i+1)+'\">'+(i+1)+'　'+x+'　'+data.men[i]+' 人<br>募 '+[6,4,3][i]+' 名 · '+[12,12,15][i]+' 银</button>').join('')+\n    '<p>每次会战另耗 '+need()+' 粮。缺粮会拖慢攻势。伤兵占编制，阵亡需重募。</p><button data-k=\"4\">4　救治全营 · 5 银 1 粮</button> <button data-k=\"5\">5　补粮五份 · 6 银</button><p>N 离帐后 V 赴会战，或从风车驿骑往东侧原野。另有 20 名乡勇随军。<br>1 枪盾　2 长弓　3 骠骑　4 全军　X 变阵　C 突击　V 随行　Tab 沙盘点地驻守</p></div>'\n }\n function make(side,role,n,total,own){\n   let hp=[4,2,4][role],id=corps.units.length\n   const f={legion:true,own,side,role,n,file:n,total,id,name:labels[role],idx:role===2?0:2,dead:false,max:hp,hp,fall:0,speed:0,phase:id*.41,ram:0,hit:0,stun:0,push:[0,0],guard:0,block:0,swings:0,cd:.3+(id%9)*.11,swing:0,ranged:role===1,lock:null,think:0,ch:{feet:[0,0,0],yaw:side?-PI/2:PI/2,vel:[0,0,0]}}\n   corps.units.push(f);(side?corps.foes:corps.ours).push(f)\n   let [x,z]=slot(f,0)\n   if(pass.active){f.road=pass.center;f.reverse=pass.defending;f.ch.yaw*=pass.defending?-1:1}\n   Object.assign(f.ch,{feet:[x,H(x,z),z]})\n }\n function stage(){\n   corps.foes=[];corps.ours=[];corps.units=[];corps.arrows=[]\n   corps.orders=labels.map(()=>({mode:0,form:0,yaw:PI/2,point:null}))\n   if(pass.active&&pass.defending)for(let g of corps.orders)g.yaw=-PI/2\n   for(let side of [0,1])for(let role of [0,1,2]){\n    const count=side?(pass.active?(pass.defending?[24,12,8]:[16,8,4])[role]:[22,11,7][role]+min(data.wins,5)):[12,5,3][role]+data.men[role]+(!pass.active&&pass.owned&&role===0?4:0)\n    for(let i=0;i<count;i++)make(side,role,i,count,!side&&i<data.men[role])\n   }\n   armed=true\n }\n // A moving command anchor and local slots. Ranks close after a casualty.\n function slot(f,t,preview=null){\n   let {role:r,n,total,side}=f,sign=side?-1:1,g=side?null:preview||corps.orders[r],form=g?.form||0\n   let a=side?-PI/2:PI/2,front=[40,-6],cav=r===2\n   let width=min(total,form===2?4:r===1?12:14)\n   let row=Math.floor(n/width),col=(n%width)-(min(width,total-row*width)-1)/2\n   let back=row*(cav?2.87:1.62),shift=col*(cav?2.23:1.66)\n   if(form===1){\n    let wing=Math.ceil(n/2)\n    shift=(n%2?1:-1)*(wing%9)*1.83;back=(wing%9)*1.31+Math.floor(wing/9)*4.3\n   }\n   if(pass.active&&g?.mode!==1&&g?.mode!==3){\n    const defend=pass.defending?!side:side\n    const width=min(total,form===2?3:cav?4:7),row=Math.floor(n/width)\n    const col=n%width-(min(width,total-row*width)-1)/2\n    let z=-20+col*(cav?1.91:1.56),x=defend?-61+row*1.61:-79+min(t*2.16,20)-row*1.62\n    if(form===1)x+=(defend?1:-1)*abs(col)*1.44\n    if(cav){z=-20+(n%2?1:-1)*(14+Math.floor(n/2)%3*2.1);x=defend?-57+3*row:-82+row*2.3}\n    if(r===1)x+=defend?6:-6\n    return [x,z]\n   }\n   if(g?.mode===3&&r===2){\n    let far=4.2+Math.floor(f.file/2)%5*1.88,wing=f.wing||1\n    return [ch.feet[0]+sin(ch.yaw)*4.6+cos(ch.yaw)*far*(-wing),ch.feet[2]+cos(ch.yaw)*4.6+sin(ch.yaw)*far*wing]\n   }\n   if(g?.mode===3){a=ch.yaw;front=[ch.feet[0]-sin(a)*3,ch.feet[2]-cos(a)*3]}\n   else if(g?.mode===1){front=g.point;a=g.yaw}\n   else{\n    let advance=min(19,t*(side?1.7:1.66))\n    front=[side?78-advance:40+advance,-6]\n    if(cav&&form===0){\n      shift=(n%2?1:-1)*(14+Math.floor(n/2)%4*1.9)\n      back=Math.floor(n/8)*2.9+3\n    }\n   }\n   if(r===1&&g?.mode!==1)back+=7.2\n   return [front[0]+cos(a)*shift-sin(a)*back,front[1]-sin(a)*shift-cos(a)*back]\n",
+      "number": 82,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 8140808,
+      "command": "message",
+      "detail": "我又从新局按试玩脚本跑了一遍。14.43 秒结束时，枪盾已进关，骑兵从两侧绕入，旗圈是 11 对 7。最后用原来的烬石堡存档回测一次主动守城，检查新关隘有没有影响老路线。"
+    },
+    {
+      "ms": 8141020,
+      "command": "exec",
+      "detail": "timeout 40 node /tmp/run.mjs active reg owned | tail -18",
+      "number": 83,
+      "by": "Codex"
+    },
+    {
+      "ms": 8168437,
+      "command": "exit",
+      "detail": "76 | 1.0 | prepare | 8 | 100 | @48.0,99.0 | 5@48.7,95.0 4@47.3,95.0 3@48.0,90.6 | 4@2.5,-28.0 3@5.9,-31.0 3@-0.8,-31.0 | \n697 | 10.3 | defense | 8 | 100 | @48.0,99.0 | 5@42.1,105.7 4@41.8,104.6 3@48.0,90.6 | 3@48.8,66.7 3@57.5,90.5 1@57.5,88.3 | \n856 | 13.0 | defense | 8 | 100 | @48.0,99.0 | 5@45.8,105.9 4@45.7,105.2 3@48.0,90.6 | 1@51.6,66.9 3@57.5,100.2 | \n930 | 14.2 | defense | 8 | 100 | @48.0,99.0 | 5@53.8,105.4 4@53.7,106.6 3@48.0,90.6 | 1@48.9,66.7 3@57.5,105.6 | \n1003 | 15.4 | defense | 8 | 100 | @48.0,99.0 | 5@55.0,107.1 4@55.7,107.6 3@48.0,90.6 | 1@49.7,66.7 3@55.3,108.8 | \n1078 | 16.7 | defense | 8 | 100 | @48.0,99.0 | 5@54.8,107.2 4@55.7,107.7 3@48.0,90.6 | 1@51.8,67.0 1@55.2,108.8 | \n1152 | 17.9 | defense | 8 | 100 | @48.0,99.0 | 5@54.7,107.8 4@55.7,107.7 3@48.0,90.6 | 1@49.9,66.7 1@55.6,109.1 | \n1240 | 19.4 | defense | 8 | 100 | @48.0,99.0 | 5@49.5,105.9 4@48.0,106.3 3@48.0,90.6 | 1@48.9,66.7 1@54.6,108.7 | \n1309 | 20.5 | defense | 8 | 100 | @48.0,99.0 | 5@50.9,106.7 4@48.0,106.3 3@48.0,90.6 | 1@51.4,66.9 1@52.3,107.5 | \n1378 | 0.0 | idle | 8 | 100 | @48.0,99.0 | 4@50.8,106.6 4@48.1,106.1 3@46.0,99.1 |  | 旗定烬石\n",
+      "number": 83,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 8175517,
+      "command": "view",
+      "detail": "/tmp/regplay.jpg",
+      "screen": "look-102.jpg"
+    },
+    {
+      "ms": 8175577,
+      "command": "view",
+      "detail": "/tmp/regend.jpg",
+      "screen": "look-103.jpg"
+    },
+    {
+      "ms": 8185667,
+      "command": "message",
+      "detail": "已在原作副本上连续完成 **V12 至 V17**，六个阶段均已分别发布试玩，保留原有骑行、战役、小队、营帐、资历和存档。\n\n| 版本 | 实现内容 |\n|---|---|\n| V12 | 多路攻城、登梯、调兵守旗、落石和出城迎战 |\n| V13 | 步弓骑会战、阵形指挥、常备军招募与伤亡 |\n| V14 | 马匹步态、骑手发力、挥剑判定和骑射反馈 |\n| V15 | 五地特色经营、居民活动、道路与远景灯光 |\n| V16 | 骑兵冲阵、转向撤回、重新集结与伤亡平衡 |\n| V17 | 第六据点断霞关，常备军攻守、收益、失守与重夺 |\n\n**最新版本试玩：** 新局按 `M → 6 → 空格`，无需刷钱即可攻关。`1 → 6` 争旗，`3 → C` 骑兵侧击，`5` 俯视。也可直接点击已附的试玩脚本。\n\n**实测结果：**\n- 老城双弩挂机会失守，主动调防成功守住，城门剩 8 点。\n- 断霞关完成夺取、重载、失守、再次重载及重夺验证。\n- 占关后野战实际增加四名枪盾兵。\n- 最终构建、启动检查及老城路线回归通过。\n\n仍有进一步打磨空间：大部队在狭窄关口偶有拥挤，战斗中途的逐兵状态尚不支持断点恢复。"
+    },
+    {
+      "ms": 8185708,
+      "command": "exec",
+      "detail": "node /kit/check.mjs --export",
+      "number": 84,
+      "by": "工坊"
+    },
+    {
+      "ms": 8193525,
+      "command": "exit",
+      "detail": "{\"canvas\":2,\"elements\":99,\"text\":\"烽 原\\n风车驿\\n北\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n东\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n南\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n西\\n·\\n╵\\n·\\n　\\n·\\n╵\\n·\\n烬石堡 115 米\\n驻 马\\n0 km/h\\n鸦旗巡队\\n后方 26 米　B 迎战\\n生命　100\\n　\\n银币 42　粮 6\\n红旗下招兵 · 木栏后补粮\\nU 开弓\\nM 行军图\\nG 驿市 · 商行\\nV 赤原会战　N → V 募军\\nM → 6　断霞关\\nN 营帐 · 暂停\"} /tmp/preview.png\n",
+      "number": 84,
+      "by": "工坊",
+      "code": 0
+    },
+    {
+      "ms": 8193680,
+      "command": "dependencies",
+      "detail": "258 个底座文件进入包，211 处底座函数在启动检查中运行"
+    },
+    {
+      "ms": 8193680,
+      "command": "ready",
+      "detail": "构建与启动检查通过",
+      "title": "烽原 V12–V15｜从孤城守将到两军统帅"
+    },
+    {
+      "ms": 8193835,
+      "command": "completed",
+      "detail": "烽原 V12–V15｜从孤城守将到两军统帅",
+      "hash": "ba219c63a9c199c4c5ba6b399f9cf63bdf7e7d34b91296715dee7fbfa6975d4e"
     }
   ]
 }

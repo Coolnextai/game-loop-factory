@@ -2,9 +2,11 @@
 
 让喜欢游戏、想亲手创造却不会开发的人，尽快玩到自己的第一版。有点子就说，没想好就抽卡、试示例，边玩边改。玩法由创作者自己取舍。想了解目标、来路和下一步，先看[主线](docs/00-主线.md)。设计依据见 [CORE.md](CORE.md)。
 
-**[直接骑马进入《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1)**　单人键鼠游戏。按 V 进入野战，1、2、3 分别选枪盾、长弓和骑兵，X 变阵，C 冲锋，Tab 俯看阵线。战前按 N 再按 V 扩军。想带小队去攻城，先到箭靶旁停下按 1、2 招兵，M 打开行军图。
+**[直接骑马进入《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1)**　单人键鼠游戏。点「脚本试玩」看两军攻关，按 W 接手，退出临时试玩后回到自己的存档。手动开局按 M、6、空格前往断霞关，依次按 1、6 让枪盾兵争旗，3、C 让骑兵走侧道，5 俯看。
 
-[逐版试玩和对照截图](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers) · [从白模回放创作过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&play=1) · [从守城问题开始看追改](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&play=1&round=2) · [试玩记录](docs/31-工厂验收.md#live-ride)。
+按 V 打野战，1、2、3 分别选枪盾、长弓和骑兵，X 变阵，C 冲锋，V 召回。战前按 N 再按 V 扩军。想带近卫小队攻烬石堡，先在箭靶旁停下按 1、2 招兵，M 打开行军图。
+
+[逐版试玩和对照截图](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers) · [从白模回放创作过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&play=1) · [从守城问题开始看追改](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&play=1&round=2) · [实测记录](docs/31-工厂验收.md#live-ride-follow)。
 
 **[边玩边做](https://coolnextai.github.io/game-loop-factory/lab/live/)**　打开就能操作已有白模，或让脚本试跑。[看真实开发的三个阶段](https://coolnextai.github.io/game-loop-factory/lab/live/?example=slope&play=1) · [从第一版重新分出来的修改](https://coolnextai.github.io/game-loop-factory/lab/live/?example=wide)。在线版可回看和试玩。启动 `npm run desktop` 后，在[本机同一页](http://127.0.0.1:4781/lab/live/)发起开发、看操作、提补充或选旧版继续。原来的[示例与作品](https://coolnextai.github.io/game-loop-factory/?start=first)保留。见[实测和边界](docs/31-工厂验收.md#live-studio)。
 
