@@ -127,6 +127,7 @@ follow.onchange=()=>{
   else take();
 };
 $('#arrived').onclick=()=>show(latest);
+$('#dismissIssue').onclick=()=>{$('#issue').hidden=true;game.focus();};
 $('#demo').onclick=()=>{
   take();
   if(driving||current.level)game.demo(!driving);
@@ -272,7 +273,8 @@ function record(e){
       break;
     case 'stage':{
       const ref=run?'step:'+run+':'+e.step:'sample:'+example+':'+e.step;
-      const v=version({ref,title:e.title,how:text,demo:e.demo,url:refUrl(ref),image:still(e.cover),note:e.note});
+      const issue=!run&&example&&typeof e.issue==='string'?e.issue:'';
+      const v=version({ref,title:e.title,how:text,demo:e.demo,url:refUrl(ref),image:still(e.cover),note:e.note,issue});
       lastHash=e.hash;
       const b=node('button',time+'  ·  试玩 '+e.title+'  →','phase');
       v.log=b;b.onclick=()=>show(v);thread.append(b);entry(text);

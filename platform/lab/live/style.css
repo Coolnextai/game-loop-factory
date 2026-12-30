@@ -154,6 +154,8 @@ body.wide main{grid-template-columns:1fr}
 #thumbnails [aria-pressed=true]{color:var(--accent);background:var(--tint)}
 #pick{background:var(--accent);color:#18132c;font-weight:650;padding:7px 18px}
 #return{display:none}
+#issue{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;z-index:2;align-items:center;gap:8px;width:max-content;max-width:95%;background:#251e16ee;border:1px solid #635039;color:#fce1b4;font-size:13px;border-radius:10px;padding:5px 8px 5px 14px}
+#issue button{font-size:12px;color:#ffdb94;flex:none}
 #manual{max-height:90dvh;overflow:auto}
 #manual h2{margin:14px 0 9px;font-size:18px}
 #instructions{white-space:pre-line;line-height:1.8}

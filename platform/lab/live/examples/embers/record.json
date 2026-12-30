@@ -2859,6 +2859,7 @@
       "number": 89,
       "hash": "31041eb6217036715362c643feedc5eb9474e0171c7d5ea9bfd7eddbd7f5a338",
       "note": "招一盾一弓按 M 打开地图，选盐岬镇行军，途中在西面遭遇敌队，直接切回第三人称。另一次在驿站按 P 保存，重开后仍在原位，带着刚招的盾兵和 5 份粮。这张小地图能看到商路和巡队，地形层次和部队规模还有限。",
+      "issue": "旧版按 P 保存或行军到站后可能停住，请重新载入。V8 已修复。",
       "cover": "stage-7.jpg"
     },
     {
@@ -3164,7 +3165,250 @@
         }
       ],
       "note": "驻马按 U 换弓，J 拉满，K 放大，松手命中。再边骑边拉弓，第二箭射出后剩 22 支。对照骑射画面，侧移镜头后右肩让出了目标，但马身和奔跑中的队列在近镜头里不够明显。",
+      "issue": "旧版按 P 保存或行军到站后可能停住，请重新载入。V8 已修复。",
       "cover": "stage-8.jpg"
+    },
+    {
+      "ms": 2318555,
+      "command": "message",
+      "detail": "V7 已交付，起点满弓命中右靶后，箭数从 24 减到 23。V8 会把各镇买卖、护送风险和装备接到钱粮与存档里。护送遇袭要回到实景护车，装备会改变交战数值。"
+    },
+    {
+      "ms": 2344342,
+      "command": "exec",
+      "detail": "cat > src/act/feng/trade.js <<'EOF'\nimport {V,group,box,rod,bulb,loft,bake,red,gold,ivory,ink,sat,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\nexport function trade(base,{land,hud,scene,sound,hero},battle,map){\n const {war}=battle,{wallet:w}=war,{ch,store}=base\n const el=cls=>{let n=document.createElement('div');n.className=cls;hud.append(n);return n}\n const panel=el('shopFront'),sign=el('shopKey')\n const run={open:false,cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,delivered:0,cart:60}\n try{Object.assign(run,JSON.parse(store.getItem('feng.trade')||'{}'));run.open=false}catch{}\n const goods=['细盐','赤铜','麦酒'],prices=[[8,8,3],[3,12,10],[14,3,7],[12,11,11],[10,10,6]]\n const stations=['盐岬镇','铜泉寨','鹿铃哨','风车驿','风车驿']\n const fees=[22,28,24],gear=['锻脊剑 · 斩伤 +1','环片甲 · 减伤 35%','角木弓 · 箭伤 +1']\n let local,rows=[],hidden=false\n function stock(){\n  try{store.setItem('feng.trade',JSON.stringify({cargo:run.cargo,escort:run.escort,blade:run.blade,coat:run.coat,bow:run.bow,delivered:run.delivered,cart:run.cart}))}catch{}\n }\n function equip(){\n  war.kit=run\n  hero.sword.children[0].material.emissiveIntensity=run.blade?1.46:1\n  hero.sword.scale.x=run.blade?1.368:1\n  if(run.blade)hero.sword.children[0].material.color.set(0xffcd73)\n  if(run.coat)hero.shield.scale.setScalar(1.135)\n }\n function save(){stock();map.save()}\n function deal(n){\n   if(!local||!run.open)return\n   let price=prices[local.id],msg=''\n   if(n<=3&&n>=1){\n    let j=n-1\n    if(w.coins<price[j])return battle.say('银币不足')\n    if(run.cargo.reduce((a,b)=>a+b)>=9)return battle.say('九格货袋已满')\n    run.cargo[j]++;w.coins-=price[j];msg=goods[j]+' +1'\n   }else if(n===4){\n    let value=run.cargo.reduce((a,n,i)=>a+n*(price[i]-1),0)\n    if(!value)return battle.say('货袋已空')\n    w.coins+=value;run.cargo=[0,0,0];msg='售得 '+value+' 银'\n   }else if(n>=5&&n<=7){\n    let key=['blade','coat','bow'][n-5]\n    if(run[key])return\n    if(w.coins<fees[n-5])return battle.say('银币不足')\n    run[key]=true;w.coins-=fees[n-5];equip();msg='已装备'\n   }else if(n===8){\n    if(run.escort)return battle.say('运往盐岬镇')\n    if(local.id!==0)return battle.say('风车驿接单')\n    run.escort=1;run.cart=60;msg='护送盐车 · M 选盐岬镇'\n    run.open=false\n   }else if(n===9){\n    if(w.coins<4)return battle.say('银币不足')\n    w.coins-=4;w.food+=3;w.arrows+=5;msg='粮 +3　箭 +5'\n   }\n   sound('gear');battle.say(msg);save()\n }\n const wagon=group(scene)\n for(let j=-3;j<=3;j++)box(wagon,0xad6432,.212*j,.729,0,.188,.089,2.32)\n for(let s of [-1,1]){\n  box(wagon,0x57271a,s*.697,.557,.286,.106,.177,3.117)\n  box(wagon,0x8f4527,s*.738,1.02,0,.107,.562,2.33)\n  box(wagon,0xbd7038,0,1.02,s*1.102,1.52,.562,.145)\n  for(let z of [-.66,.66])for(let i=0;i<10;i++){\n   const u=i*PI/5,v=(i+1)*PI/5\n   let a=[s*.853,.51+cos(u)*.5,z+.5*sin(u)],b=[s*.853,.51+cos(v)*.5,z+.5*sin(v)]\n   rod(wagon,0x4f3027,a,b,.064);rod(wagon,0xe7ae66,[s*.853,.51,z],a,.032)\n  }\n }\n loft(wagon,0xddc498,[[1.189,.797,1.284],[1.672,.751,1.135],[1.991,.45,1.159],[2.047,.08,1.126]])\n for(let s of [-1,1])box(wagon,0x356863,0,1.598,1.205*s,.461,.87,.099)\n bake(wagon);wagon.visible=false\n let guard={feet:[0,0,0],vel:[0,0,0],yaw:0}\n function raid(){\n  run.escort=2\n  map.intercept(map.units[1])\n  let a=ch.yaw,p=map.resolve(ch.feet[0]+cos(a)*2.67,ch.feet[2]-sin(a)*2.67)\n  wagon.position.set(...p);wagon.rotation.y=a;wagon.visible=true;guard.feet=p\n  war.wagon=guard;stock();battle.say('劫道 · 守住盐车')\n }\n function damage(){run.cart=max(0,run.cart-12);battle.say('货车受损');sound('chop')\n  if(!run.cart){war.wagon=null;run.escort=0;battle.say('护送失败');wagon.visible=false}\n  stock()\n }\n function tick(i){\n  if(map.active){\n   if(run.escort===1&&map.march&&map.choice===map.sites[1]&&hypot(map.me.x+64,map.me.z-49)<51){raid();return true}\n   run.open=false;return false\n  }\n  local=map.sites.find(t=>t.id!==3&&hypot(t.x-ch.feet[0],t.z-ch.feet[2])<13.4)\n  if(run.escort===2&&war.state!=='fight'){\n    run.escort=war.state==='won'?3:war.state==='lost'?0:1;war.wagon=null;wagon.visible=false;stock()\n  }\n  if(run.escort===3&&local?.id===1){\n    run.escort=0;run.delivered++;w.coins+=46;w.food+=4;save();battle.say('护送完成 · 46 银')\n  }\n  if(!local||war.state==='fight'||war.state==='lost'||war.party.cmd.active)run.open=false\n  else if(i.pressed.has('KeyG')||i.pressed.has('Escape'))run.open=!run.open&&i.pressed.has('KeyG')\n  if(run.open){\n   for(let n=1;n<=9;n++)if(i.pressed.has('Digit'+n))deal(n)\n   i.pressed.clear()\n  }\n  hud.classList.toggle('trading',!!run.open)\n  sign.textContent=run.escort?(run.escort===2?'护车　'+run.cart+'/60':'护送 → 盐岬镇'):(local?'G 商行':'')\n  if(!run.open){panel.innerHTML='';return false}\n  let p=prices[local.id]\n  rows=goods.map((g,i)=>'<span><i>'+run.cargo[i]+' 袋　买 '+p[i]+'　卖 '+(p[i]-1)+'</i>'+(i+1)+'　'+g+'</span>')\n  rows.push('<span>4　售出全部货物</span>')\n  gear.forEach((s,i)=>rows.push('<span><i>'+(run[['blade','coat','bow'][i]]?'已装备':fees[i]+' 银')+'</i>'+(i+5)+'　'+s+'</span>'))\n  if(local.id===0)rows.push('<span>8　护送至盐岬镇　赏银 46</span>')\n  panel.innerHTML='<b>'+local.name+' · 行商</b><small>银 '+w.coins+'　粮 '+w.food+'　货袋 '+run.cargo.reduce((x,y)=>x+y)+'/9</small>'+rows.join('')+'<span>9　行粮与箭　4 银</span><small>G 离开　　M 选城行军</small>'\n  return true\n }\n equip()\n return Object.assign(run,{tick,save,stock,damage})\n}\nEOF",
+      "number": 98,
+      "by": "Codex"
+    },
+    {
+      "ms": 2344483,
+      "command": "exit",
+      "detail": "",
+      "number": 98,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2344569,
+      "command": "diff",
+      "detail": "新增 src/act/feng/trade.js",
+      "number": 98,
+      "changed": [
+        {
+          "file": "src/act/feng/trade.js",
+          "op": "新增",
+          "patch": "+import {V,group,box,rod,bulb,loft,bake,red,gold,ivory,ink,sat,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\n+export function trade(base,{land,hud,scene,sound,hero},battle,map){\n+ const {war}=battle,{wallet:w}=war,{ch,store}=base\n+ const el=cls=>{let n=document.createElement('div');n.className=cls;hud.append(n);return n}\n+ const panel=el('shopFront'),sign=el('shopKey')\n+ const run={open:false,cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,delivered:0,cart:60}\n+ try{Object.assign(run,JSON.parse(store.getItem('feng.trade')||'{}'));run.open=false}catch{}\n+ const goods=['细盐','赤铜','麦酒'],prices=[[8,8,3],[3,12,10],[14,3,7],[12,11,11],[10,10,6]]\n+ const stations=['盐岬镇','铜泉寨','鹿铃哨','风车驿','风车驿']\n+ const fees=[22,28,24],gear=['锻脊剑 · 斩伤 +1','环片甲 · 减伤 35%','角木弓 · 箭伤 +1']\n+ let local,rows=[],hidden=false\n+ function stock(){\n+  try{store.setItem('feng.trade',JSON.stringify({cargo:run.cargo,escort:run.escort,blade:run.blade,coat:run.coat,bow:run.bow,delivered:run.delivered,cart:run.cart}))}catch{}\n+ }\n+ function equip(){\n+  war.kit=run\n+  hero.sword.children[0].material.emissiveIntensity=run.blade?1.46:1\n+  hero.sword.scale.x=run.blade?1.368:1\n+  if(run.blade)hero.sword.children[0].material.color.set(0xffcd73)\n+  if(run.coat)hero.shield.scale.setScalar(1.135)\n+ }\n+ function save(){stock();map.save()}\n+ function deal(n){\n+   if(!local||!run.open)return\n+   let price=prices[local.id],msg=''\n+   if(n<=3&&n>=1){\n+    let j=n-1\n+    if(w.coins<price[j])return battle.say('银币不足')\n+    if(run.cargo.reduce((a,b)=>a+b)>=9)return battle.say('九格货袋已满')\n+    run.cargo[j]++;w.coins-=price[j];msg=goods[j]+' +1'\n+   }else if(n===4){\n+    let value=run.cargo.reduce((a,n,i)=>a+n*(price[i]-1),0)\n+    if(!value)return battle.say('货袋已空')\n+    w.coins+=value;run.cargo=[0,0,0];msg='售得 '+value+' 银'\n+   }else if(n>=5&&n<=7){\n+    let key=['blade','coat','bow'][n-5]\n+    if(run[key])return\n+    if(w.coins<fees[n-5])return battle.say('银币不足')\n+    run[key]=true;w.coins-=fees[n-5];equip();msg='已装备'\n+   }else if(n===8){\n+    if(run.escort)return battle.say('运往盐岬镇')\n+    if(local.id!==0)return battle.say('风车驿接单')\n+    run.escort=1;run.cart=60;msg='护送盐车 · M 选盐岬镇'\n+    run.open=false\n+   }else if(n===9){\n+    if(w.coins<4)return battle.say('银币不足')\n+    w.coins-=4;w.food+=3;w.arrows+=5;msg='粮 +3　箭 +5'\n+   }\n+   sound('gear');battle.say(msg);save()\n+ }\n+ const wagon=group(scene)\n+ for(let j=-3;j<=3;j++)box(wagon,0xad6432,.212*j,.729,0,.188,.089,2.32)\n+ for(let s of [-1,1]){\n+  box(wagon,0x57271a,s*.697,.557,.286,.106,.177,3.117)\n+  box(wagon,0x8f4527,s*.738,1.02,0,.107,.562,2.33)\n+  box(wagon,0xbd7038,0,1.02,s*1.102,1.52,.562,.145)\n+  for(let z of [-.66,.66])for(let i=0;i<10;i++){\n+   const u=i*PI/5,v=(i+1)*PI/5\n+   let a=[s*.853,.51+cos(u)*.5,z+.5*sin(u)],b=[s*.853,.51+cos(v)*.5,z+.5*sin(v)]\n+   rod(wagon,0x4f3027,a,b,.064);rod(wagon,0xe7ae66,[s*.853,.51,z],a,.032)\n+  }\n+ }\n+ loft(wagon,0xddc498,[[1.189,.797,1.284],[1.672,.751,1.135],[1.991,.45,1.159],[2.047,.08,1.126]])\n+ for(let s of [-1,1])box(wagon,0x356863,0,1.598,1.205*s,.461,.87,.099)\n+ bake(wagon);wagon.visible=false\n+ let guard={feet:[0,0,0],vel:[0,0,0],yaw:0}\n+ function raid(){\n+  run.escort=2\n+  map.intercept(map.units[1])\n+  let a=ch.yaw,p=map.resolve(ch.feet[0]+cos(a)*2.67,ch.feet[2]-sin(a)*2.67)\n+  wagon.position.set(...p);wagon.rotation.y=a;wagon.visible=true;guard.feet=p\n+  war.wagon=guard;stock();battle.say('劫道 · 守住盐车')\n+ }\n+ function damage(){run.cart=max(0,run.cart-12);battle.say('货车受损');sound('chop')\n+  if(!run.cart){war.wagon=null;run.escort=0;battle.say('护送失败');wagon.visible=false}\n+  stock()\n+ }\n+ function tick(i){\n+  if(map.active){\n+   if(run.escort===1&&map.march&&map.choice===map.sites[1]&&hypot(map.me.x+64,map.me.z-49)<51){raid();return true}\n+   run.open=false;return false\n+  }\n+  local=map.sites.find(t=>t.id!==3&&hypot(t.x-ch.feet[0],t.z-ch.feet[2])<13.4)\n+  if(run.escort===2&&war.state!=='fight'){\n+    run.escort=war.state==='won'?3:war.state==='lost'?0:1;war.wagon=null;wagon.visible=false;stock()\n+  }\n+  if(run.escort===3&&local?.id===1){\n+    run.escort=0;run.delivered++;w.coins+=46;w.food+=4;save();battle.say('护送完成 · 46 银')\n+  }\n+  if(!local||war.state==='fight'||war.state==='lost'||war.party.cmd.active)run.open=false\n+  else if(i.pressed.has('KeyG')||i.pressed.has('Escape'))run.open=!run.open&&i.pressed.has('KeyG')\n+  if(run.open){\n+   for(let n=1;n<=9;n++)if(i.pressed.has('Digit'+n))deal(n)\n+   i.pressed.clear()\n+  }\n+  hud.classList.toggle('trading',!!run.open)\n+  sign.textContent=run.escort?(run.escort===2?'护车　'+run.cart+'/60':'护送 → 盐岬镇'):(local?'G 商行':'')\n+  if(!run.open){panel.innerHTML='';return false}\n+  let p=prices[local.id]\n+  rows=goods.map((g,i)=>'<span><i>'+run.cargo[i]+' 袋　买 '+p[i]+'　卖 '+(p[i]-1)+'</i>'+(i+1)+'　'+g+'</span>')\n+  rows.push('<span>4　售出全部货物</span>')\n+  gear.forEach((s,i)=>rows.push('<span><i>'+(run[['blade','coat','bow'][i]]?'已装备':fees[i]+' 银')+'</i>'+(i+5)+'　'+s+'</span>'))\n+  if(local.id===0)rows.push('<span>8　护送至盐岬镇　赏银 46</span>')\n+  panel.innerHTML='<b>'+local.name+' · 行商</b><small>银 '+w.coins+'　粮 '+w.food+'　货袋 '+run.cargo.reduce((x,y)=>x+y)+'/9</small>'+rows.join('')+'<span>9　行粮与箭　4 银</span><small>G 离开　　M 选城行军</small>'\n+  return true\n+ }\n+ equip()\n+ return Object.assign(run,{tick,save,stock,damage})\n+}\n+",
+          "hash": "23bdb59cf2d3363d5b00941e20775951d6d0ef4e4b54d2eb34a9d9151b46f1e6"
+        }
+      ]
+    },
+    {
+      "ms": 2378923,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {atlas}\"))throw Error(\"import {atlas}\");s=s.replaceAll(\"import {atlas}\",\"import {trade} from './trade.js'\\nimport {atlas}\");\nif(!s.includes(\" function step(i){\"))throw Error(\" function step(i){\");s=s.replaceAll(\" function step(i){\",\" const market=trade(base,{land,hud,scene,sound,hero},battle,map)\\n function step(i){\");\nif(!s.includes(\"  if(map.update(i,dt))\"))throw Error(\"  if(map.update(i,dt))\");s=s.replaceAll(\"  if(map.update(i,dt))\",\"  if(market.tick(i)){steps++;requestAnimationFrame(frame);return}\\n  if(map.update(i,dt))\");\nif(!s.includes(\"ride,battle,map,view\"))throw Error(\"ride,battle,map,view\");s=s.replaceAll(\"ride,battle,map,view\",\"ride,battle,map,market,view\");\nfs.writeFileSync(p,s);}\n {let p=\"spar.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"    if(!e.trainer&&active){\"))throw Error(\"    if(!e.trainer&&active){\");s=s.replaceAll(\"    if(!e.trainer&&active){\",\"    if(war.wagon&&e.idx===0&&!e.trainer&&active)e.aim=war.wagon\\n    else if(!e.trainer&&active){\");\nif(!s.includes(\"else if(!e.victim.dead)war.party.struck\"))throw Error(\"else if(!e.victim.dead)war.party.struck\");s=s.replaceAll(\"else if(!e.victim.dead)war.party.struck\",\"else if(q===war.wagon)war.kit.damage();else if(e.victim&&!e.victim.dead)war.party.struck\");\nif(!s.includes(\"war.hurt(e,power)\"))throw Error(\"war.hurt(e,power)\");s=s.replaceAll(\"war.hurt(e,power)\",\"war.hurt(e,power+(war.kit?.blade&&!ram?1:0))\");\nfs.writeFileSync(p,s);}\n {let p=\"bows.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"war.hurt(e,2)\"))throw Error(\"war.hurt(e,2)\");s=s.replaceAll(\"war.hurt(e,2)\",\"war.hurt(e,war.kit?.bow?3:2)\");\nfs.writeFileSync(p,s);}\n {let p=\"skirmish.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"war.hp-(e.idx===0?22:16)\"))throw Error(\"war.hp-(e.idx===0?22:16)\");s=s.replaceAll(\"war.hp-(e.idx===0?22:16)\",\"war.hp-Math.round((e.idx===0?22:16)*(war.kit?.coat?.65:1))\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 99,
+      "by": "Codex"
+    },
+    {
+      "ms": 2379080,
+      "command": "exit",
+      "detail": "",
+      "number": 99,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2379182,
+      "command": "diff",
+      "detail": "修改 src/act/feng/bows.js，修改 src/act/feng/ride.js，修改 src/act/feng/skirmish.js，修改 src/act/feng/spar.js",
+      "number": 99,
+      "changed": [
+        {
+          "file": "src/act/feng/bows.js",
+          "op": "修改",
+          "patch": "@@ -109,7 +109,7 @@\n      else{\n       if(war.state==='roam')war.begin(false)\n       if(e.block>.5){burst(hit,'clang','盾挡');break}\n-      war.hurt(e,2);e.stun=.32;e.hit=.248\n+      war.hurt(e,war.kit?.bow?3:2);e.stun=.32;e.hit=.248\n      }\n      burst(hit,'chop','箭中')\n     }\n",
+          "hash": "42c3da510bbea6b82b32ab931618aec367798db2439d9aa0218b907563fee5f4"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -1,6 +1,7 @@\n import {createInput} from '../input.js'\n import {damp,dampAngle} from '../camera-math.js'\n import {T,V,C,group,put,box,bulb,rod,bake,gold,ink,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n+import {trade} from './trade.js'\n import {atlas} from './atlas.js'\n import {practice} from './spar.js'\n import {stable} from './stable.js'\n@@ -87,6 +88,7 @@\n  Object.assign(cam.C,{dist:6.48,height:2.02,followXZ:23,leash:0,minDist:3.25,maxDist:10,minPitch:-.27})\n  cam.reset({target:ch.feet,yaw:.701,pitch:.081})\n  const map=atlas(base,{land,scene,ride,hud,sound},battle)\n+ const market=trade(base,{land,hud,scene,sound,hero},battle,map)\n  function step(i){\n   phys.step(DT)\n   time+=DT;steps++;barn.transfer(DT)\n@@ -112,6 +114,7 @@\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   let i=input.read(dt)\n+  if(market.tick(i)){steps++;requestAnimationFrame(frame);return}\n   if(map.update(i,dt)){steps++;requestAnimationFrame(frame);return}\n   const cmd=battle.war.party.cmd\n   const slowed=cmd.control(i,dt)\n@@ -188,6 +191,6 @@\n   renderer.render(scene,camera)\n   requestAnimationFrame(frame)\n  }\n- window.__act={...base,ride,battle,map,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n+ window.__act={...base,ride,battle,map,market,view:{renderer,scene,camera,hero,horse},ready:true,get steps(){return steps}}\n  requestAnimationFrame(frame)\n }\n",
+          "hash": "a1f45cd0c5e2fc2a5670883af810ffa9dc796890d97f0dc4bbd4b1a67915d5e7"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -58,7 +58,7 @@\n  }\n  function hit(e){\n   if(war.inv>0||war.state!=='fight')return\n-  war.inv=.619;war.hp=max(0,war.hp-(e.idx===0?22:16))\n+  war.inv=.619;war.hp=max(0,war.hp-Math.round((e.idx===0?22:16)*(war.kit?.coat?.65:1)))\n   if(!war.hp)finish(false)\n  }\n  function input(i,dt){\n",
+          "hash": "d63fddfbe3c389eb1fdc897cd64575c29600605b960496959a8c468d29d85a1a"
+        },
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -111,7 +111,7 @@\n    e.act=null;e.stun=ram?.83:.416;e.hit=.29\n    let a=angle(ch.feet,e.ch.feet),k=ram?11:4.16\n    e.push=[sin(a)*k,cos(a)*k];e.cd=.615;e.guard=.813\n-   if(!e.trainer){war.hurt(e,power);word=e.dead?'击 溃':word+'  −'+power}\n+   if(!e.trainer){war.hurt(e,power+(war.kit?.blade&&!ram?1:0));word=e.dead?'击 溃':word+'  −'+power}\n    if(e.trainer){\n     spar.hp-=power\n     if(spar.hp<=0){\n@@ -226,7 +226,7 @@\n   if(edge&&act&&!act.hit.size){\n    let q=e.aim,high=q===ch&&ride.mounted\n    const hit=contact(edge,act.last,q.feet,high?.476:.37,high?1.264:.472,high?2.56:1.65)\n-   if(hit){act.hit.add(q);if(q===ch)reply(e,hit);else if(!e.victim.dead)war.party.struck(e.victim,e,hit)}\n+   if(hit){act.hit.add(q);if(q===ch)reply(e,hit);else if(q===war.wagon)war.kit.damage();else if(e.victim&&!e.victim.dead)war.party.struck(e.victim,e,hit)}\n    act.last=edge\n   }\n  }\n@@ -242,7 +242,8 @@\n    if(active&&d<6&&(!deck.marked||d<dist(ch.feet,deck.marked.ch.feet)))deck.marked=e\n    if(!e.act||!e.aim||e.victim?.dead){\n     e.aim=ch;e.victim=null\n-    if(!e.trainer&&active){\n+    if(war.wagon&&e.idx===0&&!e.trainer&&active)e.aim=war.wagon\n+    else if(!e.trainer&&active){\n      for(let f of war.party.ready())if(dist(e.ch.feet,f.ch.feet)<dist(e.ch.feet,e.aim.feet)){\n       e.aim=f.ch;e.victim=f\n      }\n",
+          "hash": "767256a55dca68f2a1c5c2d424ccb8f6cfb45dfb608261daf9c3c8dd02853c47"
+        }
+      ]
+    },
+    {
+      "ms": 2379184,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n.shopKey{position:absolute;top:calc(4% + 76px);right:3%;color:#ffe299;font-weight:bold;letter-spacing:1px}.ordersOn .shopKey,.trading :is(.trade,.cutHint,#prompt,.weapon,#keys,.quickOrder,.seller,.health,#gait){display:none}\n.shopFront{position:absolute;left:3%;top:22%;min-width:min(286px,85%);background:linear-gradient(105deg,#101f22f5,#161b1fe3);padding:19px 24px;border-block:1px solid #d6b77a;font-size:14px;line-height:2;color:#f4ead6}\n.shopFront:empty{display:none}.shopFront b{font:bold 20px serif;color:#ffe298;letter-spacing:2px}.shopFront span,.shopFront small{display:block}.shopFront i{font-style:normal;float:right;color:#ebbf74}.shopFront small{color:#f0d49d;letter-spacing:1px;border-bottom:1px solid #b18f5557;margin:7px 0}\n@media(max-height:620px){.shopFront{top:12%;line-height:1.56;font-size:12px}}\n\nEOF",
+      "number": 100,
+      "by": "Codex"
+    },
+    {
+      "ms": 2379237,
+      "command": "exit",
+      "detail": "",
+      "number": 100,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2379325,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 100,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -56,3 +56,8 @@\n .bowSight:after{content:'';position:absolute;top:50%;left:50%;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 2px #000;transform:translate(-50%,-50%)}\n .drawingBow:not(.ordersOn) .bowSight{display:block}.ordersOn .weapon{display:none}\n @media(max-width:980px){.weapon{bottom:5%}}\n+.shopKey{position:absolute;top:calc(4% + 76px);right:3%;color:#ffe299;font-weight:bold;letter-spacing:1px}.ordersOn .shopKey,.trading :is(.trade,.cutHint,#prompt,.weapon,#keys,.quickOrder,.seller,.health,#gait){display:none}\n+.shopFront{position:absolute;left:3%;top:22%;min-width:min(286px,85%);background:linear-gradient(105deg,#101f22f5,#161b1fe3);padding:19px 24px;border-block:1px solid #d6b77a;font-size:14px;line-height:2;color:#f4ead6}\n+.shopFront:empty{display:none}.shopFront b{font:bold 20px serif;color:#ffe298;letter-spacing:2px}.shopFront span,.shopFront small{display:block}.shopFront i{font-style:normal;float:right;color:#ebbf74}.shopFront small{color:#f0d49d;letter-spacing:1px;border-bottom:1px solid #b18f5557;margin:7px 0}\n+@media(max-height:620px){.shopFront{top:12%;line-height:1.56;font-size:12px}}\n+\n",
+          "hash": "6bc361fb80e76254879a9a122ea3043bae436368e0c092b99b600b7e4ca458b9"
+        }
+      ]
+    },
+    {
+      "ms": 2379328,
+      "command": "exec",
+      "detail": "node /tmp/war.mjs 120,g 120,3 130,3 @buy 120,g 210,m 140,2 180,Enter 4370 160,g @sell 130,4 160,5 | tail -40",
+      "number": 101,
+      "by": "Codex"
+    },
+    {
+      "ms": 2389786,
+      "command": "exit",
+      "detail": "  '0.0',\n  '　B 迎战\\n' +\n    '红旗下招兵 · 木栏后补粮\\n' +\n    'M 行军图\\n' +\n    '风车驿 · 行商\\n' +\n    '银 42　粮 6　货袋 0/9\\n' +\n    '0 袋　买 8　卖 7\\n' +\n    '1　细盐\\n' +\n    '0 袋　买 8　卖 7\\n' +\n    '2　赤铜\\n' +\n    '0 袋　买 3　卖 2\\n' +\n    '3',\n  'roam',\n  100,\n  [],\n  [ [ 1, -27, 4 ], [ 4, -30, 3 ], [ -2, -30, 3 ] ]\n]\n[\n  62,\n  8888,\n  [ '0.0', '3.6', '0.0' ],\n  '0.00',\n  '0.70',\n  '0.0',\n  '　B 迎战\\n' +\n    '红旗下招兵 · 木栏后补粮\\n' +\n    'M 行军图\\n' +\n    '风车驿 · 行商\\n' +\n    '银 42　粮 6　货袋 0/9\\n' +\n    '0 袋　买 8　卖 7\\n' +\n    '1　细盐\\n' +\n    '0 袋　买 8　卖 7\\n' +\n    '2　赤铜\\n' +\n    '0 袋　买 3　卖 2\\n' +\n    '3',\n  'roam',\n  100,\n  [],\n  [ [ 1, -27, 4 ], [ 4, -30, 3 ], [ -2, -30, 3 ] ]\n]\n\nfile:///kit/playtest.mjs:62\n    const check=()=>{if(problems.length)throw Error(problems.slice(0,5).join('\\n'))};\n                                              ^\n\nError: battle.say is not a function\n    at check (file:///kit/playtest.mjs:62:47)\n    at withPlayer.viewport.viewport (file:///kit/playtest.mjs:83:14)\n    at async openPlayer (file:///kit/playtest.mjs:46:12)\n    at async withBrowserSlot (file:///kit/browser-slot.mjs:27:32)\n    at async file:///tmp/war.mjs:2:1\n\nNode.js v22.24.0\n",
+      "number": 101,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2400811,
+      "command": "exec",
+      "detail": "sed -i 's/Object.assign(deck,{step,draw,read,options})/Object.assign(deck,{step,draw,read,options,say,burst})/' src/act/feng/spar.js\nnode /tmp/war.mjs 200,g 120,3 130,3 @buy 120,g 260,m 140,2 180,Enter 4380 190,g @sell 150,4 220,5 | tail -46",
+      "number": 102,
+      "by": "Codex"
+    },
+    {
+      "ms": 2412005,
+      "command": "exit",
+      "detail": "  '0.0',\n  ' · B 转身\\n生命　100\\n　\\n银币 36　粮 5\\nU 开弓\\nM 行军图',\n  'fight',\n  100,\n  [],\n  [ [ -44, 33, 4 ], [ -55, 36, 3 ], [ -46, 31, 3 ] ]\n]\n[\n  428,\n  9044,\n  [ '-41.1', '-1.4', '31.5' ],\n  '-1.17',\n  '-1.17',\n  '0.0',\n  ' · B 转身\\n生命　100\\n　\\n银币 36　粮 5\\nU 开弓\\nM 行军图',\n  'fight',\n  100,\n  [],\n  [ [ -43, 32, 4 ], [ -55, 36, 3 ], [ -45, 31, 3 ] ]\n]\n[\n  447,\n  9351,\n  [ '-41.1', '-1.4', '31.5' ],\n  '-1.17',\n  '-1.17',\n  '0.0',\n  ' · B 转身\\n生命　100\\n　\\n银币 36　粮 5\\nU 开弓\\nM 行军图',\n  'fight',\n  100,\n  [],\n  [ [ -43, 32, 4 ], [ -55, 37, 3 ], [ -44, 31, 3 ] ]\n]\n[\n  467,\n  9767,\n  [ '-41.1', '-1.4', '31.5' ],\n  '-1.17',\n  '-1.17',\n  '0.0',\n  ' · B 转身\\n生命　84\\n　\\n银币 36　粮 5\\nU 开弓\\nM 行军图',\n  'fight',\n  84,\n  [],\n  [ [ -43, 32, 4 ], [ -54, 37, 3 ], [ -43, 32, 3 ] ]\n]\n",
+      "number": 102,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2412092,
+      "command": "diff",
+      "detail": "修改 src/act/feng/spar.js",
+      "number": 102,
+      "changed": [
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -308,5 +308,5 @@\n   else if(ride.mounted&&z>=23&&z<38)message='直冲木靶　Shift　　教头对练　K 格挡'\n   hint.textContent=player.bow?'按住 J 拉弓 · 松开射击　K 瞄准　Q/E 左右　I/O 俯仰':war.party.near?'':message\n  }\n- return Object.assign(deck,{step,draw,read,options})\n+ return Object.assign(deck,{step,draw,read,options,say,burst})\n }\n",
+          "hash": "28779f37acca2cf6f7fb20de0b6f3c4479e68413c633271c6849829318c27eea"
+        }
+      ]
+    },
+    {
+      "ms": 2424378,
+      "command": "exec",
+      "detail": "node /tmp/war.mjs 240,g 100,1 120,1 220,g 330,m 180,3 200,Enter 3980 290,g 160,4 200,5 @trade | tail -25",
+      "number": 103,
+      "by": "Codex"
+    },
+    {
+      "ms": 2434984,
+      "command": "exit",
+      "detail": "  [],\n  [ [ 1, -27, 4 ], [ 5, -29, 3 ], [ -2, -30, 3 ] ]\n]\n[\n  436,\n  9157,\n  [ '60.3', '-0.1', '-54.4' ],\n  '0.00',\n  '0.00',\n  '0.0',\n  '　B 迎战\\n' +\n    '红旗下招兵 · 木栏后补粮\\n' +\n    'M 行军图\\n' +\n    '铜泉寨 · 行商\\n' +\n    '银 30　粮 5　货袋 0/9\\n' +\n    '0 袋　买 14　卖 13\\n' +\n    '1　细盐\\n' +\n    '0 袋　买 3　卖 2\\n' +\n    '2　赤铜\\n' +\n    '0 袋　买 7　卖 6',\n  'roam',\n  100,\n  [],\n  [ [ 1, -27, 4 ], [ 5, -29, 3 ], [ -2, -30, 3 ] ]\n]\n",
+      "number": 103,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2447256,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"trade.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  if(!local||war.state\"))throw Error(\"  if(!local||war.state\");s=s.replaceAll(\"  if(!local||war.state\",\"  if(run.open&&i.pressed.has('KeyM')){run.open=false;hud.classList.remove('trading');panel.innerHTML='';return false}\\n  if(!local||war.state\");\nif(!s.includes(\"  if(run.open){\"))throw Error(\"  if(run.open){\");s=s.replaceAll(\"  if(run.open){\",\"  if(run.open){\");\nfs.writeFileSync(p,s);}\n {let p=\"company.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"war.state==='roam'?'红旗下招兵\"))throw Error(\"war.state==='roam'?'红旗下招兵\");s=s.replaceAll(\"war.state==='roam'?'红旗下招兵\",\"war.state==='roam'&&hypot(ch.feet[0],ch.feet[2])<32?'红旗下招兵\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 104,
+      "by": "Codex"
+    },
+    {
+      "ms": 2447340,
+      "command": "exit",
+      "detail": "",
+      "number": 104,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 2447433,
+      "command": "diff",
+      "detail": "修改 src/act/feng/company.js，修改 src/act/feng/trade.js",
+      "number": 104,
+      "changed": [
+        {
+          "file": "src/act/feng/company.js",
+          "op": "修改",
+          "patch": "@@ -198,7 +198,7 @@\n   party.near=near\n   panel.innerHTML=near?'<b>'+(near===1?'风车驿 · 募兵':'风车驿 · 粮栈')+'</b>'+(near===1?'<span>1　赤盾步兵　10 银 · 1 粮</span><span>2　林地弓手　14 银 · 1 粮</span>':'<span>3　添粮五份　6 银</span><span>5　十二支箭　3 银</span>')+'<span>4　全队整补　5 银 · 1 粮</span>':''\n   let a=ready(),bow=a.filter(e=>e.kind==='bow').length\n-  line.textContent=allies.length?'盾 '+(a.length-bow)+'　弓 '+bow+'　伤 '+(allies.length-a.length)+(hungry&&war.state==='fight'?'　缺粮':''):war.state==='roam'?'红旗下招兵 · 木栏后补粮':''\n+  line.textContent=allies.length?'盾 '+(a.length-bow)+'　弓 '+bow+'　伤 '+(allies.length-a.length)+(hungry&&war.state==='fight'?'　缺粮':''):war.state==='roam'&&hypot(ch.feet[0],ch.feet[2])<32?'红旗下招兵 · 木栏后补粮':''\n   for(let e of allies){\n    let p=e.ch.feet,k=e.fall\n    e.model.root.position.set(p[0],p[1]+e.walk.h-k*.708,p[2])\n",
+          "hash": "1fea8298510d18f4b04c5bcc7279b44e4637cebd76e4a83e962625c3ae359899"
+        },
+        {
+          "file": "src/act/feng/trade.js",
+          "op": "修改",
+          "patch": "@@ -87,6 +87,7 @@\n   if(run.escort===3&&local?.id===1){\n     run.escort=0;run.delivered++;w.coins+=46;w.food+=4;save();battle.say('护送完成 · 46 银')\n   }\n+  if(run.open&&i.pressed.has('KeyM')){run.open=false;hud.classList.remove('trading');panel.innerHTML='';return false}\n   if(!local||war.state==='fight'||war.state==='lost'||war.party.cmd.active)run.open=false\n   else if(i.pressed.has('KeyG')||i.pressed.has('Escape'))run.open=!run.open&&i.pressed.has('KeyG')\n   if(run.open){\n",
+          "hash": "a9795b00e1c22b11f4912df3c17cbc636ccc184a74bf3f244a197f5ea13d0a21"
+        }
+      ]
+    },
+    {
+      "ms": 2459989,
+      "command": "message",
+      "detail": "V8 实测从风车驿买两袋盐，运到铜泉寨卖出后净赚 10 银，再买锻脊剑还剩 30 银。另一趟去盐岬镇时碰到了移动的游兵，途中转入了实战。商行现在可以直接按 M 选下一站。"
+    },
+    {
+      "ms": 2464109,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.press('g');await f.waitForFunction(()=>__act.market.open);await k.press('1');await f.waitForFunction(()=>__act.market.cargo[0]===1);await k.press('m');await f.waitForFunction(()=>__act.map.active);await k.press('3');await ms(126);await k.press('Enter');await f.waitForFunction(()=>!__act.map.active&&__act.ch.feet[0]>50,null,{timeout:8000});await k.press('g');await ms(280);await k.press('4');await f.waitForFunction(()=>__act.battle.war.wallet.coins>42);await k.press('5');await waitSave(s=>JSON.parse(s['feng.trade']||'{}').blade===true);return true;",
+      "number": 105,
+      "by": "Codex"
+    },
+    {
+      "ms": 2473062,
+      "command": "feedback",
+      "detail": "我在 V6 和 V7 复测 P，保存确实成功但人物会卡住，控制台显示 battle.say is not a function。看到你已在 V8 修了同名问题，请确认 P 后能继续跑、M 行军抵达提示后仍可操作。V7 骑射肩后视角方便瞄准，但对照马上射箭时能同时读出马向和躯干转动的画面，非聚焦时希望多露一点马身、缰绳与前路，聚焦再拉近。打大仗时大旗、烟尘、门楼纵深和墙头射手很重要，给我能自己操作的完整攻防。后续版本能用工厂演示的尽量定义 demo，只用数字、英文字母、方向键、Space、ShiftLeft，总共不超过 15 秒。",
+      "watching": "V7 · 弓弦逐风｜马上追射",
+      "key": "note-8"
+    },
+    {
+      "ms": 2473475,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 105,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 2473603,
+      "command": "stage",
+      "detail": "起点 G 开商行，1 买盐，M → 3 → Enter 前往铜泉寨，抵达后 G、4 卖货，5～7 买装备。风车驿按 G、8 接护送，M → 2 → Enter 去盐岬镇，打退劫兵后继续送达领赏。",
+      "step": 9,
+      "title": "V8 · 马背商路｜护车与换装",
+      "number": 105,
+      "hash": "e8e32255d265730d257648d31bcb58f29272df7d05650670b6a95fc04f8510e3",
+      "note": "从驿站用 24 银买 3 袋盐，在铜泉寨卖得 39 银，又花 22 银换武器。保存和到站后都能继续骑行。另一次接护车委托，途中遇袭，车的耐久从 60 降到 48。战旗很好认，沿路房屋和街道里的行人还偏少。",
+      "cover": "stage-9.jpg"
     }
   ]
 }

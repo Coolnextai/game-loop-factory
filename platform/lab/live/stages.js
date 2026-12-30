@@ -48,7 +48,9 @@ export function stageBrowser({versions,select,focusGame}){
     current=v;
     $('#title').textContent=v.title;
     $('#title').title=v.title;
-    $('#how').textContent=v.how||'点进画面操作，或让脚本试跑。';
+    $('#issue').hidden=!v.issue;
+    $('#issue span').textContent=v.issue||'';
+    $('#how').textContent=(v.issue?v.issue+' ':'')+(v.how||'点进画面操作，或让脚本试跑。');
     $('#how').scrollTop=0;
     $('#keys').hidden=!v.level;
     versions.forEach(x=>x.button.setAttribute('aria-pressed',String(v===x)));
@@ -76,7 +78,7 @@ export function stageBrowser({versions,select,focusGame}){
       img.alt=version.title;img.src=version.image;img.onerror=()=>img.replaceWith('暂时没有加载出这幅图。');
       figure.append(img,caption);area.append(figure);
     }
-    $('#checked').textContent=v.note||v.how;
+    $('#checked').textContent=[v.note||v.how,v.issue].filter(Boolean).join(' ');
     $('#shotTitle').textContent=v.title;
     $('#count').textContent=(idx+1)+' / '+versions.length;
     $('#older').disabled=idx===0;
