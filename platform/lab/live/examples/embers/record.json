@@ -6871,6 +6871,586 @@
         }
       ],
       "cover": "stage-15.jpg"
+    },
+    {
+      "ms": 6472170,
+      "command": "message",
+      "detail": "V14 已发布。骑马按 R 切侧面，能看踏步、腾跃和肩背发力。右斩命中靶子的实测中，逐帧比对了剑尖模型和判定端点，两者重合。接下来做五地的功能、街景和远景灯光。"
+    },
+    {
+      "ms": 6472487,
+      "command": "exec",
+      "detail": "cd src/act/feng; cp -r . /tmp/v14copy; cat trade.js wind.js village.js",
+      "number": 48,
+      "by": "Codex"
+    },
+    {
+      "ms": 6472553,
+      "command": "exit",
+      "detail": "import {V,group,box,rod,bulb,loft,bake,red,gold,ivory,ink,sat,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\nexport function trade(base,{land,hud,scene,sound,hero},battle,map){\n const {war}=battle,{wallet:w}=war,{ch,store}=base\n const el=cls=>{let n=document.createElement('div');n.className=cls;hud.append(n);return n}\n const panel=el('shopFront'),sign=el('shopKey')\n const run={open:false,cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,delivered:0,cart:60}\n try{Object.assign(run,JSON.parse(store.getItem('feng.trade')||'{}'));run.open=false}catch{}\n const goods=['细盐','赤铜','麦酒'],prices=[[8,8,3],[3,12,10],[14,3,7],[12,11,11],[10,10,6]]\n const stations=['盐岬镇','铜泉寨','鹿铃哨','风车驿','风车驿']\n const fees=[22,28,24],gear=['锻脊剑 · 斩伤 +1','环片甲 · 减伤 35%','角木弓 · 箭伤 +1']\n let local,rows=[],hidden=false\n function stock(){\n  try{store.setItem('feng.trade',JSON.stringify({cargo:run.cargo,escort:run.escort,blade:run.blade,coat:run.coat,bow:run.bow,delivered:run.delivered,cart:run.cart}))}catch{}\n }\n function equip(){\n  war.kit=run\n  hero.sword.children[0].material.emissiveIntensity=run.blade?1.46:1\n  hero.sword.scale.x=run.blade?1.368:1\n  hero.sword.children[0].material.color.set(run.blade?0xffcd73:0xffffff)\n  hero.shield.scale.setScalar(run.coat?1.135:1)\n }\n function save(){stock();map.save()}\n function deal(n){\n   if(!local||!run.open)return\n   let price=prices[local.id],msg=''\n   if(n<=3&&n>=1){\n    let j=n-1\n    if(w.coins<price[j])return battle.say('银币不足')\n    if(run.cargo.reduce((a,b)=>a+b)>=9)return battle.say('九格货袋已满')\n    run.cargo[j]++;w.coins-=price[j];msg=goods[j]+' +1'\n   }else if(n===4){\n    let value=run.cargo.reduce((a,n,i)=>a+n*(price[i]-1),0)\n    if(!value)return battle.say('货袋已空')\n    w.coins+=value;run.cargo=[0,0,0];msg='售得 '+value+' 银'\n   }else if(n>=5&&n<=7){\n    let key=['blade','coat','bow'][n-5]\n    if(run[key])return\n    if(w.coins<fees[n-5])return battle.say('银币不足')\n    run[key]=true;w.coins-=fees[n-5];equip();msg='已装备'\n   }else if(n===8){\n    if(run.escort)return battle.say('运往盐岬镇')\n    if(local.id!==0)return battle.say('风车驿接单')\n    run.escort=1;run.cart=60;msg='护送盐车 · M 选盐岬镇'\n    run.open=false\n   }else if(n===9){\n    if(w.coins<4)return battle.say('银币不足')\n    w.coins-=4;w.food+=3;w.arrows+=5;msg='粮 +3　箭 +5'\n   }\n   sound('gear');battle.say(msg);save()\n }\n const wagon=group(scene)\n for(let j=-3;j<=3;j++)box(wagon,0xad6432,.212*j,.729,0,.188,.089,2.32)\n for(let s of [-1,1]){\n  box(wagon,0x57271a,s*.697,.557,.286,.106,.177,3.117)\n  box(wagon,0x8f4527,s*.738,1.02,0,.107,.562,2.33)\n  box(wagon,0xbd7038,0,1.02,s*1.102,1.52,.562,.145)\n  for(let z of [-.66,.66])for(let i=0;i<10;i++){\n   const u=i*PI/5,v=(i+1)*PI/5\n   let a=[s*.853,.51+cos(u)*.5,z+.5*sin(u)],b=[s*.853,.51+cos(v)*.5,z+.5*sin(v)]\n   rod(wagon,0x4f3027,a,b,.064);rod(wagon,0xe7ae66,[s*.853,.51,z],a,.032)\n  }\n }\n loft(wagon,0xddc498,[[1.189,.797,1.284],[1.672,.751,1.135],[1.991,.45,1.159],[2.047,.08,1.126]])\n for(let s of [-1,1])box(wagon,0x356863,0,1.598,1.205*s,.461,.87,.099)\n bake(wagon);wagon.visible=false\n let guard={feet:[0,0,0],vel:[0,0,0],yaw:0}\n function raid(){\n  run.escort=2\n  map.intercept(map.units[1])\n  let a=ch.yaw,p=map.resolve(ch.feet[0]+cos(a)*2.67,ch.feet[2]-sin(a)*2.67)\n  wagon.position.set(...p);wagon.rotation.y=a;wagon.visible=true;guard.feet=p\n  war.wagon=guard;stock();battle.say('劫道 · 守住盐车')\n }\n function damage(){run.cart=max(0,run.cart-12);battle.say('货车受损');sound('chop')\n  if(!run.cart){war.wagon=null;run.escort=0;battle.say('护送失败');wagon.visible=false}\n  stock()\n }\n function tick(i){\n  if(map.active){\n   if(run.escort===1&&map.march&&map.choice===map.sites[1]&&hypot(map.me.x+64,map.me.z-49)<51){raid();return true}\n   run.open=false;return false\n  }\n  local=map.sites.find(t=>t.id!==3&&hypot(t.x-ch.feet[0],t.z-ch.feet[2])<13.4)\n  if(run.escort===2&&war.state!=='fight'){\n    run.escort=war.state==='won'?3:war.state==='lost'?0:1;war.wagon=null;wagon.visible=false;stock()\n  }\n  if(run.escort===3&&local?.id===1){\n    run.escort=0;run.delivered++;w.coins+=46;w.food+=4;save();battle.say('护送完成 · 46 银')\n  }\n  if(run.open&&i.pressed.has('KeyM')){run.open=false;hud.classList.remove('trading');panel.innerHTML='';return false}\n  if(!local||war.state==='fight'||war.state==='lost'||war.party.cmd.active)run.open=false\n  else if(i.pressed.has('KeyG')||i.pressed.has('Escape'))run.open=!run.open&&i.pressed.has('KeyG')\n  if(run.open){\n   for(let n=1;n<=9;n++)if(i.pressed.has('Digit'+n))deal(n)\n   i.pressed.clear()\n  }\n  hud.classList.toggle('trading',!!run.open)\n  sign.textContent=run.escort?(run.escort===2?'护车　'+run.cart+'/60':'护送 → 盐岬镇'):(local?'G 商行':'')\n  if(!run.open){panel.innerHTML='';return false}\n  let p=prices[local.id]\n  rows=goods.map((g,i)=>'<span><i>'+run.cargo[i]+' 袋　买 '+p[i]+'　卖 '+(p[i]-1)+'</i>'+(i+1)+'　'+g+'</span>')\n  rows.push('<span>4　售出全部货物</span>')\n  gear.forEach((s,i)=>rows.push('<span><i>'+(run[['blade','coat','bow'][i]]?'已装备':fees[i]+' 银')+'</i>'+(i+5)+'　'+s+'</span>'))\n  if(local.id===0)rows.push('<span>8　护送至盐岬镇　赏银 46</span>')\n  panel.innerHTML='<b>'+local.name+' · 行商</b><small>银 '+w.coins+'　粮 '+w.food+'　货袋 '+run.cargo.reduce((x,y)=>x+y)+'/9</small>'+rows.join('')+'<span>9　行粮与箭　4 银</span><small>G 离开　　M 选城行军</small>'\n  return true\n }\n equip()\n return Object.assign(run,{tick,save,stock,damage,equip})\n}\nimport {T,V,group,put,bulb,box,rod,faces,bake,sin,cos,sat,PI,max,min,hypot,abs,red,ivory,gold} from './form.js'\nimport {seededRange} from '../random.js'\n// A light, continuous gust along the road. Geometry is deformed from the rest shape, not accumulated.\nexport function windswept(g){\n const geo=g.children[0].geometry,attr=geo.attributes.position,rest=attr.array.slice()\n return t=>{\n   for(let j=0;j<rest.length;j+=3){\n    let x=rest[j],y=rest[j+1],r=Math.min(3,Math.abs(x))\n    attr.array[j+1]=y+r*.058*sin(t*4+r*2.19)\n    attr.array[j+2]=rest[j+2]+r*.142*cos(t*5-r*3+y)\n   }\n   attr.needsUpdate=true;geo.computeVertexNormals()\n }\n}\nexport function ambience(scene,H,homes){\n let rng=seededRange(9912),g=group(scene)\n const petals=[0xfff6d0,0xf7a838,0xd94820,0xffdd88]\n for(let i=0;i<137;i++){\n  let z=rng(-14,54),x=rng(2.42,26)*(i%2?1:-1)\n  for(let j=0;j<9;j++){\n   let X=x+rng(-1.17,1.17),Z=z+rng(-.76,.76),y=H(X,Z),h=rng(.161,.407)\n   if(abs(X)<1.751||abs(X-2.5*sin(Z*.13)-sat(Z/42)*(18+Z*.13))<1.85)continue\n   faces(g,0x42672a,[[X-.014,y,Z],[X+.029,y,Z],[X+.046,y+h,Z+.02]])\n   bulb(g,petals[i%4],X+.037,y+h,Z+.02,.052,.049,.061)\n  }\n }\n // verge cart ruts, trodden cobbles, and three different shop emblems\n for(let j=0;j<470;j++){\n   let z=rng(-10,56),x=2.5*sin(z*.124)+sat(z/42)*(18+z*.132)\n   let u=x+(j%2?1:-1)*rng(.61,1.231)\n   bulb(g,j%2?0xad7642:0xbd8548,u,H(u,z),z,rng(.071,.19),.018,rng(.13,.37))\n }\n for(let [x,z,a] of homes){\n  let p=group(g,x,H(x,z),z);p.rotation.y=a\n  for(let s of [-1,1]){\n   let y=2.66\n   box(p,0x50251b,s*2.91,y,-2.95,.108,.155,1.69)\n   box(p,0x572d1c,s*2.91,y-.43,-3.45,.53,.51,.15)\n   box(p,0xd8994c,s*2.91,y-.43,-3.551,.224,.224,.058,0,0,.78)\n   rod(p,0x7e4630,[s*2.91,y,-3.45],[s*2.91,y-.316,-3.45],.034)\n   for(let j=0;j<3;j++){\n    box(p,0x794528,s*1.91,.91,-2.494,.7,.12,.206)\n    bulb(p,petals[(j+1)%4],s*(1.61+j*.24),1.011,-2.55,.124,.134,.122)\n   }\n  }\n }\n bake(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),false)\n const smoke=[]\n for(let [x,z,a] of homes.slice(0,3)){\n  let u=x-1.95*cos(a)+.63*sin(a),v=z+1.95*sin(a)+.63*cos(a)\n  for(let j=0;j<6;j++){\n   let o=put(scene,new T.Mesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xffebd9,opacity:.16,transparent:true,depthWrite:false})))\n   smoke.push({o,u,v,y:H(x,z)+5.93,j})\n  }\n }\n let birds=[]\n for(let j=0;j<8;j++){\n  let bird=group(scene)\n  for(let s of [-1,1]){\n    let q=group(bird)\n    faces(q,0x393643,[[0,0,.19],[s*.413,.22,-.017],[s*.951,.093,-.227],[0,0,-.181]],[[0,1,3],[3,1,2]])\n    bake(q,undefined,false)\n  }\n  birds.push(bird)\n }\n return t=>{\n  for(let {o,u,v,y,j} of smoke){\n   let f=(j/6+t*.146)%1\n   o.position.set(u+f*f*4.25,y+4.96*f,v+.328*sin(t*2+f*6))\n   o.scale.setScalar(.301+.769*f);o.material.opacity=.236*(1-f)\n  }\n  birds.forEach((b,j)=>{\n   b.position.set(67+13*sin(t*.29+j*.21)-j*1.72,18.5+cos(t*.77+j*.86)*1.42+j*.489,43+16*cos(t*.29+j*.21)+2*j)\n   b.rotation.y=-t*.29+1.55;b.children[0].rotation.z=sin(t*5.66+j)*.439;b.children[1].rotation.z=-b.children[0].rotation.z\n  })\n }\n}\nimport {windswept} from './wind.js'\nimport {T,V,C,group,put,box,bulb,loft,rod,faces,bake,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\nimport {seededRange} from '../random.js'\nconst oak=0x633921,bar=0x8d5431,plank=0xb3743e,straw=0xd49d44,slate=0x42404a\nconst signs=[-1,1]\nexport function village(scene,H,collide,shade){\n const rng=seededRange(741),waysigns=[]\n let geo=group(scene)\n function barrier(x,z,X,Z,stone=false){\n  const d=hypot(x-X,z-Z),n=Math.ceil(d/(stone?1.04:2.41)),a=Math.atan2(z-Z,X-x)\n  for(let i=0;i<n;i++){\n    let t=i/n,u=(i+1)/n,c=mix(x,X,t),e=mix(z,Z,t),C=mix(x,X,u),E=mix(z,Z,u),y=H(c,e),h=H(C,E),r=group(geo,(c+C)/2,(h+y)/2,(e+E)/2)\n    r.rotation.y=a;let len=d/n\n    if(stone){\n     for(let j=0;j<3;j++){\n      let ro=box(r,[0x827263,0x99816a,0xb5a084][(j+i)%3],rng(-.074,.063),j*.3+.042,0,len*rng(.97,1.17),.32+rng(.015,.111),.6-j*.049)\n      ro.rotation.set(rng(-.12,.12),rng(-.05,.06),rng(-.11,.11))\n     }\n    }else{\n     for(let j of [.363,.701])rod(geo,j<.6?bar:plank,[c,y+j,e],[C,h+j,E],.067,.061,6)\n     for(let k of i===n-1?[0,1]:[0]){\n      let q=k?C:c,w=k?E:e,b=k?h:y\n      rod(geo,oak,[q,b-.103,w],[q,b+1.025,w],.101,.077)\n      rod(geo,bar,[q,b+.91,w],[q,b+1.109,w],.104,.011)\n      for(let l of [.34,.69])rod(geo,leather,[q,b+l-.053,w],[q,b+l+.05,w],.111)\n     }\n    }\n    shade(r.position.x,r.position.z,2,1.27)\n    collide(r.position.x,min(y,h)-.13,r.position.z,len+.029,.98+abs(h-y),stone?.57:.184,a)\n  }\n }\n // clear the hurdle or take the open road to the mill\n barrier(-5,14,3.4,14);barrier(-5,14,-10,18,true)\n barrier(10,17,16,24,true);barrier(16,24,16,30,true)\n barrier(-15,30,-15,43);barrier(-15,43,-2,43)\n barrier(25,31,33,31,true);barrier(33,31,38,39,true)\n barrier(14,43,22,43);barrier(26,47,38,47);barrier(19,43,19,48)\n function wheel(p,x,y,z,r){\n  for(let i=0;i<12;i++){\n   let u=i*tau/12,v=(i+1)*tau/12\n   let a=[x,y+r*sin(u),z+r*cos(u)],b=[x,y+r*sin(v),z+r*cos(v)]\n   rod(p,oak,a,b,.066,.066,5);rod(p,plank,[x,y,z],a,.026,.026,5)\n  }\n  rod(p,bar,[x-.12,y,z],[x+.12,y,z],.112)\n }\n function cart(x,z,a){\n  let g=group(geo,x,H(x,z),z);g.rotation.y=a\n  for(let i=-2;i<3;i++)box(g,plank,i*.228,.666,0,.214,.104,1.997)\n  for(let s of signs){\n   wheel(g,s*.74,.589,0,.56)\n   box(g,oak,.482*s,.506,-.873,.117,.154,3.76,-.14)\n   for(let i=0;i<3;i++)box(g,i%2?bar:plank,s*.577,.78+i*.179,0,.086,.159,2.063)\n   for(let t of signs)box(g,oak,.636*s,.803,.907*t,.126,1.03,.094)\n   box(g,straw,s*.242,1.058,.28,.59,.64,1.01,0,.09)\n   box(g,oak,0,.929,s,.99,.44,.126)\n  }\n  collide(x,H(x,z)-.1,z,1.62,1.46,2.1,a);shade(x,z,2.4,3.1)\n }\n function firewood(x,z){\n  let y=H(x,z)\n  for(let j=0;j<4;j++)for(let i=0;i<5-j;i++){\n   let Z=z+(i-2+j*.5)*.374,Y=y+.204+j*.318,X=x+.714+rng(.011,.27)\n   rod(geo,oak,[x-.85,Y,Z],[X,Y,Z],.204,.177)\n   rod(geo,plank,[X,Y,Z],[X+.019,Y,Z],.147)\n  }\n  shade(x,z,2,2);collide(x,y,z,1.76,1.3,1.93)\n }\n function keg(p,x,y,z){\n   loft(p,bar,[[y,.334,.334,z,x],[y+.41,.399,.399,z,x],[y+.86,.325,.325,z,x]],9)\n   for(let h of [.106,.669])rod(p,slate,[x,y+h,z],[x,y+h+.07,z],.371,.371,9)\n }\n // weathered open timber shelter and through-inn: every post, wall, stall and table has a footprint.\n function hall(x,z,inn){\n  let y=H(x,z),p=group(geo,x,y,z)\n  shade(x,z,7,5.9)\n  function block(c,X,Y,Z,w,h,d){\n   box(p,c,X,Y,Z,w,h,d)\n   collide(x+X,y+Y-h*.5,z+Z,w,h,d)\n  }\n  block(oak,0,3.48,0,8.23,.211,6.39)\n  for(let s of signs){\n   for(let a of [-3.63,-1.42,1.42,3.63]){\n    block(oak,a,1.49,2.558*s,.281,3.95,.281)\n    box(p,plank,a,2.46,2.558*s,.316,.181,.316)\n   }\n   if(inn){\n    block(0xd2ad77,s*3.61,1.46,0,.23,3.79,5.045)\n    for(let side of signs){\n     block(0xe4be83,s*2.497,1.51,2.573*side,2.17,3.611,.199)\n     box(p,oak,s*2.48,1.72,side*2.59,1.139,1.088,.276)\n     box(p,0xffb34c,s*2.48,1.72,side*2.59,.814,.839,.303)\n     box(p,bar,s*2.48,1.72,side*2.59,.078,.879,.34)\n    }\n    box(p,bar,s*3.43,.214,0,.16,.31,5.1)\n    block(bar,2.42,.86,s*1.37,1.087,.16,1.46)\n    for(let side of signs)box(p,oak,2.43,.409,s*1.37+side*.541,.87,.86,.161)\n    keg(p,2.42,0,s*1.37)\n    block(bar,1.49,.35,s*1.36,.269,.55,1.23)\n   }else{\n    for(let i=0;i<3;i++){\n     block(straw,2.39,.44,.5+i*1.14,1.56,.94,1.09)\n     box(p,bar,2.39,.43,.5+i*1.14,.065,.986,1.16)\n    }\n    for(let i=0;i<4;i++)block(bar,s*3.6,.29+i*.277,0,.148,.229,5.12)\n   }\n   box(p,bar,0,3.28,s*2.58,7.959,.235,.36)\n   for(let i=0;i<3;i++)box(p,inn?0x3a4d5c:0x974026,0,4.716-i*.631,s*(.6+i*1.124),8.52,.23,1.439,s*.435)\n   faces(p,oak,[[s*3.68,3.35,-2.89],[s*3.68,5.01,0],[s*3.68,3.35,2.89]])\n  }\n  for(let i=-3;i<4;i++)box(p,bar,0,-.056,i*.806,7.31,.159,.79)\n  for(let j=0;j<3;j++)keg(p,-2.823,0,-1.7+j*.891)\n  collide(x-2.823,y,z-.795,.79,.852,2.71)\n  box(p,oak,0,5.012,0,8.825,.277,.312)\n  for(let side of signs){\n   let X=side*1.351\n   box(p,slate,X,2.701,-2.911,.461,.123,.973)\n   box(p,0xffb234,X,2.391,-3.13,.32,.498,.343)\n   box(p,oak,X,2.131,-3.13,.39,.119,.396)\n  }\n }\n hall(-9,27,false);hall(9,44,true)\n cart(-6.7,21,.63);cart(19,31,-.5);cart(24,50,.4)\n firewood(13.45,38.86);firewood(-12,33);firewood(34.3,39)\n // windmill on the fork\n const x=6.62,z=28.2,y=H(x,z)\n let m=group(geo,x,y,z)\n shade(x-1,z+1.27,5.6,6)\n rod(m,0xdab885,[0,-1,0],[0,7.413,0],2.27,1.493,10)\n for(let i=0;i<4;i++)rod(m,i<1?0x79736b:oak,[0,i*2.16-.27,0],[0,i*2.16+.179,0],2.23-i*.182,2.23-i*.182,10)\n rod(m,slate,[0,7.41,0],[0,10.05,0],2.323,.129,10)\n box(m,oak,0,1.099,-2.028,1.351,2.234,.251)\n for(let i=0;i<3;i++)box(m,bar,0,.516+i*.663,-2.168,1.311,.148,.111)\n rod(m,oak,[0,6.191,0],[0,6.191,-2.691],.271)\n const fan=group(scene,x,y+6.191,z-2.64)\n for(let i=0;i<4;i++){\n   let sail=group(fan);sail.rotation.z=PI*i*.5\n   box(sail,oak,0,2.59,0,.16,5.279,.175)\n   box(sail,0xffebc0,.441,3.386,0,.936,3.512,.056)\n   for(let j=0;j<6;j++)box(sail,bar,.433,1.633+j*.696,0,1.18,.069,.08)\n   box(sail,red,.462,4.75,0,.866,.224,.076)\n }\n rod(fan,bar,[0,0,.334],[0,0,-.354],.461)\n bake(fan);collide(x,y-.7,z,3.824,9.21,3.824)\n // red and gold waysigns\n for(let [x,z] of [[4.49,14],[-5.45,14],[-3.11,32],[23,30]]){\n  let y=H(x,z)\n  rod(geo,oak,[x,y-.243,z],[x,y+3.86,z],.101,.074)\n  rod(geo,gold,[x,y+3.83,z],[x,y+4.238,z],.15,.002,6)\n  collide(x,y,z,.16,3.888,.16)\n  let mast=group(geo,x,y+3.69,z),fl=group(scene,x,y+3.69,z)\n  faces(fl,red,[[0,0,0],[-1.23,-.146,.1],[-2.164,-.139,0],[-1.512,-.564,.056],[-2.024,-.81,0],[-1.146,-.746,.1],[0,-1,0]],[[0,1,6],[6,1,5],[1,2,3],[1,3,5],[5,3,4]])\n  box(fl,gold,-.539,-.447,.043,.32,.322,.052,0,0,.785)\n  waysigns.push(windswept(bake(fl)))\n  for(let j of [0,1]){\n   let q=group(mast,j?-.336:.206,-1.541-j*.377,-.145)\n   q.rotation.y=j*.44\n   box(q,j?bar:plank,0,0,0,1.65,.313,.094)\n   box(q,ivory,0,0,-.058,1.21,.045,.017)\n   for(let s of signs)box(q,ivory,j?-.567:.567,.061*s,-.058,.23,.046,.017,0,0,(j?1:-1)*s*.61)\n  }\n }\n bake(geo)\n return t=>{fan.rotation.z=t*.58+.218;waysigns.forEach(f=>f(t))}\n}\n",
+      "number": 48,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6491976,
+      "command": "exec",
+      "detail": "cd src/act/feng; cat valley.js|sed -n '87,147p'; cat /tmp/owned.json; sed -n '174,210p' atlas.js",
+      "number": 49,
+      "by": "Codex"
+    },
+    {
+      "ms": 6492109,
+      "command": "exit",
+      "detail": " box(g,light,0,8.436,-13,33,.784,1.33)\n for(let i=-16;i<=16;i+=2)box(g,stone,i,9,-13,1,2.42,1.27)\n for(let s of [-1,1]){\n  tower(16*s,-12,3.6,13,s===1);tower(15*s,12,3.32,15.68,true)\n  tower(4.63*s,-13,3.23,12,false)\n }\n box(g,leather,0,3,-13.06,5.29,8,1.74)\n tower(-2,2,6.41,22,true);tower(6,6,4.19,17,true)\n}\nfunction range(scene,rng){\n let p=group(scene)\n for(let j=0;j<2;j++){\n  let n=122,base=224+j*92\n  let heights=Array.from({length:n},(_,i)=>rng(15,46)+j*29+16*cos(i*.38)+9*cos(i*.94))\n  function point(i,l){let a=i*tau/n,r=base-(2-l)*38+rng(-12,12)\n   return [sin(a)*r,l===0?-7:l===1?heights[i%n]*.46:heights[i%n],cos(a)*r]}\n  const row=Array.from({length:n},(_,i)=>[0,1,2].map(l=>point(i,l)))\n  for(let i=0;i<n;i++){\n   const [a,b,c]=row[i],[d,e,f]=row[(i+1)%n]\n   faces(p,0x3e5353,[a,b,d,d,b,e])\n   faces(p,i%2?0x455568:0x586478,[b,c,e,c,e,f])\n   if(c[1]>63)faces(p,0xe6dfcb,[c,[b[0]*.39+c[0]*.61,c[1]*.77,b[2]*.39+c[2]*.61],f].map(v=>[v[0]*.989,v[1],v[2]*.989]))\n  }\n }\n bake(p,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),false)\n let clouds=group(scene)\n for(let i=0;i<56;i++){\n  let a=rng(0,tau),y=rng(64,198)\n  for(let j=0;j<5;j++)bulb(clouds,j%2?0xffeed8:0xfff4e7,390*sin(a)+rng(-36,36),y+rng(-6,7),390*cos(a),rng(34,77),rng(2,11),21)\n }\n bake(clouds,new T.MeshBasicMaterial({fog:false,vertexColors:true,transparent:true,opacity:.42,depthWrite:false}),false)\n}\nfunction woodlot(o,x,y,z,h,r,fall){\n let p=group(o,x,y,z);p.scale.setScalar(h)\n rod(p,0x4f3830,[0,-.082,0],[.021,.78,.034],.049,.017,6)\n if(fall){\n  let tone=r()>.5?[0xc4531b,0xea8c23,0xffb82d]:[0xc88521,0xf4b626,0xffdc51]\n  for(let i=0;i<10;i++){\n   let u=i*2.41,rr=r(.087,.32),tx=rr*sin(u),tz=rr*cos(u),ty=r(.56,.89)-rr*.26\n   rod(p,0x4f3830,[0,r(.23,.51),0],[tx,ty,tz],.022,.009,5)\n   bulb(p,tone[i%3],tx,ty,tz,r(.15,.34),r(.166,.275),r(.154,.309),0)\n  }\n }else{\n  for(let i=0;i<5;i++)rod(p,[0x193634,0x214539,0x265044,0x335b48,0x477255][i],[r(-.026,.025),.231+i*.134,0],[0,.63+.109*i,0],.242-.031*i,.009,7)\n }\n}\nfunction meadow(scene,H,rng){\n const pos=[],colors=[],flex=[]\n for(let i=0;i<16900;i++){\n  let x=rng(-76,76),z=rng(-52,97)\n  if(i<7390){x=rng(-22,24);z=rng(-12,35)}\n  let d=trail(x,z);if(d<rng(1.26,2.49)&&rng()>.065)continue\n  let h=rng(.135,.464)*(d<2?.34:1)*(.83+.29*sin(x*.76+z*.43)),c=C([0x94a33f,0xcbb647,0xe8c35a,0x829039,0xabb943][i%5]),p=c.clone().multiplyScalar(.33)\n  for(let j=0;j<3;j++){\n    let X=x+rng(-.18,.19),Z=z+rng(-.18,.18),Y=H(X,Z)-.022,u=rng(0,tau),w=rng(.024,.061),dx=w*sin(u),dz=w*cos(u),l=h*rng(.7,1.18)\n    pos.push(X-dx,Y,Z-dz,X+dx,Y,Z+dz,X+rng(-.104,.156),Y+l,Z+dz*2)\n    colors.push(p.r,p.g,p.b,p.r,p.g,p.b,c.r,c.g,c.b);flex.push(0,0,l)\n  }\n }\n let g=new T.BufferGeometry()\n for(let [name,v,size] of [['position',pos,3],['color',colors,3],['flex',flex,1]])g.setAttribute(name,new T.Float32BufferAttribute(v,size))\n{\"feng.keep\":\"1\",\"feng.baggage\":\"{\\\"coins\\\":101,\\\"food\\\":3,\\\"arrows\\\":24,\\\"wins\\\":1,\\\"losses\\\":0}\",\"feng.host\":\"[[\\\"foot\\\",5,1,0,0],[\\\"foot\\\",4,1,0,1],[\\\"bow\\\",3,1,0,2]]\",\"feng.roads\":\"{\\\"x\\\":47.46357634927918,\\\"z\\\":105.59962992341794,\\\"yaw\\\":-2.888517317851558,\\\"hp\\\":46,\\\"remainder\\\":32.845799999999976,\\\"clock\\\":8.641898999999956,\\\"down\\\":[0,0,0,0]}\",\"feng.log\":\"[{\\\"mode\\\":\\\"攻城\\\",\\\"win\\\":true,\\\"lost\\\":0,\\\"wounded\\\":0,\\\"day\\\":1,\\\"silver\\\":93}]\"}   label(c.name+'　'+Math.ceil(dist(me,c))+' 米　·　'+(c.unit?c.bad?'敌军 3 人':'友军 · 可会合':c.desc),22,height-54,'#ffda91',16,'left')\n   label(state.notice+'　　M 返回　P 保存',22,height-21,'#e8dcc0',13,'left')\n   cx.fillStyle='#97532e';cx.fillRect(width-171,height-68,151,47)\n   label(state.march?'暂停行军':c.bad?'拦截  空格':'行军  空格',width-96,height-39,'#fff1c2',17)\n   if(width>850){\n    label('北',width-65,98,'#fff2cd',15);label('▲',width-65,117)\n    label('西',width-96,127);label('东',width-34,127)\n    label('南',width-65,150)\n   }\n }\n function select(x,y){\n   return [...units,...towns].filter(t=>!(t.down>state.clock)).map(t=>{\n    const [a,b]=px(t);return [t,min(hypot(a-x,b-y),hypot(a-x,b+26-y))]}).filter(v=>v[1]<29).sort((a,b)=>a[1]-b[1])[0]?.[0]\n }\n board.onpointermove=e=>{hover=select(e.clientX,e.clientY)}\n board.onpointerdown=e=>{\n  if(e.clientY>height-89&&e.clientX>width-185){depart();return}\n  let t=select(e.clientX,e.clientY)\n  if(t){state.choice=t;state.march=false;state.notice=t.bad?'选择拦截后进入骑战':'确认目的地后行军'}\n }\n function update(i,dt){\n   if(i.pressed.has('KeyM'))state.active?close():open()\n   if(i.pressed.has('KeyP')){if(war.state==='fight')battle.say('交战结束后再保存');else{save();state.notice='已保存';battle.say('已保存')}}\n   if(war.state!=='lost')time(dt)\n   if(state.event&&war.state!=='fight'){\n     if(war.state==='won')state.event.down=state.clock+8\n     state.event=null;save()\n   }\n   if(!state.active){\n    tag.textContent='M 行军图'\n    return false\n   }\n   for(let n=1;n<=7;n++)if(i.pressed.has('Digit'+n)){\n    state.choice=[...towns,...units][n-1];state.march=false\n   }\n   if(i.pressed.has('Enter')||i.jumpPressed)depart()\n   if(state.march)march(dt)\n",
+      "number": 49,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6524966,
+      "command": "feedback",
+      "detail": "V14 我复测了，R 看侧骑射能看清，旧的贴靶问题还在。精确复现：新局轻按住 Q 约 0.40 秒后放开，Shift W 冲向靶场，停在第一道木栏（x=0，z≈13.38），按 U 切弓，同时按住 K 和 J。一秒后画面正中只剩木人背面，骑手和一截弓塞在屏幕右下角，准星对着木板。请在 V15 或后续交付前修这里，聚焦也要看清马上持弓与准星，有障碍能看出射线被挡，别穿过实物。保留其余安排。",
+      "watching": "V14 · 赤鬃踏风",
+      "key": "note-15"
+    },
+    {
+      "ms": 6563620,
+      "command": "exec",
+      "detail": "cd src/act/feng; cat > borough.js <<'EOF'\n// The five working streets. Paths are local metres, not a second map.\nimport {T,V,group,put,box,rod,bulb,loft,faces,bake,red,gold,ivory,ink,sat,mix,min,max,PI,sin,cos,hypot,abs,tau} from './form.js'\nimport {seededRange} from '../random.js'\nconst wood=0x74402a,bark=0x412826,fir=0x204843,ash=0x464052,orange=0xf6931b,lime=0xe8d6ae,green=0x147476\nconst signs=[-1,1]\nexport const towns=[[0,10],[-64,49],[61,-55],[48,74],[-64,-72]]\nconst links=[[0,10,-64,49],[0,0,-64,-72],[-64,49,-64,-72],[-64,-72,61,-55],[61,-55,48,74],[0,0,61,-55],[32,42,48,74],[-64,49,48,74]]\nexport function roads(x,z){\n let best=99\n for(let [a,b,c,d] of links){\n   let u=c-a,v=d-b,l=u*u+v*v,t=sat(((x-a)*u+(z-b)*v)/l)\n   best=min(best,(x-a-u*t)**2+(z-b-v*t)**2)\n }\n for(let [a,b] of towns.slice(1))best=min(best,max(0,abs(x-a)-.67)**2+max(0,abs(z-b-5)-8)**2)\n return Math.sqrt(best)\n}\nexport function borough(scene,land,ch,folk,war){\n const {H,collide}=land,rng=seededRange(258),fx=[],moves=[],lights=[],gates=[]\n let X,Z,p,Y\n const plot=(x,z)=>group(p,x,H(X+x,Z+z)-Y,z)\n const fence=(x,z,w,h,d)=>collide(x+X,H(X+x,Z+z)-.4,z+Z,w,h+.4,d)\n const actor=(x,z,color,job,path=null)=>folk.local(X+x,Z+z,color,job,0,path&&path.map(([a,b])=>[a+X,b+Z]))\n function lamp(q,x,y,z,c){\n  rod(q,bark,[x,y+.36,z],[x,y+.84,z],.022)\n  rod(q,c,[x,y-.24,z],[x,y+.29,z],.215,.205,8)\n  for(let k of signs)rod(q,wood,[x,y+k*.23,z],[x,y+k*.313,z],.211,.16,8)\n  rod(q,orange,[x,y-.298,z],[x,y-.542,z],.039,.054)\n }\n function cord(x,z,n,rise,c){\n  let y=H(X+x,Z+z)-Y+rise\n  for(let s of signs){\n   rod(p,wood,[x+s*n,y-rise-.61,z],[x+s*n,y+.24,z],.081)\n   lamp(p,x+s*(n-.514),y-.48,z,c)\n  }\n  let pt=(j,down=0)=>[x-n+2*n*j/16,y-.63*sin(j*PI/16)-down,z+.08*sin(j*2.18)]\n  for(let j=0;j<16;j++){\n    rod(p,bark,pt(j),pt(j+1),.021)\n    if(j>0&&j<15)faces(p,[ivory,c,gold,c][j%4],[pt(j),pt(j+.93),pt(j+.42,.508+rng(0,.244))])\n  }\n }\n function shelter(x,z,c){\n  let o=plot(x,z)\n  for(let s of signs)for(let d of signs)rod(o,bark,[s*2,-.21,d*1.55],[s*2,2.87,d*1.55],.09)\n  for(let j=-4;j<=4;j++){\n   box(o,j%2?ivory:c,j*.516,2.82,0,.531,.095,3.91,-.146)\n   box(o,j%2?ivory:c,j*.516,2.401,-1.902,.52,.316,.078)\n  }\n  box(o,wood,0,.711,-1.09,4,.195,.971)\n  for(let i=-3;i<=3;i++)bulb(o,jade(c,i),i*.48,.909,-1.12,.256,.241,.23,1)\n  for(let k of signs)lamp(o,k*1.908,1.966,-1.538,orange)\n  fence(x,z,4,2,3.25)\n }\n function jade(c,i){return i%2?c:ivory}\n function fire(x,h,z,smoke=true){\n  const y=H(X+x,Z+z)\n  let glow=put(scene,new T.PointLight(0xff7425,6,7),X+x,y+h+.59,Z+z)\n  lights.push(glow)\n  const pieces=Array.from({length:smoke?10:4},(_,i)=>{\n    const o=put(scene,new T.Mesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:i<4?i%2?0xffd651:0xff5411:0x5e5060,transparent:i>=4,opacity:i<4?1:.35,depthWrite:i<4})))\n    return o\n  })\n  moves.push(t=>{\n    let near=hypot(ch.feet[0]-glow.position.x,ch.feet[2]-glow.position.z)<59\n    if(!near){for(let o of pieces)o.visible=false;return}\n    pieces.forEach((o,i)=>{\n     o.visible=true\n     let u=(t*.262+i/6)%1\n     o.position.set(glow.position.x+(i<4?.179*cos(i*3):u*u*2.85),y+h+(i<4?.181:1.05+u*5.1),glow.position.z+.18*sin(i+t))\n     if(i<4)o.scale.set(.171,.311+.157*sin(i+t*9.7),.198)\n     else{o.scale.setScalar(.4+.87*u);o.material.opacity=.31*(1-u)}\n    })\n  })\n }\n function market(){\n  cord(.5,10.82,4.97,4.625,red);cord(1.5,24,4.28,4.32,0x187569)\n  for(let j=0;j<4;j++){\n   let x=-8.5-j*1.523,z=7.9\n   let o=plot(x,z)\n   for(let i=0;i<3;i++){\n    let a=(i-1)*.624\n    rod(o,0xd7892f,[a,0,0],[a,.84,0],.36,.235)\n    for(let s of signs)rod(o,gold,[a,.41,0],[a+s*.201,1.185,.21],.19,.016)\n    rod(o,bark,[a,.551,0],[a,.607,0],.309,.317)\n   }\n  }\n  for(let i=0;i<4;i++)actor(0,0,[red,green,0x956643,0x814049][i],i===2?1:2,\n   i%2?[[i+1,6.7],[-6,6.7],[-4,2],[-12,2]]:[[-3,16+i],[-1,25],[3,27],[3,24]])\n  actor(2,0,0x2c6486,0,[[3,2],[4,11],[6,14],[5,8]])\n  actor(-7,8.9,0xa14f2c,1)\n }\n function salt(){\n  cord(0,5,4.5,4.96,green)\n  shelter(-6.38,3,green);shelter(-9,-2.4,0x457c94)\n  for(let u=0;u<2;u++)for(let j=0;j<3;j++){\n   let x=5.74+u*5.29,z=2.04+j*4.37,o=plot(x,z)\n   box(o,j%2?0x359caa:0x488e98,0,-.38,0,5.19,1.04,4.28)\n   for(let s of signs){\n    box(o,wood,s*2.524,.109,0,.153,.323,4.23)\n    box(o,lime,0,.099,s*2.078,5.221,.322,.154)\n   }\n   for(let k=0;k<17;k++)box(o,k%2?0x80e0cf:0xa3cccd,rng(-1.96,1.96),.151,rng(-1.84,1.84),rng(.13,.96),.008,.065)\n   for(let i=0;i<3;i++){\n    let v=rng(.42,1.39),a=rng(-1.25,1.23)\n    rod(o,i?0xf9f3df:0xbfd5d1,[a,.12,-.47+i*.571],[a,v,-.47+i*.571],v*.81,.14,7)\n   }\n  }\n  for(let s of signs){\n    let o=plot(s*3.46,15)\n    rod(o,bark,[0,-.6,0],[0,9.71,0],.14,.101)\n    faces(o,ivory,[[0,9.39,0],[s*4.61,3.52,.18],[s*2.569,2.71,-.79],[0,2.31,0]],[[0,1,2],[0,2,3]])\n    for(let j=1;j<4;j++)rod(o,green,[0,9.39-j*1.48,0],[s*j*1.126,9.39-1.48*j,.031],.087)\n    box(o,wood,s*1.994,1.29,0,5.16,.973,1.562);fence(s*5.52,15,5.16,1.818,1.61)\n  }\n  for(let k=0;k<5;k++)actor(0,0,k%2?green:0x358fba,k%3===0?1:2,[[2.6,1.19+k*.15],[2.5,11.43],[-3,10.465],[-2.95,1],[2,-1]])\n  actor(-3,2,0x1d7d62,0)\n }\n function copper(){\n   let o=plot(5,6)\n   for(let i=0;i<14;i++)rod(o,i%2?0x813e25:0xa16141,[0,i*.499-.1,0],[0,(i+1)*.499,0],2.47-i*.12,2.418-i*.12,10)\n   for(let h of [1.494,3.56,5.49,6.89])rod(o,ash,[0,h,0],[0,h+.27,0],2.716-h*.24,2.716-h*.24,10)\n   box(o,bark,0,1.054,-2.191,2.34,2.19,.32)\n   box(o,0xf86619,0,.873,-2.35,1.811,1.52,.14)\n   for(let i=-2;i<=2;i++)box(o,ash,i*.304,.86,-2.456,.089,1.656,.1)\n   fence(5,6,4.73,7,4.61)\n   fire(5,6.98,6);fire(5,1,3.3,false)\n   shelter(-7,1,0x983123)\n   for(let k of signs){\n    let b=plot(-8+k*1.62,9)\n    for(let d of signs)rod(b,bark,[d*1.69,-.4,0],[0,8.432,0],.231,.169)\n    for(let j=0;j<4;j++)box(b,wood,0,2+j*1.712,0,3.15-j*.561,.254,.38)\n   }\n   o=plot(-8,9)\n   box(o,wood,1.211,8.119,0,7.471,.5,.51)\n   let q=group(scene,X-8,Y+7.63,Z+8.5)\n   for(let j=0;j<12;j++){\n    const a=j*PI/6,b=a+PI/6\n    rod(q,wood,[cos(a)*1.53,sin(a)*1.53,0],[cos(b)*1.53,sin(b)*1.53,0],.13)\n    rod(q,ash,[0,0,0],[cos(a)*1.53,sin(a)*1.53,0],.075)\n   }\n   bake(q)\n   let ore=group(scene,X-3.49,Y+4,Z+9)\n   rod(ore,bark,[0,0,0],[0,4.21,0],.045)\n   box(ore,ash,0,0,0,1.111,.84,.886)\n   for(let i=0;i<4;i++)bulb(ore,0xb45f32,.31*cos(i*2),.407,.27*sin(i*2),.32,.37,.31)\n   bake(ore);moves.push(t=>{q.rotation.z=sin(t*.84)*1.57;ore.position.y=Y+2.68+1.486*sin(t*.84)})\n   for(let i=0;i<4;i++){\n    let x=-1.56+i*1.18,z=6.28\n    actor(x,z,0x914125,4)\n    let b=plot(x,z-.63);box(b,ash,0,.459,0,.784,.914,.645);box(b,orange,0,.95,0,.38,.116,.416)\n   }\n   for(let k=0;k<4;k++)actor(0,0,k%2?0x674c45:0x874535,2,[[-3,2.2],[2.365,2.19],[1.91,11],[-2.94,10.55]])\n }\n function tent(x,z,col){\n   let o=plot(x,z)\n   rod(o,col,[0,-.41,0],[0,2.287,0],2.487,2.156,10)\n   rod(o,ivory,[0,2.19,0],[0,4.34,0],2.74,.11,10)\n   for(let i=0;i<10;i++){\n    let a=i*PI/5\n    rod(o,wood,[sin(a)*2.46,-.18,cos(a)*2.46],[0,4.41,0],.054)\n   }\n   box(o,bark,0,1,-2.212,1.24,2.215,.384)\n   rod(o,bark,[0,4.28,0],[0,5.447,0],.046)\n   faces(o,col,[[0,5.44,0],[1.746,5.021,0],[0,4.69,0]])\n   fence(x,z,4.387,3.1,4.281)\n }\n function bell(){\n   for(let k of signs){\n    tent(7*k,4,k>0?0x2c5c53:0x7d3426);tent(k*10,11,0x315355)\n    for(let j=0;j<17;j++){\n     let b=plot(k*(3+j*.696),15.52)\n     rod(b,wood,[0,-.6,0],[0,2.3,0],.369,.357)\n     rod(b,0xdb9852,[0,2.29,0],[0,rng(2.74,3.47),0],.36,.005)\n    }\n    fence(k*8.56,15.52,11.87,2.68,.75)\n    let o=plot(k*3,11)\n    for(let d of signs){\n     rod(o,bark,[d*.86,-.4,0],[d*.86,7,0],.172)\n     rod(o,wood,[.89*d,1.3,0],[-.89*d,5.16,0],.079)\n     box(o,fir,0,7.118,d*.808,3.973,.27,2.145,d*.46)\n    }\n    box(o,wood,0,5.63,0,3.15,.331,2.72)\n    rod(o,gold,[0,5.49,0],[0,4.47,0],.301,.649)\n    bulb(o,ash,0,4.391,0,.183,.194,.169)\n    fence(3*k,11,1.964,6,.51)\n   }\n   for(let j=0;j<11;j++)bulb(p,ash,-2.35+cos(j*.57),.141,4.9+sin(.57*j),.381,.293,.36)\n   fire(-2.35,.21,4.9)\n   for(let i=0;i<6;i++)actor(0,0,i%2?fir:0x9c5634,i%2?0:2,[[-3.41,.6],[3.913,.3],[2.467,8.1],[-4.46,8.45]])\n   actor(-2.179,3.58,0x7c3023,1)\n }\n function fort(){\n  for(let k of signs){\n   tent(k*14,4,k>0?red:0x482142)\n   for(let j=0;j<4;j++){\n    let o=plot(k*7.6,1+j*3)\n    rod(o,wood,[0,-.18,0],[0,4.764,0],.069)\n    box(o,k>0?red:0x49213f,k*.584,3.442,0,1.15,2.38,.052)\n    box(o,gold,k*.584,3.52,0,.559,.559,.086,0,0,PI/4)\n    lamp(o,0,2.166,0,orange)\n   }\n   for(let i=0;i<3;i++)actor(0,0,i%2?0x734048:0x963422,i===1?2:0,[[5.71*k,0],[4.314*k,10],[10*k,10],[10*k,-1]])\n  }\n }\n for(let [i,v] of towns.entries()){\n  ;[X,Z]=v;Y=H(X,Z);p=group(scene,X,Y,Z)\n  ;[market,salt,copper,fort,bell][i]()\n  bake(p);gates.push(p)\n }\n for(let [a,b,c,d] of [[-16,20,-41,35],[-23,-23,-49,-54],[-66,33,-66,-57],[-51,-70,45,-56],[46,28,46,55]]){\n   for(let j=0;j<4;j++)folk.local(a,b,[0x538079,0xc28436,0x6d5054,0x9a3429][j],j===0?0:2,0,[[a,b],[c,d]])\n }\n return function(t){\n  for(let g of gates)g.visible=hypot(ch.feet[0]-g.position.x,ch.feet[2]-g.position.z)<113\n  for(let go of moves)go(t)\n  let closest=lights.reduce((a,b)=>a.position.distanceToSquared(V(...ch.feet))<b.position.distanceToSquared(V(...ch.feet))?a:b)\n  for(let o of lights)o.intensity=o===closest&&war.state!=='fight'?12+3.7*sin(t*13):0\n }\n}\nEOF",
+      "number": 50,
+      "by": "Codex"
+    },
+    {
+      "ms": 6564063,
+      "command": "exit",
+      "detail": "",
+      "number": 50,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6564218,
+      "command": "diff",
+      "detail": "新增 src/act/feng/borough.js",
+      "number": 50,
+      "changed": [
+        {
+          "file": "src/act/feng/borough.js",
+          "op": "新增",
+          "patch": "+// The five working streets. Paths are local metres, not a second map.\n+import {T,V,group,put,box,rod,bulb,loft,faces,bake,red,gold,ivory,ink,sat,mix,min,max,PI,sin,cos,hypot,abs,tau} from './form.js'\n+import {seededRange} from '../random.js'\n+const wood=0x74402a,bark=0x412826,fir=0x204843,ash=0x464052,orange=0xf6931b,lime=0xe8d6ae,green=0x147476\n+const signs=[-1,1]\n+export const towns=[[0,10],[-64,49],[61,-55],[48,74],[-64,-72]]\n+const links=[[0,10,-64,49],[0,0,-64,-72],[-64,49,-64,-72],[-64,-72,61,-55],[61,-55,48,74],[0,0,61,-55],[32,42,48,74],[-64,49,48,74]]\n+export function roads(x,z){\n+ let best=99\n+ for(let [a,b,c,d] of links){\n+   let u=c-a,v=d-b,l=u*u+v*v,t=sat(((x-a)*u+(z-b)*v)/l)\n+   best=min(best,(x-a-u*t)**2+(z-b-v*t)**2)\n+ }\n+ for(let [a,b] of towns.slice(1))best=min(best,max(0,abs(x-a)-.67)**2+max(0,abs(z-b-5)-8)**2)\n+ return Math.sqrt(best)\n+}\n+export function borough(scene,land,ch,folk,war){\n+ const {H,collide}=land,rng=seededRange(258),fx=[],moves=[],lights=[],gates=[]\n+ let X,Z,p,Y\n+ const plot=(x,z)=>group(p,x,H(X+x,Z+z)-Y,z)\n+ const fence=(x,z,w,h,d)=>collide(x+X,H(X+x,Z+z)-.4,z+Z,w,h+.4,d)\n+ const actor=(x,z,color,job,path=null)=>folk.local(X+x,Z+z,color,job,0,path&&path.map(([a,b])=>[a+X,b+Z]))\n+ function lamp(q,x,y,z,c){\n+  rod(q,bark,[x,y+.36,z],[x,y+.84,z],.022)\n+  rod(q,c,[x,y-.24,z],[x,y+.29,z],.215,.205,8)\n+  for(let k of signs)rod(q,wood,[x,y+k*.23,z],[x,y+k*.313,z],.211,.16,8)\n+  rod(q,orange,[x,y-.298,z],[x,y-.542,z],.039,.054)\n+ }\n+ function cord(x,z,n,rise,c){\n+  let y=H(X+x,Z+z)-Y+rise\n+  for(let s of signs){\n+   rod(p,wood,[x+s*n,y-rise-.61,z],[x+s*n,y+.24,z],.081)\n+   lamp(p,x+s*(n-.514),y-.48,z,c)\n+  }\n+  let pt=(j,down=0)=>[x-n+2*n*j/16,y-.63*sin(j*PI/16)-down,z+.08*sin(j*2.18)]\n+  for(let j=0;j<16;j++){\n+    rod(p,bark,pt(j),pt(j+1),.021)\n+    if(j>0&&j<15)faces(p,[ivory,c,gold,c][j%4],[pt(j),pt(j+.93),pt(j+.42,.508+rng(0,.244))])\n+  }\n+ }\n+ function shelter(x,z,c){\n+  let o=plot(x,z)\n+  for(let s of signs)for(let d of signs)rod(o,bark,[s*2,-.21,d*1.55],[s*2,2.87,d*1.55],.09)\n+  for(let j=-4;j<=4;j++){\n+   box(o,j%2?ivory:c,j*.516,2.82,0,.531,.095,3.91,-.146)\n+   box(o,j%2?ivory:c,j*.516,2.401,-1.902,.52,.316,.078)\n+  }\n+  box(o,wood,0,.711,-1.09,4,.195,.971)\n+  for(let i=-3;i<=3;i++)bulb(o,jade(c,i),i*.48,.909,-1.12,.256,.241,.23,1)\n+  for(let k of signs)lamp(o,k*1.908,1.966,-1.538,orange)\n+  fence(x,z,4,2,3.25)\n+ }\n+ function jade(c,i){return i%2?c:ivory}\n+ function fire(x,h,z,smoke=true){\n+  const y=H(X+x,Z+z)\n+  let glow=put(scene,new T.PointLight(0xff7425,6,7),X+x,y+h+.59,Z+z)\n+  lights.push(glow)\n+  const pieces=Array.from({length:smoke?10:4},(_,i)=>{\n+    const o=put(scene,new T.Mesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:i<4?i%2?0xffd651:0xff5411:0x5e5060,transparent:i>=4,opacity:i<4?1:.35,depthWrite:i<4})))\n+    return o\n+  })\n+  moves.push(t=>{\n+    let near=hypot(ch.feet[0]-glow.position.x,ch.feet[2]-glow.position.z)<59\n+    if(!near){for(let o of pieces)o.visible=false;return}\n+    pieces.forEach((o,i)=>{\n+     o.visible=true\n+     let u=(t*.262+i/6)%1\n+     o.position.set(glow.position.x+(i<4?.179*cos(i*3):u*u*2.85),y+h+(i<4?.181:1.05+u*5.1),glow.position.z+.18*sin(i+t))\n+     if(i<4)o.scale.set(.171,.311+.157*sin(i+t*9.7),.198)\n+     else{o.scale.setScalar(.4+.87*u);o.material.opacity=.31*(1-u)}\n+    })\n+  })\n+ }\n+ function market(){\n+  cord(.5,10.82,4.97,4.625,red);cord(1.5,24,4.28,4.32,0x187569)\n+  for(let j=0;j<4;j++){\n+   let x=-8.5-j*1.523,z=7.9\n+   let o=plot(x,z)\n+   for(let i=0;i<3;i++){\n+    let a=(i-1)*.624\n+    rod(o,0xd7892f,[a,0,0],[a,.84,0],.36,.235)\n+    for(let s of signs)rod(o,gold,[a,.41,0],[a+s*.201,1.185,.21],.19,.016)\n+    rod(o,bark,[a,.551,0],[a,.607,0],.309,.317)\n+   }\n+  }\n+  for(let i=0;i<4;i++)actor(0,0,[red,green,0x956643,0x814049][i],i===2?1:2,\n+   i%2?[[i+1,6.7],[-6,6.7],[-4,2],[-12,2]]:[[-3,16+i],[-1,25],[3,27],[3,24]])\n+  actor(2,0,0x2c6486,0,[[3,2],[4,11],[6,14],[5,8]])\n+  actor(-7,8.9,0xa14f2c,1)\n+ }\n+ function salt(){\n+  cord(0,5,4.5,4.96,green)\n+  shelter(-6.38,3,green);shelter(-9,-2.4,0x457c94)\n+  for(let u=0;u<2;u++)for(let j=0;j<3;j++){\n+   let x=5.74+u*5.29,z=2.04+j*4.37,o=plot(x,z)\n+   box(o,j%2?0x359caa:0x488e98,0,-.38,0,5.19,1.04,4.28)\n+   for(let s of signs){\n+    box(o,wood,s*2.524,.109,0,.153,.323,4.23)\n+    box(o,lime,0,.099,s*2.078,5.221,.322,.154)\n+   }\n+   for(let k=0;k<17;k++)box(o,k%2?0x80e0cf:0xa3cccd,rng(-1.96,1.96),.151,rng(-1.84,1.84),rng(.13,.96),.008,.065)\n+   for(let i=0;i<3;i++){\n+    let v=rng(.42,1.39),a=rng(-1.25,1.23)\n+    rod(o,i?0xf9f3df:0xbfd5d1,[a,.12,-.47+i*.571],[a,v,-.47+i*.571],v*.81,.14,7)\n+   }\n+  }\n+  for(let s of signs){\n+    let o=plot(s*3.46,15)\n+    rod(o,bark,[0,-.6,0],[0,9.71,0],.14,.101)\n+    faces(o,ivory,[[0,9.39,0],[s*4.61,3.52,.18],[s*2.569,2.71,-.79],[0,2.31,0]],[[0,1,2],[0,2,3]])\n+    for(let j=1;j<4;j++)rod(o,green,[0,9.39-j*1.48,0],[s*j*1.126,9.39-1.48*j,.031],.087)\n+    box(o,wood,s*1.994,1.29,0,5.16,.973,1.562);fence(s*5.52,15,5.16,1.818,1.61)\n+  }\n+  for(let k=0;k<5;k++)actor(0,0,k%2?green:0x358fba,k%3===0?1:2,[[2.6,1.19+k*.15],[2.5,11.43],[-3,10.465],[-2.95,1],[2,-1]])\n+  actor(-3,2,0x1d7d62,0)\n+ }\n+ function copper(){\n+   let o=plot(5,6)\n+   for(let i=0;i<14;i++)rod(o,i%2?0x813e25:0xa16141,[0,i*.499-.1,0],[0,(i+1)*.499,0],2.47-i*.12,2.418-i*.12,10)\n+   for(let h of [1.494,3.56,5.49,6.89])rod(o,ash,[0,h,0],[0,h+.27,0],2.716-h*.24,2.716-h*.24,10)\n+   box(o,bark,0,1.054,-2.191,2.34,2.19,.32)\n+   box(o,0xf86619,0,.873,-2.35,1.811,1.52,.14)\n+   for(let i=-2;i<=2;i++)box(o,ash,i*.304,.86,-2.456,.089,1.656,.1)\n+   fence(5,6,4.73,7,4.61)\n+   fire(5,6.98,6);fire(5,1,3.3,false)\n+   shelter(-7,1,0x983123)\n+   for(let k of signs){\n+    let b=plot(-8+k*1.62,9)\n+    for(let d of signs)rod(b,bark,[d*1.69,-.4,0],[0,8.432,0],.231,.169)\n+    for(let j=0;j<4;j++)box(b,wood,0,2+j*1.712,0,3.15-j*.561,.254,.38)\n+   }\n+   o=plot(-8,9)\n+   box(o,wood,1.211,8.119,0,7.471,.5,.51)\n+   let q=group(scene,X-8,Y+7.63,Z+8.5)\n+   for(let j=0;j<12;j++){\n+    const a=j*PI/6,b=a+PI/6\n+    rod(q,wood,[cos(a)*1.53,sin(a)*1.53,0],[cos(b)*1.53,sin(b)*1.53,0],.13)\n+    rod(q,ash,[0,0,0],[cos(a)*1.53,sin(a)*1.53,0],.075)\n+   }\n+   bake(q)\n+   let ore=group(scene,X-3.49,Y+4,Z+9)\n+   rod(ore,bark,[0,0,0],[0,4.21,0],.045)\n+   box(ore,ash,0,0,0,1.111,.84,.886)\n+   for(let i=0;i<4;i++)bulb(ore,0xb45f32,.31*cos(i*2),.407,.27*sin(i*2),.32,.37,.31)\n+   bake(ore);moves.push(t=>{q.rotation.z=sin(t*.84)*1.57;ore.position.y=Y+2.68+1.486*sin(t*.84)})\n+   for(let i=0;i<4;i++){\n+    let x=-1.56+i*1.18,z=6.28\n+    actor(x,z,0x914125,4)\n+    let b=plot(x,z-.63);box(b,ash,0,.459,0,.784,.914,.645);box(b,orange,0,.95,0,.38,.116,.416)\n+   }\n+   for(let k=0;k<4;k++)actor(0,0,k%2?0x674c45:0x874535,2,[[-3,2.2],[2.365,2.19],[1.91,11],[-2.94,10.55]])\n+ }\n+ function tent(x,z,col){\n+   let o=plot(x,z)\n+   rod(o,col,[0,-.41,0],[0,2.287,0],2.487,2.156,10)\n+   rod(o,ivory,[0,2.19,0],[0,4.34,0],2.74,.11,10)\n+   for(let i=0;i<10;i++){\n+    let a=i*PI/5\n+    rod(o,wood,[sin(a)*2.46,-.18,cos(a)*2.46],[0,4.41,0],.054)\n+   }\n+   box(o,bark,0,1,-2.212,1.24,2.215,.384)\n+   rod(o,bark,[0,4.28,0],[0,5.447,0],.046)\n+   faces(o,col,[[0,5.44,0],[1.746,5.021,0],[0,4.69,0]])\n+   fence(x,z,4.387,3.1,4.281)\n+ }\n+ function bell(){\n+   for(let k of signs){\n+    tent(7*k,4,k>0?0x2c5c53:0x7d3426);tent(k*10,11,0x315355)\n+    for(let j=0;j<17;j++){\n+     let b=plot(k*(3+j*.696),15.52)\n+     rod(b,wood,[0,-.6,0],[0,2.3,0],.369,.357)\n+     rod(b,0xdb9852,[0,2.29,0],[0,rng(2.74,3.47),0],.36,.005)\n+    }\n+    fence(k*8.56,15.52,11.87,2.68,.75)\n+    let o=plot(k*3,11)\n+    for(let d of signs){\n+     rod(o,bark,[d*.86,-.4,0],[d*.86,7,0],.172)\n+     rod(o,wood,[.89*d,1.3,0],[-.89*d,5.16,0],.079)\n+     box(o,fir,0,7.118,d*.808,3.973,.27,2.145,d*.46)\n+    }\n+    box(o,wood,0,5.63,0,3.15,.331,2.72)\n+    rod(o,gold,[0,5.49,0],[0,4.47,0],.301,.649)\n+    bulb(o,ash,0,4.391,0,.183,.194,.169)\n+    fence(3*k,11,1.964,6,.51)\n+   }\n+   for(let j=0;j<11;j++)bulb(p,ash,-2.35+cos(j*.57),.141,4.9+sin(.57*j),.381,.293,.36)\n+   fire(-2.35,.21,4.9)\n+   for(let i=0;i<6;i++)actor(0,0,i%2?fir:0x9c5634,i%2?0:2,[[-3.41,.6],[3.913,.3],[2.467,8.1],[-4.46,8.45]])\n+   actor(-2.179,3.58,0x7c3023,1)\n+ }\n+ function fort(){\n+  for(let k of signs){\n+   tent(k*14,4,k>0?red:0x482142)\n+   for(let j=0;j<4;j++){\n+    let o=plot(k*7.6,1+j*3)\n+    rod(o,wood,[0,-.18,0],[0,4.764,0],.069)\n+    box(o,k>0?red:0x49213f,k*.584,3.442,0,1.15,2.38,.052)\n+    box(o,gold,k*.584,3.52,0,.559,.559,.086,0,0,PI/4)\n+    lamp(o,0,2.166,0,orange)\n+   }\n+   for(let i=0;i<3;i++)actor(0,0,i%2?0x734048:0x963422,i===1?2:0,[[5.71*k,0],[4.314*k,10],[10*k,10],[10*k,-1]])\n+  }\n+ }\n+ for(let [i,v] of towns.entries()){\n+  ;[X,Z]=v;Y=H(X,Z);p=group(scene,X,Y,Z)\n+  ;[market,salt,copper,fort,bell][i]()\n+  bake(p);gates.push(p)\n+ }\n+ for(let [a,b,c,d] of [[-16,20,-41,35],[-23,-23,-49,-54],[-66,33,-66,-57],[-51,-70,45,-56],[46,28,46,55]]){\n+   for(let j=0;j<4;j++)folk.local(a,b,[0x538079,0xc28436,0x6d5054,0x9a3429][j],j===0?0:2,0,[[a,b],[c,d]])\n+ }\n+ return function(t){\n+  for(let g of gates)g.visible=hypot(ch.feet[0]-g.position.x,ch.feet[2]-g.position.z)<113\n+  for(let go of moves)go(t)\n+  let closest=lights.reduce((a,b)=>a.position.distanceToSquared(V(...ch.feet))<b.position.distanceToSquared(V(...ch.feet))?a:b)\n+  for(let o of lights)o.intensity=o===closest&&war.state!=='fight'?12+3.7*sin(t*13):0\n+ }\n+}\n+",
+          "hash": "f5cabdab30cb8292664ba7c6695312d918bf0aa4180b5be2003d984b7fe2d440"
+        }
+      ]
+    },
+    {
+      "ms": 6564218,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-15"
+      ]
+    },
+    {
+      "ms": 6574571,
+      "command": "message",
+      "detail": "我会在 V15 一起修贴靶聚焦，按你给的 Q 转镜、冲到木栏、U 后按住 K 和 J 复现。会分别检查镜头遮挡和箭路遮挡：镜头要能看清骑手，箭路被挡时准星要明确提示，箭仍会撞上实物。"
+    },
+    {
+      "ms": 6577551,
+      "command": "exec",
+      "detail": "cat >/tmp/aim.js <<'EOF'\nawait dn('KeyQ');await page.waitForTimeout(400);await up('KeyQ')\nawait dn('KeyW');await dn('ShiftLeft');await wait(()=>__act.ch.feet[2]>13);await tick(26);await up('KeyW');await up('ShiftLeft')\nawait tap('KeyU');await dn('KeyK');await dn('KeyJ');await tick(66)\nconst state=()=>ev(()=>{const {view,cam,ch,battle:b}=__act;return [ch.feet,cam.yaw,cam.pitch,view.camera.position.toArray(),view.camera.fov,document.querySelector('.bowSight').style.cssText,b.arch.cover,b.arch.hits]})\nawait shot(mode+'focus');console.log(await state())\nawait up('KeyJ');await tick(38);console.log(await state())\nEOF\ntimeout 18 node /tmp/run.mjs aim before",
+      "number": 51,
+      "by": "Codex"
+    },
+    {
+      "ms": 6587083,
+      "command": "exit",
+      "detail": "[\n  [ 0.00436676685010292, 2.7408274254626286, 13.377899931541833 ],\n  -2.8104788688032434,\n  0.062309856158501195,\n  [ -0.34389618098246144, 6.319363247421914, 16.20819159980721 ],\n  30.73,\n  'height: 18px; width: 18px; border-color: rgb(255, 197, 89); left: 54.2516%; top: 59.1517%;',\n  undefined,\n  0\n]\n[\n  [ 0.00436676685010292, 2.7408274254626286, 13.377899931541833 ],\n  -2.8104788688032434,\n  0.062309856158501195,\n  [ -0.34389630497344154, 6.309978786717102, 16.20819159980721 ],\n  33,\n  'height: 37px; width: 37px; border-color: rgb(255, 255, 255); left: 53.9441%; top: 58.4898%;',\n  undefined,\n  1\n]\n",
+      "number": 51,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6587231,
+      "command": "view",
+      "detail": "/tmp/beforefocus.jpg",
+      "screen": "look-72.jpg"
+    },
+    {
+      "ms": 6613782,
+      "command": "exec",
+      "detail": "cd src/act/feng; cat >/tmp/line15 <<'EOF'\n function tests(){\n  return [...deck.posts,...war.enemies,...(war.siege?.mode==='attack'?war.siege.archers:[])].filter(e=>!e.dead)\n }\n function launchDir(){\n   const a=cam.yaw\n   return V(sin(a)*cos(cam.pitch),-sin(cam.pitch),cos(a)*cos(cam.pitch))\n }\n // Follow the same launch point, gravity and speed as the actual shaft. Each\n // segment ends at the FIRST obstruction, never a reticle through a wall.\n function trace(p,v){\n   let live=tests(),speed=18+25*(player.draw||1),d=0,u=p.clone(),goal\n   const vel=v.clone().multiplyScalar(speed)\n   arch.cover=false;arch.target=null\n   for(let i=0;i<40;i++){\n     const before=u.clone(),dt=3*h\n     u.addScaledVector(vel,dt);u.y-=9.81*h*h*6;vel.y-=9.81*dt\n     let delta=u.clone().sub(before),l=delta.length()\n     let n=phys.sweepBall(before.toArray(),delta.normalize().toArray(),l,.034,ch.collider,true)\n     if(n<l-.001)u.copy(before).addScaledVector(delta,n)\n     for(let e of live){\n      let q=e.ch.feet\n      if(abs(q[0]-u.x)>3.27||abs(q[2]-u.z)>3.27)continue\n      let t=contact({base:before,end:u},null,q,e.dummy?.467:.369,.51,e.legion&&e.role===2?2.61:1.737)\n      if(t){arch.target=e;return t}\n     }\n     if(n<l-.001){\n      if(d+n<19){arch.cover=true;return u}\n      break\n     }\n     d+=l\n     if(!goal&&d>14)goal=u.clone()\n     if(d>34)break\n   }\n   return goal||u\n }\n function aimCam(dt){\n  if(!player.bow)return\n  let p=origin(),v=launchDir(),a=cam.yaw,sight=trace(p,v)\n  let side=V(cos(a),0,-sin(a)),dist=arch.focus?4.93:6.76\n  let best=-1e3,chosen\n  for(let k of [1,-1,.37,-.37]){\n    const offset=v.clone().multiplyScalar(-dist).addScaledVector(side,k*(arch.focus?1.52:1.64))\n    offset.y+=arch.focus?.768:1.18\n    const l=offset.length(),len=phys.sweepBall(p.toArray(),offset.normalize().toArray(),l,.223,ch.collider,true)\n    let score=len+.41*k\n    if(score>best){best=score;chosen=p.clone().addScaledVector(offset,max(.02,len-.1))}\n    if(k===1&&len>=l-.1)break\n  }\n  camera.position.copy(chosen)\n  let focus=p.clone().addScaledVector(v,6.9);focus.y-=.458\n  camera.lookAt(focus)\n  camera.fov=(arch.focus?39:52)-1.7*player.draw+1.61*(player.loose||0)\n  camera.updateProjectionMatrix();camera.updateMatrixWorld()\n  sight.project(camera)\n  aim.style.left=(sight.x+1)*50+'%';aim.style.top=(1-sight.y)*50+'%'\n  aim.classList.toggle('cover',arch.cover)\n  aim.classList.toggle('onTarget',!!arch.target)\n }\nEOF\nnode -r /tmp/edit.cjs <<'EOF'\nlet fs=require('fs'),s=fs.readFileSync('bows.js','utf8')\nedit('bows.js',[s.slice(s.indexOf(' function aimCam'),s.indexOf(' function enemy')),fs.readFileSync('/tmp/line15','utf8')],['const t=foes.map(e=>V(...e.ch.feet).add(V(0,1.36,0))).sort((a,b)=>a.distanceTo(p)-b.distanceTo(p))[0]',`const facing=launchDir(), rank=v=>{\n    const gap=v.clone().sub(p)\n    return gap.length()+21*(1-gap.normalize().dot(facing))\n   }\n   const t=foes.map(e=>V(...e.ch.feet).add(V(0,e.legion&&e.role===2?1.86:1.36,0))).sort((a,b)=>rank(a)-rank(b))[0]`],['-.029,-.27,.54)','-d.length()*.00283,-.27,.54)'],['let high=e===player&&ride.mounted','let high=e===player&&ride.mounted||e.legion&&e.role===2'],['let v=V(sin(cam.yaw)*cos(cam.pitch),-sin(cam.pitch),cos(cam.yaw)*cos(cam.pitch))','let v=launchDir()'])\nEOF\ncat >>riding.css <<'EOF'\n.bowSight.onTarget{border-color:#ffd869!important;box-shadow:0 0 0 2px #191c2291,0 0 8px #fff1ad}\n.bowSight.cover{border-color:#ff5235!important;background:#992311a8}\n.bowSight.cover:before{content:'×　箭路受阻';position:absolute;bottom:130%;left:50%;transform:translateX(-50%);font-size:13px;color:#fff2d9;background:#812712dc;white-space:nowrap;padding:1px 7px}\n.drawingBow :is(.trade,.seller,#prompt,.rally){display:none}\nEOF\ncd /work; timeout 18 node /tmp/run.mjs aim after",
+      "number": 52,
+      "by": "Codex"
+    },
+    {
+      "ms": 6623383,
+      "command": "exit",
+      "detail": "[\n  [ 0.00436853113358323, 2.740817387301769, 13.37791690920676 ],\n  -2.8104796820725366,\n  0.0778509806384384,\n  [ 0.2449776976219665, 6.212491765864769, 18.394002286640628 ],\n  37.3,\n  'height: 18px; width: 18px; border-color: rgb(255, 197, 89); left: 53.2458%; top: 47.8176%;',\n  false,\n  0\n]\n[\n  [ 0.00436853113358323, 2.740817387301769, 13.37791690920676 ],\n  -2.8104796820725366,\n  0.0778509806384384,\n  [ 0.2449777753242158, 6.2040786687742, 18.394002286640628 ],\n  39,\n  'height: 37px; width: 37px; border-color: rgb(255, 255, 255); left: 53.0935%; top: 47.9199%;',\n  false,\n  1\n]\n",
+      "number": 52,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6623480,
+      "command": "diff",
+      "detail": "修改 src/act/feng/bows.js，修改 src/act/feng/riding.css",
+      "number": 52,
+      "changed": [
+        {
+          "file": "src/act/feng/bows.js",
+          "op": "修改",
+          "patch": "@@ -13,10 +13,14 @@\n    canvas.dataset.bow='1'\n    let foes=war.state==='fight'?war.enemies.filter(e=>!e.dead):deck.posts\n    const p=V(...ch.feet);p.y+=ride.mounted?2.333:1.49\n-   const t=foes.map(e=>V(...e.ch.feet).add(V(0,1.36,0))).sort((a,b)=>a.distanceTo(p)-b.distanceTo(p))[0]\n+   const facing=launchDir(), rank=v=>{\n+    const gap=v.clone().sub(p)\n+    return gap.length()+21*(1-gap.normalize().dot(facing))\n+   }\n+   const t=foes.map(e=>V(...e.ch.feet).add(V(0,e.legion&&e.role===2?1.86:1.36,0))).sort((a,b)=>rank(a)-rank(b))[0]\n    if(t&&t.distanceTo(p)<40){\n     let d=t.sub(p)\n-    cam.yaw=Math.atan2(d.x,d.z);cam.pitch=clamp(Math.atan2(-d.y,hypot(d.x,d.z))-.029,-.27,.54)\n+    cam.yaw=Math.atan2(d.x,d.z);cam.pitch=clamp(Math.atan2(-d.y,hypot(d.x,d.z))-d.length()*.00283,-.27,.54)\n    }\n   }else delete canvas.dataset.bow\n   sound('gear')\n@@ -48,7 +52,7 @@\n    player.draw=min(1,player.draw+dt*1.24)\n    if(!i.attack&&!i.attackPressed){\n     const start=origin()\n-    let v=V(sin(cam.yaw)*cos(cam.pitch),-sin(cam.pitch),cos(cam.yaw)*cos(cam.pitch))\n+    let v=launchDir()\n     arrow(start,v,18+25*player.draw);player.loose=.56+player.draw*.44;sound(\"string\",.7)\n     w.arrows--;war.save();arch.fired++;arch.charging=false;arch.cd=.401;player.draw=0\n    }\n@@ -57,17 +61,63 @@\n   i.look[1]+=i.lift*dt*.551||0\n   if(arch.focus){i.look[0]*=.481;i.look[1]*=.481}\n  }\n+ function tests(){\n+  return [...deck.posts,...war.enemies,...(war.siege?.mode==='attack'?war.siege.archers:[])].filter(e=>!e.dead)\n+ }\n+ function launchDir(){\n+   const a=cam.yaw\n+   return V(sin(a)*cos(cam.pitch),-sin(cam.pitch),cos(a)*cos(cam.pitch))\n+ }\n+ // Follow the same launch point, gravity and speed as the actual shaft. Each\n+ // segment ends at the FIRST obstruction, never a reticle through a wall.\n+ function trace(p,v){\n+   let live=tests(),speed=18+25*(player.draw||1),d=0,u=p.clone(),goal\n+   const vel=v.clone().multiplyScalar(speed)\n+   arch.cover=false;arch.target=null\n+   for(let i=0;i<40;i++){\n+     const before=u.clone(),dt=3*h\n+     u.addScaledVector(vel,dt);u.y-=9.81*h*h*6;vel.y-=9.81*dt\n+     let delta=u.clone().sub(before),l=delta.length()\n+     let n=phys.sweepBall(before.toArray(),delta.normalize().toArray(),l,.034,ch.collider,true)\n+     if(n<l-.001)u.copy(before).addScaledVector(delta,n)\n+     for(let e of live){\n+      let q=e.ch.feet\n+      if(abs(q[0]-u.x)>3.27||abs(q[2]-u.z)>3.27)continue\n+      let t=contact({base:before,end:u},null,q,e.dummy?.467:.369,.51,e.legion&&e.role===2?2.61:1.737)\n+      if(t){arch.target=e;return t}\n+     }\n+     if(n<l-.001){\n+      if(d+n<19){arch.cover=true;return u}\n+      break\n+     }\n+     d+=l\n+     if(!goal&&d>14)goal=u.clone()\n+     if(d>34)break\n+   }\n+   return goal||u\n+ }\n  function aimCam(dt){\n   if(!player.bow)return\n-  let p=origin()\n-  let a=cam.yaw,v=V(sin(a)*cos(cam.pitch),-sin(cam.pitch),cos(a)*cos(cam.pitch))\n-  let offset=v.clone().multiplyScalar(arch.focus?-2.65:-6.18).add(V(cos(a)*1.38,1.11,-sin(a)*1.38))\n-  let stop=phys.sweepBall(p.toArray(),offset.clone().normalize().toArray(),offset.length(),.223,ch.collider)\n-  camera.position.copy(p).addScaledVector(offset,min(1,(stop-.1)/offset.length()))\n-  camera.lookAt(p.clone().addScaledVector(v,17))\n-  camera.fov=(arch.focus?33:51)-2.27*player.draw+1.61*(player.loose||0);camera.updateProjectionMatrix()\n-  let target=p.clone().addScaledVector(v,10);target.y-=4.91*(10/(18+25*(player.draw||1)))**2;camera.updateMatrixWorld();target.project(camera)\n-  aim.style.left=(target.x+1)*50+'%';aim.style.top=(1-target.y)*50+'%'\n+  let p=origin(),v=launchDir(),a=cam.yaw,sight=trace(p,v)\n+  let side=V(cos(a),0,-sin(a)),dist=arch.focus?4.93:6.76\n+  let best=-1e3,chosen\n+  for(let k of [1,-1,.37,-.37]){\n+    const offset=v.clone().multiplyScalar(-dist).addScaledVector(side,k*(arch.focus?1.52:1.64))\n+    offset.y+=arch.focus?.768:1.18\n+    const l=offset.length(),len=phys.sweepBall(p.toArray(),offset.normalize().toArray(),l,.223,ch.collider,true)\n+    let score=len+.41*k\n+    if(score>best){best=score;chosen=p.clone().addScaledVector(offset,max(.02,len-.1))}\n+    if(k===1&&len>=l-.1)break\n+  }\n+  camera.position.copy(chosen)\n+  let focus=p.clone().addScaledVector(v,6.9);focus.y-=.458\n+  camera.lookAt(focus)\n+  camera.fov=(arch.focus?39:52)-1.7*player.draw+1.61*(player.loose||0)\n+  camera.updateProjectionMatrix();camera.updateMatrixWorld()\n+  sight.project(camera)\n+  aim.style.left=(sight.x+1)*50+'%';aim.style.top=(1-sight.y)*50+'%'\n+  aim.classList.toggle('cover',arch.cover)\n+  aim.classList.toggle('onTarget',!!arch.target)\n  }\n  function enemy(e,d,a){\n    if(e.stun>0||war.state!=='fight'){e.draw=0;return}\n@@ -96,7 +146,7 @@\n    const tests=a.bad?[player,...war.party.ready()]:[...deck.posts,...war.enemies,...(war.siege?.mode==='attack'?war.siege.archers:[])]\n    for(let e of tests){\n     if(e.dead)continue\n-    let high=e===player&&ride.mounted\n+    let high=e===player&&ride.mounted||e.legion&&e.role===2\n     const hit=contact({base,end:p},null,e.ch.feet,e.dummy?.467:.369,high?1.29:.51,high?2.56:1.737)\n     if(!hit)continue\n     a.life=0\n",
+          "hash": "09ce79a7bb6a23bf9b6d581f10aabed92558651b512531928dedb1b3c602faa3"
+        },
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -95,3 +95,7 @@\n #gait:after{content:attr(data-side);position:absolute;left:0;top:calc(100% + 6px);white-space:nowrap;font-size:11px;color:#ffe8ab}\n .profileRide :is(#compass,.bowSight,.foeTag,.seller,.rally){display:none!important}\n .skill:not(:empty):after{display:block;content:'';width:var(--charge);height:2px;background:#ffd878;box-shadow:0 0 6px orange}\n+.bowSight.onTarget{border-color:#ffd869!important;box-shadow:0 0 0 2px #191c2291,0 0 8px #fff1ad}\n+.bowSight.cover{border-color:#ff5235!important;background:#992311a8}\n+.bowSight.cover:before{content:'×　箭路受阻';position:absolute;bottom:130%;left:50%;transform:translateX(-50%);font-size:13px;color:#fff2d9;background:#812712dc;white-space:nowrap;padding:1px 7px}\n+.drawingBow :is(.trade,.seller,#prompt,.rally){display:none}\n",
+          "hash": "672a430ac8a57a7dfc0c12726fdd8dbcc55968ca5aadc23bdd4c150928802c16"
+        }
+      ]
+    },
+    {
+      "ms": 6623538,
+      "command": "view",
+      "detail": "/tmp/afterfocus.jpg",
+      "screen": "look-73.jpg"
+    },
+    {
+      "ms": 6648039,
+      "command": "exec",
+      "detail": "cd src/act/feng; sed -i \"s/const facing=launchDir()/const facing=war.state!=='fight'\\&\\&ride.mounted?V(sin(ch.yaw),0,cos(ch.yaw)):launchDir()/;s/arch.focus?1.52:1.64/arch.focus?2.25:1.89/;s/focus.y-=.458/focus.y-=.686/\" bows.js\nsed -i 's/.drawingBow :is(.trade/.drawingBow:not(.trading) :is(.trade/' riding.css\ncat > /tmp/f15 <<'EOF'\n  let actor={x,z,root,job}\n  let leg=0,segment=0,rest=0,phase=0,walkYaw=0,first=true,prev=0\n  if(path){\n   const index=folk.length\n   segment=index%path.length\n   leg=(index*.3117)%1\n  }\n  actor.pose=(t)=>{\n   let r=x+walk*sin(t*.49),w=z,moving=!!walk\n   const dt=Math.min(.16,t-prev);prev=t\n   if(path){\n    let a=path[segment],b=path[(segment+1)%path.length]\n    let len=hypot(b[0]-a[0],b[1]-a[1])\n    rest-=dt\n    if(rest<0){\n     moving=true;leg+=dt*(job===2?1.42:1.131)/len;phase+=dt*5.54\n     if(leg>=1){leg=0;rest=job===2?.66:1.65;segment=(segment+1)%path.length;a=b}\n     else walkYaw=Math.atan2(b[0]-a[0],b[1]-a[1])\n    }\n    r=a[0]+leg*(b[0]-a[0]);w=a[1]+leg*(b[1]-a[1])\n    let dx=r-ch.feet[0],dz=w-ch.feet[2],d=hypot(dx,dz)\n    if(d<1.72&&d>.001){r+=dx/d*(1.72-d);w+=dz/d*(1.72-d)}\n   }\n   let b=H(r,w)\n   let yaw=path&&moving?walkYaw:walk?Math.sign(cos(t*.49))*PI/2:job===4?PI:Math.atan2(ch.feet[0]-r,ch.feet[2]-w)\n   root.rotation.y=first?yaw:root.rotation.y+Math.atan2(sin(yaw-root.rotation.y),cos(yaw-root.rotation.y))*sat(dt*9);first=false\n   root.position.set(r,b,w)\n   root.visible=hypot(ch.feet[0]-r,ch.feet[2]-w)<(path?32:52)\nEOF\ncat >/tmp/15.cjs <<'EOF'\nrequire('/tmp/edit.cjs')\nlet fs=require('fs'),r=x=>fs.readFileSync(x,'utf8'),f=r('folk.js'),a=r('atlas.js')\nedit('folk.js',['walk=0){','walk=0,path=null){'],[f.slice(f.indexOf('  let actor='),f.indexOf('   if(!root.visible')),r('/tmp/f15')],['let swing=walk?.431*sin(t*5)','let swing=moving?.431*sin(path?phase:t*5)'],['return {ranger,cook,draw','return {ranger,cook,local,folk,draw'])\nedit('atlas.js',[\"import {cottage}\",\"import {borough} from './borough.js'\\nimport {cottage}\"],[a.slice(a.indexOf(' for(let t of [towns[1]'),a.indexOf(' const size=490')),` for(let [id,x,z,rot] of [[1,-8,11,0],[1,9,18,.14],[2,-8,15,-.31],[2,8,14,.39],[2,11,-1,-.26]]){\n   const t=towns[id],u=t.x+x,v=t.z+z,y=H(u,v)\n   cottage(world,u,y,v,rot);land.collide(u,y-.5,v,6.15,5,4.7,rot)\n }\n bake(world)\n state.life=borough(scene,land,ch,party.folk,war)\n`],['西山盐庄','盐田 · 领盐换货'],['矿工聚落','熔炉 · 赤铜锻剑'],['边境营地','猎营 · 斥候清道'])\nedit('valley.js',[\"import {meshOf}\", \"import {roads,towns} from './borough.js'\\nimport {meshOf}\"],['const trail=(x,z)=>min(abs','const trail=(x,z)=>min(roads(x,z),abs'],[\"  {type:'flat',at:[0,0]\",\"  ...[1,2,4].map((i,j)=>({type:'flat',at:towns[i],r:29,h:[.26,1.3,1][j],edge:9})),\\n  {type:'flat',at:[0,0]\"],[\"if((x>18\",\"if(towns.some(([u,v])=>hypot(u-x,v-z)<18)||roads(x,z)<2.36||(x>18\"],[\"if(z>59&&z<117)\",\"if(z>59&&z<117)\"])\nedit('ride.js',['  land.update(time,camera);','  map.life(time);land.update(time,camera);'])\nEOF\nnode /tmp/15.cjs\ncd /work; node /kit/build.mjs; timeout 19 node /tmp/run.mjs aim aft2",
+      "number": 53,
+      "by": "Codex"
+    },
+    {
+      "ms": 6658022,
+      "command": "exit",
+      "detail": "play.html ready 15993108 bytes\n[\n  [ 0.004376324852019407, 2.740826305171029, 13.377900602588852 ],\n  0.17569294863794305,\n  0.2762829779769728,\n  [ 1.2795582623176966, 7.15804494313265, 8.419460128508007 ],\n  37.3,\n  'height: 18px; width: 18px; border-color: rgb(255, 197, 89); left: 47.3843%; top: 43.4665%;',\n  false,\n  0\n]\n[\n  [ 0.004376324852019407, 2.740826305171029, 13.377900602588852 ],\n  0.17569294863794305,\n  0.2762829779769728,\n  [ 1.2795579097551197, 7.149989482295112, 8.419460128508007 ],\n  39,\n  'height: 37px; width: 37px; border-color: rgb(255, 255, 255); left: 47.507%; top: 43.773%;',\n  false,\n  1\n]\n",
+      "number": 53,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6658133,
+      "command": "diff",
+      "detail": "修改 src/act/feng/atlas.js，修改 src/act/feng/bows.js，修改 src/act/feng/folk.js，修改 src/act/feng/ride.js，修改 src/act/feng/riding.css，修改 src/act/feng/valley.js",
+      "number": 53,
+      "changed": [
+        {
+          "file": "src/act/feng/atlas.js",
+          "op": "修改",
+          "patch": "@@ -1,10 +1,11 @@\n import {T,V,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,tau,sin,cos,hypot,abs} from './form.js'\n+import {borough} from './borough.js'\n import {cottage} from './valley.js'\n import {seededRange} from '../random.js'\n const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)\n export function atlas(base,env,battle){\n  const {ch,cam,canvas,store,phys}=base,{land,scene,hud,ride,sound}=env,{war}=battle,{wallet:w,party}=war,{H}=land\n- const towns=[['风车驿',0,10,'兵粮集市'],['盐岬镇',-64,49,'西山盐庄'],['铜泉寨',61,-55,'矿工聚落'],['烬石堡',48,74,'鸦军要塞'],['鹿铃哨',-64,-72,'边境营地']].map(([name,x,z,desc],id)=>({name,x,z,id,desc}))\n+ const towns=[['风车驿',0,10,'兵粮集市'],['盐岬镇',-64,49,'盐田 · 领盐换货'],['铜泉寨',61,-55,'熔炉 · 赤铜锻剑'],['烬石堡',48,74,'鸦军要塞'],['鹿铃哨',-64,-72,'猎营 · 斥候清道']].map(([name,x,z,desc],id)=>({name,x,z,id,desc}))\n  const units=[['鸦旗巡队',-7,-30,1],['渡口游兵',-47,8,1],['青麓卫队',-18,43,0],['南路驿队',32,-52,0]].map(([name,x,z,bad],id)=>({name,x,z,bad,id,unit:true,down:0}))\n  let state={active:false,clock:8,sites:towns,units,choice:towns[0],march:false,me:{x:0,z:0},remainder:0,notice:'',event:null}\n  let old={}\n@@ -13,16 +14,12 @@\n  let cx=board.getContext('2d'),paper=document.createElement('canvas'),pc=paper.getContext('2d')\n  let width,height,scale,ox,oy,hover=null,dirty=false,last=0\n  const world=group(scene),rng=seededRange(283)\n- for(let t of [towns[1],towns[2],towns[4]]){\n-   for(let i of [-1,1]){\n-    let x=t.x+7*i,z=t.z+5,y=H(x,z)\n-    cottage(world,x,y,z,0);land.collide(x,y-.5,z,6.15,5,4.7)\n-   }\n-   let p=group(world,t.x+3,H(t.x+3,t.z),t.z)\n-   rod(p,0x694732,[0,0,0],[0,6.7,0],.11)\n-   box(p,0x1b6863,.91,5.6,0,1.88,1.45,.047);box(p,gold,.87,5.63,0,.65,.65,.09,0,0,.785)\n+ for(let [id,x,z,rot] of [[1,-8,11,0],[1,9,18,.14],[2,-8,15,-.31],[2,8,14,.39],[2,11,-1,-.26]]){\n+   const t=towns[id],u=t.x+x,v=t.z+z,y=H(u,v)\n+   cottage(world,u,y,v,rot);land.collide(u,y-.5,v,6.15,5,4.7,rot)\n  }\n  bake(world)\n+ state.life=borough(scene,land,ch,party.folk,war)\n  const size=490\n  paper.width=paper.height=size\n  // Bake elevation, sun incidence, contours and tree engravings from the same relief as the horse.\n",
+          "hash": "03b091f6811b05d8465821c44cf9c6be89d88a7f06e7c236ee99adb5aca8137d"
+        },
+        {
+          "file": "src/act/feng/bows.js",
+          "op": "修改",
+          "patch": "@@ -13,7 +13,7 @@\n    canvas.dataset.bow='1'\n    let foes=war.state==='fight'?war.enemies.filter(e=>!e.dead):deck.posts\n    const p=V(...ch.feet);p.y+=ride.mounted?2.333:1.49\n-   const facing=launchDir(), rank=v=>{\n+   const facing=war.state!=='fight'&&ride.mounted?V(sin(ch.yaw),0,cos(ch.yaw)):launchDir(), rank=v=>{\n     const gap=v.clone().sub(p)\n     return gap.length()+21*(1-gap.normalize().dot(facing))\n    }\n@@ -102,7 +102,7 @@\n   let side=V(cos(a),0,-sin(a)),dist=arch.focus?4.93:6.76\n   let best=-1e3,chosen\n   for(let k of [1,-1,.37,-.37]){\n-    const offset=v.clone().multiplyScalar(-dist).addScaledVector(side,k*(arch.focus?1.52:1.64))\n+    const offset=v.clone().multiplyScalar(-dist).addScaledVector(side,k*(arch.focus?2.25:1.89))\n     offset.y+=arch.focus?.768:1.18\n     const l=offset.length(),len=phys.sweepBall(p.toArray(),offset.normalize().toArray(),l,.223,ch.collider,true)\n     let score=len+.41*k\n@@ -110,7 +110,7 @@\n     if(k===1&&len>=l-.1)break\n   }\n   camera.position.copy(chosen)\n-  let focus=p.clone().addScaledVector(v,6.9);focus.y-=.458\n+  let focus=p.clone().addScaledVector(v,6.9);focus.y-=.686\n   camera.lookAt(focus)\n   camera.fov=(arch.focus?39:52)-1.7*player.draw+1.61*(player.loose||0)\n   camera.updateProjectionMatrix();camera.updateMatrixWorld()\n",
+          "hash": "31ade5e62579c28e509dd657528ac6934c2d8d27c1b67f8eb2a31256ed8f741b"
+        },
+        {
+          "file": "src/act/feng/folk.js",
+          "op": "修改",
+          "patch": "@@ -26,7 +26,7 @@\n   collide(x,y-.3,z,3.12,1.36,1.36)\n  }\n  market(-6.68,10.316,0x19595a);market(6.21,18.66,red)\n- function local(x,z,color,job,walk=0){\n+ function local(x,z,color,job,walk=0,path=null){\n   const root=group(scene),trunk=group(root),head=group(trunk,0,1.47,0)\n   const arms=[],legs=[],goods=group(trunk)\n   loft(trunk,color,[[.644,.277,.185],[.974,.208,.157],[1.297,.282,.189],[1.447,.144,.121]])\n@@ -66,15 +66,38 @@\n    arms.push({s,sleeve,fore,hand:bake(hand)})\n   }\n   let actor={x,z,root,job}\n+  let leg=0,segment=0,rest=0,phase=0,walkYaw=0,first=true,prev=0\n+  if(path){\n+   const index=folk.length\n+   segment=index%path.length\n+   leg=(index*.3117)%1\n+  }\n   actor.pose=(t)=>{\n-   let r=x+walk*sin(t*.49),b=H(r,z)\n-   let yaw=walk?Math.sign(cos(t*.49))*PI/2:job===4?PI:Math.atan2(ch.feet[0]-r,ch.feet[2]-z)\n-   root.rotation.y=yaw;root.position.set(r,b,z);root.visible=hypot(ch.feet[0]-r,ch.feet[2]-z)<59\n+   let r=x+walk*sin(t*.49),w=z,moving=!!walk\n+   const dt=Math.min(.16,t-prev);prev=t\n+   if(path){\n+    let a=path[segment],b=path[(segment+1)%path.length]\n+    let len=hypot(b[0]-a[0],b[1]-a[1])\n+    rest-=dt\n+    if(rest<0){\n+     moving=true;leg+=dt*(job===2?1.42:1.131)/len;phase+=dt*5.54\n+     if(leg>=1){leg=0;rest=job===2?.66:1.65;segment=(segment+1)%path.length;a=b}\n+     else walkYaw=Math.atan2(b[0]-a[0],b[1]-a[1])\n+    }\n+    r=a[0]+leg*(b[0]-a[0]);w=a[1]+leg*(b[1]-a[1])\n+    let dx=r-ch.feet[0],dz=w-ch.feet[2],d=hypot(dx,dz)\n+    if(d<1.72&&d>.001){r+=dx/d*(1.72-d);w+=dz/d*(1.72-d)}\n+   }\n+   let b=H(r,w)\n+   let yaw=path&&moving?walkYaw:walk?Math.sign(cos(t*.49))*PI/2:job===4?PI:Math.atan2(ch.feet[0]-r,ch.feet[2]-w)\n+   root.rotation.y=first?yaw:root.rotation.y+Math.atan2(sin(yaw-root.rotation.y),cos(yaw-root.rotation.y))*sat(dt*9);first=false\n+   root.position.set(r,b,w)\n+   root.visible=hypot(ch.feet[0]-r,ch.feet[2]-w)<(path?32:52)\n    if(!root.visible)return\n    trunk.rotation.z=.029*sin(t*3.2+z);trunk.rotation.y=.085*sin(t*1.231+z)\n    trunk.position.y=.017*cos(t*3+z)\n    arms.forEach(({s,fore,sleeve,hand},i)=>{\n-    let swing=walk?.431*sin(t*5)*s:.034*sin(t*2.27+z)*s\n+    let swing=moving?.431*sin(path?phase:t*5)*s:.034*sin(t*2.27+z)*s\n     legs[i].rotation.x=swing\n     let upper=[.233*s,1.326,0],el=[.321*s,1.045,.078+swing*.32],end=[s*.264,.891,.296+swing*.41]\n     if(job===0&&s===1&&cos(t*1.49)>.15){el=[.473,1.399,.165];end=[.53+.144*sin(t*9),1.657,.175]}\n@@ -94,5 +117,5 @@\n  box(stall,ink,-8.25,a+.786,28.52,.806,.226,.487)\n  collide(-8.25,a,28.52,.75,.89,.614)\n  bake(stall)\n- return {ranger,cook,draw(t){for(let f of folk)f.pose(t)}}\n+ return {ranger,cook,local,folk,draw(t){for(let f of folk)f.pose(t)}}\n }\n",
+          "hash": "fbe19bc6634b99ef93fde71ff117a27efab1206d7ea4aa7b4967c25d8b17c515"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -226,7 +226,7 @@\n   fort.counter.view();cmd.view()\n   if(slowed)horse.root.visible=true\n   sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n-  land.update(time,camera);hudStep(x,z)\n+  map.life(time);land.update(time,camera);hudStep(x,z)\n   if(battle.marked||battle.war.state==='fight')$('prompt').textContent=''\n   battle.draw(time,dt);fort.draw(time,dt)\n   corps.draw(time);renderer.render(scene,camera)\n",
+          "hash": "41a9ff7561c37bd2fd3a651f5c2ae1773229610225e2f37e1bb6a7e7ee1fbb55"
+        },
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -98,4 +98,4 @@\n .bowSight.onTarget{border-color:#ffd869!important;box-shadow:0 0 0 2px #191c2291,0 0 8px #fff1ad}\n .bowSight.cover{border-color:#ff5235!important;background:#992311a8}\n .bowSight.cover:before{content:'×　箭路受阻';position:absolute;bottom:130%;left:50%;transform:translateX(-50%);font-size:13px;color:#fff2d9;background:#812712dc;white-space:nowrap;padding:1px 7px}\n-.drawingBow :is(.trade,.seller,#prompt,.rally){display:none}\n+.drawingBow:not(.trading) :is(.trade,.seller,#prompt,.rally){display:none}\n",
+          "hash": "138834d1a3fc8d25e847a64f41160ee011d34149970d593b3158ace614a00726"
+        },
+        {
+          "file": "src/act/feng/valley.js",
+          "op": "修改",
+          "patch": "@@ -4,10 +4,11 @@\n import {keep} from './keep.js'\n import {roadMap} from './road.js'\n import {village} from './village.js'\n+import {roads,towns} from './borough.js'\n import {meshOf} from '../terrain.js'\n const homes=[[16,36,-.55],[32,43,.21],[21,54,-.29],[-17,65,.5],[-26,46,-.7]]\n const hill=[48,105]\n-const trail=(x,z)=>min(abs(x-path(z)),max(abs(x+7*sin(z*.04)),abs(z-26)-12),max(abs(z-34-.2*x),abs(x-12)-20))\n+const trail=(x,z)=>min(roads(x,z),abs(x-path(z)),max(abs(x+7*sin(z*.04)),abs(z-26)-12),max(abs(z-34-.2*x),abs(x-12)-20))\n const path=z=>sat(z/42)*(18+z*.132)+sin(z*.124)*2.6\n export function shapeValley(spec){\n  let floor=spec.pieces[0]\n@@ -16,6 +17,7 @@\n   {type:'plateau',at:hill,r:49,h:9,edge:31},\n   ...[[109,-60],[-90,93],[-101,15],[85,28],[30,-120],[-110,-103],[107,149]].map((at,i)=>({type:'plateau',at,r:43,h:10+i%4*2,edge:40})),\n   ...homes.map(([x,z])=>({type:'flat',at:[x,z],r:13,h:.12,edge:9})),\n+  ...[1,2,4].map((i,j)=>({type:'flat',at:towns[i],r:29,h:[.26,1.3,1][j],edge:9})),\n   {type:'flat',at:[0,0],r:32,h:3.6,edge:28},\n   {type:'flat',at:[-9,27],r:13,h:.57,edge:7},\n   {type:'flat',at:[9,44],r:13,h:.12,edge:7}\n@@ -188,7 +190,7 @@\n  }\n  for(let i=0;i<289;i++){\n    let x=rng(-169,165),z=rng(-166,166)\n-   if((x>18&&x<103&&z>-36&&z<19)||(x>-19&&x<40&&z>12&&z<48)||hypot(x,z)<22||abs(x-path(z))<6||homes.some(([a,b])=>hypot(a-x,b-z)<9)||hypot(x-48,z-105)<30)continue\n+   if(towns.some(([u,v])=>hypot(u-x,v-z)<18)||roads(x,z)<2.36||(x>18&&x<103&&z>-36&&z<19)||(x>-19&&x<40&&z>12&&z<48)||hypot(x,z)<22||abs(x-path(z))<6||homes.some(([a,b])=>hypot(a-x,b-z)<9)||hypot(x-48,z-105)<30)continue\n    tree(x,z,rng(4.67,13.1),rng()<.16)\n  }\n  for(let [x,z,h] of [[13,-3,8.6],[-9,13,8],[-14,21,6.3],[-21,18,9.1],[36,34,6.73]])tree(x,z,h,true)\n",
+          "hash": "8c4a65a757d2317c8339c9f252d5f4c042bb19969a79dcf28dd9f83afe45b841"
+        }
+      ]
+    },
+    {
+      "ms": 6658190,
+      "command": "view",
+      "detail": "/tmp/aft2focus.jpg",
+      "screen": "look-74.jpg"
+    },
+    {
+      "ms": 6701290,
+      "command": "exec",
+      "detail": "cd src/act/feng; cat >/tmp/business <<'EOF'\n const work=['护送盐车　赏银 46','盐畦收成　取盐 2 袋','炉火锻脊剑　2 赤铜＋6 银','堡仓军需　领取粮 4、箭 12','斥候清道　1 粮 · 两队退避 6 时']\n const buildings=['驿市','晒盐埠','冶铸坊','军需库','猎哨']\n function job(){\n  let id=local.id,last=run.shifts[id]??-24\n  if(id===0){\n    if(run.escort)return '运往盐岬镇'\n    run.escort=1;run.cart=60;run.open=false\n    return '护送盐车 · M 选盐岬镇'\n  }\n  if(id===2){\n    if(run.blade)return '已装备锻脊剑'\n    if(w.coins<6||run.cargo[1]<2)return '先买两袋赤铜，另付 6 银'\n    run.cargo[1]-=2;w.coins-=6;run.blade=true;equip();return '锻造完成 · 剑伤 +1'\n  }\n  if(map.clock-last<6)return '还需 '+Math.ceil(6-map.clock+last)+' 时'\n  if(id===1){\n    if(run.cargo.reduce((a,b)=>a+b)>7)return '请空出两格货袋'\n    run.cargo[0]+=2\n  }\n  if(id===3){w.food+=4;w.arrows+=12}\n  if(id===4){\n    if(w.food<1)return '缺少口粮'\n    w.food--\n    for(let u of map.units)if(u.bad)u.down=max(u.down,map.clock+6)\n  }\n  run.shifts[id]=map.clock\n  return ['','细盐入袋 · 可运往铜泉寨','','军需已发','斥候出发 · 道路肃清'][id]\n }\nEOF\ncat >/tmp/lights <<'EOF'\n let elapsed=0\n const sky=land.sky.material.uniforms\n const dawn=new T.Color(0xffcd90),day=new T.Color(0xfff4cf),dusk=new T.Color(0xff995a)\n const mist=new T.Color(0xf8d5ac),blueFog=new T.Color(0xaccada)\n function weather(t,x,y,z){\n  const hours=map.clock%24,phase=(hours-6)*PI/12\n  const height=sat(sin(phase)),low=1-height,west=hours>12\n  const warmth=low*.75+.15,broad=hours<6||hours>19\n  sun.color.copy(day).lerp(west?dusk:dawn,warmth)\n  sun.intensity=broad?1.23:3.25+height*.65\n  sky.sun.value.set(cos(phase),.21+height*.392,.42).normalize()\n  sky.haze.value=warmth;sky.time.value=t\n  sky.dark.value=broad?.57:0\n  sun.position.set(x+cos(phase)*27,y+12+height*19,z+12.5)\n  skyLight.intensity=broad?.86:1.65\n  scene.fog.color.copy(blueFog).lerp(mist,broad?.14:low*.55)\n  if(broad)scene.fog.color.multiplyScalar(.457)\n  scene.fog.density=.00566+.00045*low\n }\nEOF\ncat >/tmp/sky <<'EOF'\nfunction skyDome(scene){\n const sky=put(scene,new T.Mesh(new T.SphereGeometry(580,36,18),new T.ShaderMaterial({\n side:T.BackSide,depthWrite:false,uniforms:{sun:{value:V(1,.3,.4)},haze:{value:0},time:{value:0},dark:{value:0}},\n vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',\n fragmentShader:`varying vec3 dir;uniform vec3 sun;uniform float haze,time,dark;\n float hill(vec2 v){return sin(v.x+sin(v.y*1.4)+cos(v.x*.47+v.y))+cos(v.y+cos(v.x*.7))*.84;}\n void main(){\n vec3 v=normalize(dir);\n float h=max(v.y,0.),d=distance(v,sun);\n vec3 dusk=mix(vec3(.86,.86,.73),vec3(1.09,.616,.333),haze);\n vec3 sky=mix(dusk,vec3(.148,.424,.666),smoothstep(-.094,.465,h));\n sky=mix(sky,vec3(.033,.137,.35),smoothstep(.27,.91,h));\n vec2 w=v.xz/max(.049,h)*vec2(1.91,4.74)+vec2(.013*time,1.);\n float f=hill(w)+.459*hill(w*2.51)+.16*hill(w*6.);\n float cloud=smoothstep(.467,1.125,f)*smoothstep(.075,.273,h);\n sky=mix(sky,mix(vec3(.58,.68,.755),vec3(1.36,1.135,.876),smoothstep(.476,1.636,f)),cloud*.842);\n sky+=vec3(.976,.523,.254)*exp(-d*3.95)+vec3(.111,.081,.041)/(.057+d*d*17.);\n sky=mix(sky,vec3(2.,1.62,.915),1.-smoothstep(.042,.046,d));\n gl_FragColor=vec4(sky*(1.-dark),1.);\n #include <colorspace_fragment>\n }`\n })))\n sky.renderOrder=-10\n return sky\n}\nEOF\ncat >/tmp/polish15.cjs <<'EOF'\nrequire('/tmp/edit.cjs')\nconst fs=require('fs'),r=n=>fs.readFileSync(n,'utf8'),v=r('valley.js'),t=r('trade.js')\nedit('trade.js',['open:false,cargo','open:false,shifts:{},cargo'],['function deal(n){',r('/tmp/business')+' function deal(n){'],['cart:run.cart','shifts:run.shifts,cart:run.cart'],[t.slice(t.indexOf('    if(run.escort)return'),t.indexOf('   }else if(n===9)')),'    msg=run.note=job()\\n'],[\"  local=map.sites.find(t=>t.id!==3&&hypot(t.x-ch.feet[0],t.z-ch.feet[2])<13.4)\",`  local=map.sites.find(t=>t.id===3?war.siege?.owned&&war.siege.mode==='idle'&&hypot(48-ch.feet[0],101-ch.feet[2])<15:hypot(t.x-ch.feet[0],t.z-ch.feet[2])<13.4)\n  if(!run.open)run.note=''`],[\"(local?'G 商行':'')\",\"(local?'G '+buildings[local.id]+' · 商行':'')\"],[\"  if(local.id===0)rows.push('<span>8　护送至盐岬镇　赏银 46</span>')\",`  rows.push('<span class=\"work\">8　'+work[local.id]+'</span>')`],[\"local.name+' · 行商\",\"local.name+' · '+buildings[local.id]+'\"],[\"<small>G 离开　　M 选城行军</small>\",\"<small>'+(run.note||'G 离开　　M 选城行军')+'</small>\"])\nedit('counter.js',['{cargo:[0,0,0]','{shifts:{},cargo:[0,0,0]'])\nedit('valley.js',[v.slice(v.indexOf('function skyDome'),v.indexOf('const wood=')),r('/tmp/sky')],['return {H,collide,map,fort,update','return {H,collide,map,fort,sky,update'],['rng(15,46)+j*29','rng(19,48)+j*33'],['   if(c[1]>63)faces(p,0xe6dfcb,[c,[b[0]*.39+c[0]*.61,c[1]*.77,b[2]*.39+c[2]*.61],f].map(v=>[v[0]*.989,v[1],v[2]*.989]))',`   if(c[1]>46){\n    let lip=(u,v,k)=>u.map((h,i)=>(h*(1-k)+v[i]*k)*.986)\n    const g=lip(c,b,.31),h=lip(f,e,.54),m=lip(c,f,.53)\n    faces(p,j?0xf2dfcf:0xd5e0e1,[lip(c,c,0),g,m,m,g,h,m,h,lip(f,f,0)])\n   }`],[' let clouds=group(scene)',` // Tree-scale silhouettes bridge the valley rim and distant snow.\n let rim=group(scene)\n for(let j=0;j<1130;j++){\n   let a=rng(0,6.284),r=rng(128,192),x=sin(a)*r,z=cos(a)*r\n   let y=H(max(-170,min(170,x)),max(-170,min(170,z))),h=rng(4,15)+sin(a*7)*2\n   let w=h*.244,c=j%2?0x265051:0x314f43\n   faces(rim,c,[[x-w,y-1,z],[x,y+h,z],[x+w,y-1,z],[x,y-1,z-w],[x,y+h,z],[x,y-1,z+w]])\n }\n bake(rim,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),false)\n let clouds=group(scene)`],['opacity:.42,depthWrite:false','opacity:.175,depthWrite:false'])\nedit('ride.js',[\" scene.add(new T.HemisphereLight(0xddeaff,0xa18683,1.49))\",\" const skyLight=new T.HemisphereLight(0xd0e6ff,0xa78991,1.61);scene.add(skyLight)\"],[' const tent=battle.log=',r('/tmp/lights')+' const tent=battle.log='],['sun.position.set(x+22,y+26,z-24);','weather(time,x,y,z);'],[\"$('place').textContent=hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':'赤鬃谷'\",`let town=map.sites.find(t=>hypot(t.x-x,t.z-z)<(t.id===0?17:20))\n  $('place').textContent=town?.name||(hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':hypot(x-59,z+6)<32?'赤原古道':'赤鬃谷')`])\nedit('bows.js',['arch.focus?2.25:1.89','arch.focus?2.93:1.89'])\nEOF\nnode /tmp/polish15.cjs\necho '.shopFront .work{color:#ffd17d;background:#cea35624;padding:1px 6px}.shopFront{max-height:73vh;overflow:hidden}.drawingBow:not(.trading) .trade{display:none}' >>riding.css\ncd /work;node /kit/build.mjs",
+      "number": 54,
+      "by": "Codex"
+    },
+    {
+      "ms": 6701798,
+      "command": "exit",
+      "detail": "play.html ready 15998932 bytes\n",
+      "number": 54,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6701906,
+      "command": "diff",
+      "detail": "修改 src/act/feng/bows.js，修改 src/act/feng/counter.js，修改 src/act/feng/ride.js，修改 src/act/feng/riding.css，修改 src/act/feng/trade.js，修改 src/act/feng/valley.js",
+      "number": 54,
+      "changed": [
+        {
+          "file": "src/act/feng/bows.js",
+          "op": "修改",
+          "patch": "@@ -102,7 +102,7 @@\n   let side=V(cos(a),0,-sin(a)),dist=arch.focus?4.93:6.76\n   let best=-1e3,chosen\n   for(let k of [1,-1,.37,-.37]){\n-    const offset=v.clone().multiplyScalar(-dist).addScaledVector(side,k*(arch.focus?2.25:1.89))\n+    const offset=v.clone().multiplyScalar(-dist).addScaledVector(side,k*(arch.focus?2.93:1.89))\n     offset.y+=arch.focus?.768:1.18\n     const l=offset.length(),len=phys.sweepBall(p.toArray(),offset.normalize().toArray(),l,.223,ch.collider,true)\n     let score=len+.41*k\n",
+          "hash": "ebaa4f76907b5109c0827bca2bd69d6d2e2ce29789fd94bfa51e9b03394091c5"
+        },
+        {
+          "file": "src/act/feng/counter.js",
+          "op": "修改",
+          "patch": "@@ -17,7 +17,7 @@\n   for(let e of party.allies){e.model.root.visible=false;e.ch.collider.setEnabled(false)}\n   party.allies.splice(0);party.cmd.clear();party.cmd.set(false)\n   Object.assign(w,{coins:42,arrows:24,food:6,wins:0,losses:0})\n-  Object.assign(war.kit,{cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,cart:60,delivered:0})\n+  Object.assign(war.kit,{shifts:{},cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,cart:60,delivered:0})\n   war.kit.equip();map.clock=8;map.remainder=0;map.units.forEach(e=>e.down=0)\n   war.reset();map.event=null\n   if(!ride.mounted)ride.mount.collider.setEnabled(false)\n",
+          "hash": "55dd2b65cb68a401e5cd9f3b8d9f2b2ef50950d59b51d941d5c2ad5adc327f66"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -28,7 +28,7 @@\n  }\n  addEventListener('resize',resize);resize()\n  scene.fog=new T.FogExp2(0xb9d2df,.00685)\n- scene.add(new T.HemisphereLight(0xddeaff,0xa18683,1.49))\n+ const skyLight=new T.HemisphereLight(0xd0e6ff,0xa78991,1.61);scene.add(skyLight)\n  const sun=put(scene,new T.DirectionalLight(0xffdfad,3.47),30,23,12)\n  scene.add(sun.target);sun.castShadow=true\n  Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:92})\n@@ -72,7 +72,8 @@\n   $('rail').firstChild.style.width=(v*100/15)+'%'\n   let nearby=!ride.mounted&&barn.canRide(),act=ride.mounted?'下马':nearby?'上马':'唤马'\n   input.showAct(act)\n-  $('place').textContent=hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':'赤鬃谷'\n+  let town=map.sites.find(t=>hypot(t.x-x,t.z-z)<(t.id===0?17:20))\n+  $('place').textContent=town?.name||(hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':hypot(x-59,z+6)<32?'赤原古道':'赤鬃谷')\n   $('gait').dataset.side=ride.mounted?(ride.profile===2?'R　追尾视角':ride.profile?'R　换侧':'R　侧骑视角'):''\n   if(!ride.mounted){\n     $('mode').textContent=ch.crouch?'潜 行':ch.anim.speed>6?'奔 跑':'步 行'\n@@ -95,6 +96,25 @@\n  const market=trade(base,{land,hud,scene,sound,hero},battle,map)\n  const fort=battle.war.siege=siege(base,{land,scene,hud,sound,ride,camera},battle,map)\n  const corps=muster(base,{scene,land,ride,sound,hud,camera},battle,map)\n+ let elapsed=0\n+ const sky=land.sky.material.uniforms\n+ const dawn=new T.Color(0xffcd90),day=new T.Color(0xfff4cf),dusk=new T.Color(0xff995a)\n+ const mist=new T.Color(0xf8d5ac),blueFog=new T.Color(0xaccada)\n+ function weather(t,x,y,z){\n+  const hours=map.clock%24,phase=(hours-6)*PI/12\n+  const height=sat(sin(phase)),low=1-height,west=hours>12\n+  const warmth=low*.75+.15,broad=hours<6||hours>19\n+  sun.color.copy(day).lerp(west?dusk:dawn,warmth)\n+  sun.intensity=broad?1.23:3.25+height*.65\n+  sky.sun.value.set(cos(phase),.21+height*.392,.42).normalize()\n+  sky.haze.value=warmth;sky.time.value=t\n+  sky.dark.value=broad?.57:0\n+  sun.position.set(x+cos(phase)*27,y+12+height*19,z+12.5)\n+  skyLight.intensity=broad?.86:1.65\n+  scene.fog.color.copy(blueFog).lerp(mist,broad?.14:low*.55)\n+  if(broad)scene.fog.color.multiplyScalar(.457)\n+  scene.fog.density=.00566+.00045*low\n+ }\n  const tent=battle.log=encamp(base,battle,map,market,fort,sound)\n  function step(i){\n   phys.step(DT)\n@@ -225,7 +245,7 @@\n   hud.classList.toggle('profileRide',!!ride.profile)\n   fort.counter.view();cmd.view()\n   if(slowed)horse.root.visible=true\n-  sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n+  weather(time,x,y,z);sun.target.position.set(x,y,z)\n   map.life(time);land.update(time,camera);hudStep(x,z)\n   if(battle.marked||battle.war.state==='fight')$('prompt').textContent=''\n   battle.draw(time,dt);fort.draw(time,dt)\n",
+          "hash": "7494dad131d45e1b127097b30a9dab8067f7f8b9d3c851af677507a783721734"
+        },
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -99,3 +99,4 @@\n .bowSight.cover{border-color:#ff5235!important;background:#992311a8}\n .bowSight.cover:before{content:'×　箭路受阻';position:absolute;bottom:130%;left:50%;transform:translateX(-50%);font-size:13px;color:#fff2d9;background:#812712dc;white-space:nowrap;padding:1px 7px}\n .drawingBow:not(.trading) :is(.trade,.seller,#prompt,.rally){display:none}\n+.shopFront .work{color:#ffd17d;background:#cea35624;padding:1px 6px}.shopFront{max-height:73vh;overflow:hidden}.drawingBow:not(.trading) .trade{display:none}\n",
+          "hash": "1d71cef286efa28697daf9512553ca4e639b9d3f128dd0b01decdaa9d5da8793"
+        },
+        {
+          "file": "src/act/feng/trade.js",
+          "op": "修改",
+          "patch": "@@ -3,14 +3,14 @@\n  const {war}=battle,{wallet:w}=war,{ch,store}=base\n  const el=cls=>{let n=document.createElement('div');n.className=cls;hud.append(n);return n}\n  const panel=el('shopFront'),sign=el('shopKey')\n- const run={open:false,cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,delivered:0,cart:60}\n+ const run={open:false,shifts:{},cargo:[0,0,0],escort:0,blade:false,coat:false,bow:false,delivered:0,cart:60}\n  try{Object.assign(run,JSON.parse(store.getItem('feng.trade')||'{}'));run.open=false}catch{}\n  const goods=['细盐','赤铜','麦酒'],prices=[[8,8,3],[3,12,10],[14,3,7],[12,11,11],[10,10,6]]\n  const stations=['盐岬镇','铜泉寨','鹿铃哨','风车驿','风车驿']\n  const fees=[22,28,24],gear=['锻脊剑 · 斩伤 +1','环片甲 · 减伤 35%','角木弓 · 箭伤 +1']\n  let local,rows=[],hidden=false\n  function stock(){\n-  try{store.setItem('feng.trade',JSON.stringify({cargo:run.cargo,escort:run.escort,blade:run.blade,coat:run.coat,bow:run.bow,delivered:run.delivered,cart:run.cart}))}catch{}\n+  try{store.setItem('feng.trade',JSON.stringify({cargo:run.cargo,escort:run.escort,blade:run.blade,coat:run.coat,bow:run.bow,delivered:run.delivered,shifts:run.shifts,cart:run.cart}))}catch{}\n  }\n  function equip(){\n   war.kit=run\n@@ -20,6 +20,34 @@\n   hero.shield.scale.setScalar(run.coat?1.135:1)\n  }\n  function save(){stock();map.save()}\n+  const work=['护送盐车　赏银 46','盐畦收成　取盐 2 袋','炉火锻脊剑　2 赤铜＋6 银','堡仓军需　领取粮 4、箭 12','斥候清道　1 粮 · 两队退避 6 时']\n+ const buildings=['驿市','晒盐埠','冶铸坊','军需库','猎哨']\n+ function job(){\n+  let id=local.id,last=run.shifts[id]??-24\n+  if(id===0){\n+    if(run.escort)return '运往盐岬镇'\n+    run.escort=1;run.cart=60;run.open=false\n+    return '护送盐车 · M 选盐岬镇'\n+  }\n+  if(id===2){\n+    if(run.blade)return '已装备锻脊剑'\n+    if(w.coins<6||run.cargo[1]<2)return '先买两袋赤铜，另付 6 银'\n+    run.cargo[1]-=2;w.coins-=6;run.blade=true;equip();return '锻造完成 · 剑伤 +1'\n+  }\n+  if(map.clock-last<6)return '还需 '+Math.ceil(6-map.clock+last)+' 时'\n+  if(id===1){\n+    if(run.cargo.reduce((a,b)=>a+b)>7)return '请空出两格货袋'\n+    run.cargo[0]+=2\n+  }\n+  if(id===3){w.food+=4;w.arrows+=12}\n+  if(id===4){\n+    if(w.food<1)return '缺少口粮'\n+    w.food--\n+    for(let u of map.units)if(u.bad)u.down=max(u.down,map.clock+6)\n+  }\n+  run.shifts[id]=map.clock\n+  return ['','细盐入袋 · 可运往铜泉寨','','军需已发','斥候出发 · 道路肃清'][id]\n+ }\n  function deal(n){\n    if(!local||!run.open)return\n    let price=prices[local.id],msg=''\n@@ -38,10 +66,7 @@\n     if(w.coins<fees[n-5])return battle.say('银币不足')\n     run[key]=true;w.coins-=fees[n-5];equip();msg='已装备'\n    }else if(n===8){\n-    if(run.escort)return battle.say('运往盐岬镇')\n-    if(local.id!==0)return battle.say('风车驿接单')\n-    run.escort=1;run.cart=60;msg='护送盐车 · M 选盐岬镇'\n-    run.open=false\n+    msg=run.note=job()\n    }else if(n===9){\n     if(w.coins<4)return battle.say('银币不足')\n     w.coins-=4;w.food+=3;w.arrows+=5;msg='粮 +3　箭 +5'\n@@ -80,7 +105,8 @@\n    if(run.escort===1&&map.march&&map.choice===map.sites[1]&&hypot(map.me.x+64,map.me.z-49)<51){raid();return true}\n    run.open=false;return false\n   }\n-  local=map.sites.find(t=>t.id!==3&&hypot(t.x-ch.feet[0],t.z-ch.feet[2])<13.4)\n+  local=map.sites.find(t=>t.id===3?war.siege?.owned&&war.siege.mode==='idle'&&hypot(48-ch.feet[0],101-ch.feet[2])<15:hypot(t.x-ch.feet[0],t.z-ch.feet[2])<13.4)\n+  if(!run.open)run.note=''\n   if(run.escort===2&&war.state!=='fight'){\n     run.escort=war.state==='won'?3:war.state==='lost'?0:1;war.wagon=null;wagon.visible=false;stock()\n   }\n@@ -95,14 +121,14 @@\n    i.pressed.clear()\n   }\n   hud.classList.toggle('trading',!!run.open)\n-  sign.textContent=run.escort?(run.escort===2?'护车　'+run.cart+'/60':'护送 → 盐岬镇'):(local?'G 商行':'')\n+  sign.textContent=run.escort?(run.escort===2?'护车　'+run.cart+'/60':'护送 → 盐岬镇'):(local?'G '+buildings[local.id]+' · 商行':'')\n   if(!run.open){panel.innerHTML='';return false}\n   let p=prices[local.id]\n   rows=goods.map((g,i)=>'<span><i>'+run.cargo[i]+' 袋　买 '+p[i]+'　卖 '+(p[i]-1)+'</i>'+(i+1)+'　'+g+'</span>')\n   rows.push('<span>4　售出全部货物</span>')\n   gear.forEach((s,i)=>rows.push('<span><i>'+(run[['blade','coat','bow'][i]]?'已装备':fees[i]+' 银')+'</i>'+(i+5)+'　'+s+'</span>'))\n-  if(local.id===0)rows.push('<span>8　护送至盐岬镇　赏银 46</span>')\n-  panel.innerHTML='<b>'+local.name+' · 行商</b><small>银 '+w.coins+'　粮 '+w.food+'　货袋 '+run.cargo.reduce((x,y)=>x+y)+'/9</small>'+rows.join('')+'<span>9　行粮与箭　4 银</span><small>G 离开　　M 选城行军</small>'\n+  rows.push('<span class=\"work\">8　'+work[local.id]+'</span>')\n+  panel.innerHTML='<b>'+local.name+' · '+buildings[local.id]+'</b><small>银 '+w.coins+'　粮 '+w.food+'　货袋 '+run.cargo.reduce((x,y)=>x+y)+'/9</small>'+rows.join('')+'<span>9　行粮与箭　4 银</span><small>'+(run.note||'G 离开　　M 选城行军')+'</small>'\n   return true\n  }\n  equip()\n",
+          "hash": "022ce86653617c9e09e5a35f4dd1f72411348ef7a2efd7def6f884ba58bed4f2"
+        },
+        {
+          "file": "src/act/feng/valley.js",
+          "op": "修改",
+          "patch": "@@ -27,16 +27,23 @@\n }\n function skyDome(scene){\n  const sky=put(scene,new T.Mesh(new T.SphereGeometry(580,36,18),new T.ShaderMaterial({\n- side:T.BackSide,depthWrite:false,\n+ side:T.BackSide,depthWrite:false,uniforms:{sun:{value:V(1,.3,.4)},haze:{value:0},time:{value:0},dark:{value:0}},\n  vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',\n- fragmentShader:`varying vec3 dir;\n- void main(){vec3 v=normalize(dir);\n- float h=max(0.,v.y);float d=distance(v,normalize(vec3(.92,.238,.47)));\n- vec3 sky=mix(vec3(1.,.83,.56),vec3(.28,.615,.79),smoothstep(-.05,.36,h));\n- sky=mix(sky,vec3(.055,.215,.388),smoothstep(.23,.89,h));\n- sky+=vec3(.76,.39,.14)*exp(-d*4.)+(.12/(.05+d*d*90.))*vec3(.93,.64,.4);\n- sky=mix(sky,vec3(1.8,1.55,1.16),smoothstep(.043,.04,d));\n- gl_FragColor=vec4(sky,1.);\n+ fragmentShader:`varying vec3 dir;uniform vec3 sun;uniform float haze,time,dark;\n+ float hill(vec2 v){return sin(v.x+sin(v.y*1.4)+cos(v.x*.47+v.y))+cos(v.y+cos(v.x*.7))*.84;}\n+ void main(){\n+ vec3 v=normalize(dir);\n+ float h=max(v.y,0.),d=distance(v,sun);\n+ vec3 dusk=mix(vec3(.86,.86,.73),vec3(1.09,.616,.333),haze);\n+ vec3 sky=mix(dusk,vec3(.148,.424,.666),smoothstep(-.094,.465,h));\n+ sky=mix(sky,vec3(.033,.137,.35),smoothstep(.27,.91,h));\n+ vec2 w=v.xz/max(.049,h)*vec2(1.91,4.74)+vec2(.013*time,1.);\n+ float f=hill(w)+.459*hill(w*2.51)+.16*hill(w*6.);\n+ float cloud=smoothstep(.467,1.125,f)*smoothstep(.075,.273,h);\n+ sky=mix(sky,mix(vec3(.58,.68,.755),vec3(1.36,1.135,.876),smoothstep(.476,1.636,f)),cloud*.842);\n+ sky+=vec3(.976,.523,.254)*exp(-d*3.95)+vec3(.111,.081,.041)/(.057+d*d*17.);\n+ sky=mix(sky,vec3(2.,1.62,.915),1.-smoothstep(.042,.046,d));\n+ gl_FragColor=vec4(sky*(1.-dark),1.);\n  #include <colorspace_fragment>\n  }`\n  })))\n@@ -99,7 +106,7 @@\n  let p=group(scene)\n  for(let j=0;j<2;j++){\n   let n=122,base=224+j*92\n-  let heights=Array.from({length:n},(_,i)=>rng(15,46)+j*29+16*cos(i*.38)+9*cos(i*.94))\n+  let heights=Array.from({length:n},(_,i)=>rng(19,48)+j*33+16*cos(i*.38)+9*cos(i*.94))\n   function point(i,l){let a=i*tau/n,r=base-(2-l)*38+rng(-12,12)\n    return [sin(a)*r,l===0?-7:l===1?heights[i%n]*.46:heights[i%n],cos(a)*r]}\n   const row=Array.from({length:n},(_,i)=>[0,1,2].map(l=>point(i,l)))\n@@ -107,16 +114,29 @@\n    const [a,b,c]=row[i],[d,e,f]=row[(i+1)%n]\n    faces(p,0x3e5353,[a,b,d,d,b,e])\n    faces(p,i%2?0x455568:0x586478,[b,c,e,c,e,f])\n-   if(c[1]>63)faces(p,0xe6dfcb,[c,[b[0]*.39+c[0]*.61,c[1]*.77,b[2]*.39+c[2]*.61],f].map(v=>[v[0]*.989,v[1],v[2]*.989]))\n+   if(c[1]>46){\n+    let lip=(u,v,k)=>u.map((h,i)=>(h*(1-k)+v[i]*k)*.986)\n+    const g=lip(c,b,.31),h=lip(f,e,.54),m=lip(c,f,.53)\n+    faces(p,j?0xf2dfcf:0xd5e0e1,[lip(c,c,0),g,m,m,g,h,m,h,lip(f,f,0)])\n+   }\n   }\n  }\n  bake(p,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),false)\n+ // Tree-scale silhouettes bridge the valley rim and distant snow.\n+ let rim=group(scene)\n+ for(let j=0;j<1130;j++){\n+   let a=rng(0,6.284),r=rng(128,192),x=sin(a)*r,z=cos(a)*r\n+   let y=H(max(-170,min(170,x)),max(-170,min(170,z))),h=rng(4,15)+sin(a*7)*2\n+   let w=h*.244,c=j%2?0x265051:0x314f43\n+   faces(rim,c,[[x-w,y-1,z],[x,y+h,z],[x+w,y-1,z],[x,y-1,z-w],[x,y+h,z],[x,y-1,z+w]])\n+ }\n+ bake(rim,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),false)\n  let clouds=group(scene)\n  for(let i=0;i<56;i++){\n   let a=rng(0,tau),y=rng(64,198)\n   for(let j=0;j<5;j++)bulb(clouds,j%2?0xffeed8:0xfff4e7,390*sin(a)+rng(-36,36),y+rng(-6,7),390*cos(a),rng(34,77),rng(2,11),21)\n  }\n- bake(clouds,new T.MeshBasicMaterial({fog:false,vertexColors:true,transparent:true,opacity:.42,depthWrite:false}),false)\n+ bake(clouds,new T.MeshBasicMaterial({fog:false,vertexColors:true,transparent:true,opacity:.175,depthWrite:false}),false)\n }\n function woodlot(o,x,y,z,h,r,fall){\n  let p=group(o,x,y,z);p.scale.setScalar(h)\n@@ -206,5 +226,5 @@\n  }\n  bake(woods,canopy)\n  let wind=meadow(scene,H,rng),air=ambience(scene,H,homes)\n- return {H,collide,map,fort,update(t,camera){air(t);windmill(t);sky.position.copy(camera.position);wind.value=t}}\n+ return {H,collide,map,fort,sky,update(t,camera){air(t);windmill(t);sky.position.copy(camera.position);wind.value=t}}\n }\n",
+          "hash": "f0b8d5996d714c68e91cd7789e7fb0807430b523b39c3b85cad7f3b9260f3602"
+        }
+      ]
+    },
+    {
+      "ms": 6812837,
+      "command": "exec",
+      "detail": "cat >/tmp/town.js <<'EOF'\nawait shot('s15')\nfor(let n of [1,2,4,3,0]){\n await ev(n=>{const a=__act,t=a.map.sites[n];a.map.moveTo(t.x,t.z,0)},n);await tick(39);await shot('t'+n)\n if(n===3)continue\n await key('KeyG');await wait(()=>__act.market.open)\n if(n===2){await key('Digit2');await wait(()=>__act.market.cargo[1]===1);await key('Digit2');await wait(()=>__act.market.cargo[1]===2)}\n if(n!==0){await key('Digit8');await page.waitForTimeout(345)}\n console.log(await ev(()=>[__act.market.note,__act.market.cargo,__act.market.blade,__act.battle.war.wallet,__act.map.units.map(u=>u.down),__act.view.renderer.info.render.calls]))\n if(n===1)await shot('shop15')\n await key('KeyG');await wait(()=>!__act.market.open)\n}\nawait ev(()=>{const a=__act; a.map.moveTo(48,84,0)});await tap('KeyU');await ev(()=>{__act.cam.yaw=0;__act.cam.pitch=.034});await dn('KeyK');await dn('KeyJ');await tick(64);await shot('block');console.log(await ev(()=>__act.battle.arch.cover))\nawait up('KeyJ');await tick(49);console.log(await ev(()=>__act.battle.arch.arrows.map(a=>[a.stuck,a.o.position.z])))\nEOF\ntimeout 35 node /tmp/run.mjs town",
+      "number": 55,
+      "by": "Codex"
+    },
+    {
+      "ms": 6845272,
+      "command": "exit",
+      "detail": "file:///kit/playtest.mjs:62\n    const check=()=>{if(problems.length)throw Error(problems.slice(0,5).join('\\n'))};\n                                              ^\n\nError: H is not defined\n    at check (file:///kit/playtest.mjs:62:47)\n    at open (file:///kit/playtest.mjs:67:15)\n    at async withPlayer.viewport.viewport (file:///kit/playtest.mjs:79:5)\n    at async openPlayer (file:///kit/playtest.mjs:46:12)\n    at async withBrowserSlot (file:///kit/browser-slot.mjs:27:32)\n    at async file:///tmp/run.mjs:4:1\n\nNode.js v22.24.0\n",
+      "number": 55,
+      "code": 1,
+      "by": "Codex"
+    },
+    {
+      "ms": 6851811,
+      "command": "exec",
+      "detail": "sed -i 's/range(scene,rng)/range(scene,rng,H)/g' src/act/feng/valley.js; timeout 32 node /tmp/run.mjs town",
+      "number": 56,
+      "by": "Codex"
+    },
+    {
+      "ms": 6858684,
+      "command": "feedback",
+      "detail": "扩军后我发现野战和领地争夺还是断的，烬石堡依然只有近卫小队能打。请按之前顺序及时交 V15、V16，随后独立交 V17，把常备军和战役接在一起。我要从行军图直接去第六处据点，用现在这支野战军实际争夺第二处可攻守的坚城或关隘。地形和打法区别于老城，打下来能保有、有实际收益或影响下场战斗，也能遇袭失守，随时能重新挑战。原有五地和老城小队路线保留。先自己打实、看实际镜头和存档，别只放个背景或地图图标，别让新局要刷钱才试得到。最终版本也给一段点脚本试玩就能看到本版交锋的 demo。",
+      "watching": "V14 · 赤鬃踏风",
+      "key": "note-16"
+    },
+    {
+      "ms": 6864478,
+      "command": "exit",
+      "detail": "[\n  '细盐入袋 · 可运往铜泉寨',\n  [ 2, 0, 0 ],\n  false,\n  { coins: 42, food: 6, arrows: 24, wins: 0, losses: 0 },\n  [ 0, 0, 0, 0 ],\n  241\n]\n[\n  '锻造完成 · 剑伤 +1',\n  [ 2, 0, 0 ],\n  true,\n  { coins: 30, food: 6, arrows: 24, wins: 0, losses: 0 },\n  [ 0, 0, 0, 0 ],\n  414\n]\n[\n  '斥候出发 · 道路肃清',\n  [ 2, 0, 0 ],\n  true,\n  { coins: 30, food: 5, arrows: 24, wins: 0, losses: 0 },\n  [ 14.034010400000009, 14.034010400000009, 0, 0 ],\n  366\n]\n[\n  '',\n  [ 2, 0, 0 ],\n  true,\n  { coins: 30, food: 5, arrows: 24, wins: 0, losses: 0 },\n  [ 14.034010400000009, 14.034010400000009, 0, 0 ],\n  434\n]\ntrue\n[ [ true, 90.71599843152367 ] ]\n",
+      "number": 56,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6864568,
+      "command": "diff",
+      "detail": "修改 src/act/feng/valley.js",
+      "number": 56,
+      "changed": [
+        {
+          "file": "src/act/feng/valley.js",
+          "op": "修改",
+          "patch": "@@ -102,7 +102,7 @@\n  box(g,leather,0,3,-13.06,5.29,8,1.74)\n  tower(-2,2,6.41,22,true);tower(6,6,4.19,17,true)\n }\n-function range(scene,rng){\n+function range(scene,rng,H){\n  let p=group(scene)\n  for(let j=0;j<2;j++){\n   let n=122,base=224+j*92\n@@ -175,7 +175,7 @@\n }\n export function valley(scene,level,phys){\n  let rng=seededRange(43),t=level.terrains[0],H=t.heightAt\n- let sky=skyDome(scene);range(scene,rng)\n+ let sky=skyDome(scene);range(scene,rng,H)\n  const terrain=new T.BufferGeometry(),data=meshOf(t),colors=[]\n  for(let i=0;i<data.vertices.length;i+=3){\n   let [x,y,z]=data.vertices.subarray(i,i+3),d=trail(x,z)\n",
+          "hash": "7d9cdd935d09ee57cac9bbc70baf3b9275a8cd4b57adeeb1b90ca69567195c1a"
+        }
+      ]
+    },
+    {
+      "ms": 6864568,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-16"
+      ]
+    },
+    {
+      "ms": 6873804,
+      "command": "message",
+      "detail": "收到。V15、V16 仍会先后独立发布，之后再交 V17。第六处会接入行军图和现有常备军，新局就能打；我会实测夺取、收益、袭击、失守与重夺，并检查重载后归属。老城继续走小队路线。"
+    },
+    {
+      "ms": 6874172,
+      "command": "view",
+      "detail": "/tmp/s15.jpg",
+      "screen": "look-75.jpg"
+    },
+    {
+      "ms": 6874234,
+      "command": "view",
+      "detail": "/tmp/t1.jpg",
+      "screen": "look-76.jpg"
+    },
+    {
+      "ms": 6874293,
+      "command": "view",
+      "detail": "/tmp/t2.jpg",
+      "screen": "look-77.jpg"
+    },
+    {
+      "ms": 6874351,
+      "command": "view",
+      "detail": "/tmp/t4.jpg",
+      "screen": "look-78.jpg"
+    },
+    {
+      "ms": 6874408,
+      "command": "view",
+      "detail": "/tmp/t3.jpg",
+      "screen": "look-79.jpg"
+    },
+    {
+      "ms": 6874464,
+      "command": "view",
+      "detail": "/tmp/block.jpg",
+      "screen": "look-80.jpg"
+    },
+    {
+      "ms": 6890946,
+      "command": "exec",
+      "detail": "cd src/act/feng; sed -i 's/for(let k of \\[1,-1,.37,-.37\\])/for(let k of [-1,1,-.37,.37])/;s/score=len+.41\\*k/score=len-.41*k/;s/if(k===1\\&\\&len/if(k===-1\\&\\&len/' bows.js\nsed -i 's/root.visible=hypot(ch.feet/root.visible=!(path\\&\\&land.evacuate)\\&\\&hypot(ch.feet/' folk.js\nsed -i '/  for(let g of gates)/i\\  land.evacuate=war.state===\"fight\"' borough.js\nsed -i '/   let o=plot(s\\*3.46,15)/i\\    box(p,0x427f89,5.82*s,-.24,15.83,11.5,1.71,4.88);box(p,wood,5.82*s,.46,13.45,11.5,.52,.34)' borough.js\ncd /work; timeout 16 node /tmp/run.mjs aim final",
+      "number": 57,
+      "by": "Codex"
+    },
+    {
+      "ms": 6900716,
+      "command": "exit",
+      "detail": "[\n  [ 0.004366117242145272, 2.7408206141881224, 13.377899817514844 ],\n  0.17569408068661296,\n  0.2762823005755326,\n  [ -3.7339221894299643, 7.158535311922187, 9.305141850920027 ],\n  37.3,\n  'height: 18px; width: 18px; border-color: rgb(255, 197, 89); left: 53.3373%; top: 43.7081%;',\n  false,\n  0\n]\n[\n  [ 0.004366117242145272, 2.7408206141881224, 13.377899817514844 ],\n  0.17569408068661296,\n  0.2762823005755326,\n  [ -3.7339221511239233, 7.1523156615946215, 9.305141850920027 ],\n  39,\n  'height: 37px; width: 37px; border-color: rgb(255, 255, 255); left: 53.1807%; top: 44.0032%;',\n  false,\n  1\n]\n",
+      "number": 57,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6900811,
+      "command": "diff",
+      "detail": "修改 src/act/feng/borough.js，修改 src/act/feng/bows.js，修改 src/act/feng/folk.js",
+      "number": 57,
+      "changed": [
+        {
+          "file": "src/act/feng/borough.js",
+          "op": "修改",
+          "patch": "@@ -105,6 +105,7 @@\n    }\n   }\n   for(let s of signs){\n+    box(p,0x427f89,5.82*s,-.24,15.83,11.5,1.71,4.88);box(p,wood,5.82*s,.46,13.45,11.5,.52,.34)\n     let o=plot(s*3.46,15)\n     rod(o,bark,[0,-.6,0],[0,9.71,0],.14,.101)\n     faces(o,ivory,[[0,9.39,0],[s*4.61,3.52,.18],[s*2.569,2.71,-.79],[0,2.31,0]],[[0,1,2],[0,2,3]])\n@@ -210,6 +211,7 @@\n    for(let j=0;j<4;j++)folk.local(a,b,[0x538079,0xc28436,0x6d5054,0x9a3429][j],j===0?0:2,0,[[a,b],[c,d]])\n  }\n  return function(t){\n+  land.evacuate=war.state===\"fight\"\n   for(let g of gates)g.visible=hypot(ch.feet[0]-g.position.x,ch.feet[2]-g.position.z)<113\n   for(let go of moves)go(t)\n   let closest=lights.reduce((a,b)=>a.position.distanceToSquared(V(...ch.feet))<b.position.distanceToSquared(V(...ch.feet))?a:b)\n",
+          "hash": "75ff891c5eead3145b78d253731e40ad9cabeb12ae9664ceed9fd56ca0dd2ca9"
+        },
+        {
+          "file": "src/act/feng/bows.js",
+          "op": "修改",
+          "patch": "@@ -101,13 +101,13 @@\n   let p=origin(),v=launchDir(),a=cam.yaw,sight=trace(p,v)\n   let side=V(cos(a),0,-sin(a)),dist=arch.focus?4.93:6.76\n   let best=-1e3,chosen\n-  for(let k of [1,-1,.37,-.37]){\n+  for(let k of [-1,1,-.37,.37]){\n     const offset=v.clone().multiplyScalar(-dist).addScaledVector(side,k*(arch.focus?2.93:1.89))\n     offset.y+=arch.focus?.768:1.18\n     const l=offset.length(),len=phys.sweepBall(p.toArray(),offset.normalize().toArray(),l,.223,ch.collider,true)\n-    let score=len+.41*k\n+    let score=len-.41*k\n     if(score>best){best=score;chosen=p.clone().addScaledVector(offset,max(.02,len-.1))}\n-    if(k===1&&len>=l-.1)break\n+    if(k===-1&&len>=l-.1)break\n   }\n   camera.position.copy(chosen)\n   let focus=p.clone().addScaledVector(v,6.9);focus.y-=.686\n",
+          "hash": "b5abe13e0d421ba45d59fd3dd3926660392688e99cd843598791c031a169b843"
+        },
+        {
+          "file": "src/act/feng/folk.js",
+          "op": "修改",
+          "patch": "@@ -92,7 +92,7 @@\n    let yaw=path&&moving?walkYaw:walk?Math.sign(cos(t*.49))*PI/2:job===4?PI:Math.atan2(ch.feet[0]-r,ch.feet[2]-w)\n    root.rotation.y=first?yaw:root.rotation.y+Math.atan2(sin(yaw-root.rotation.y),cos(yaw-root.rotation.y))*sat(dt*9);first=false\n    root.position.set(r,b,w)\n-   root.visible=hypot(ch.feet[0]-r,ch.feet[2]-w)<(path?32:52)\n+   root.visible=!(path&&land.evacuate)&&hypot(ch.feet[0]-r,ch.feet[2]-w)<(path?32:52)\n    if(!root.visible)return\n    trunk.rotation.z=.029*sin(t*3.2+z);trunk.rotation.y=.085*sin(t*1.231+z)\n    trunk.position.y=.017*cos(t*3+z)\n",
+          "hash": "d706fd094bfb2bdbc8e29838dc37846de925e86d511d8b90fc1539d314fa9286"
+        }
+      ]
+    },
+    {
+      "ms": 6900868,
+      "command": "view",
+      "detail": "/tmp/finalfocus.jpg",
+      "screen": "look-81.jpg"
+    },
+    {
+      "ms": 6915387,
+      "command": "exec",
+      "detail": "cd src/act/feng; sed -i 's/(ride.mounted?2.333:1.49)/(ride.mounted?2.47:1.49)/;s/-cos(cam.yaw)\\*\\.088/-cos(cam.yaw)*.32/;s/sin(cam.yaw)\\*\\.088/sin(cam.yaw)*.32/;s/cam.yaw=Math.atan2(d.x,d.z);/cam.yaw=Math.atan2(d.x,d.z)+Math.atan2(.32,hypot(d.x,d.z));/;s/p.y+=ride.mounted?2.333:1.49/p.y+=ride.mounted?2.47:1.49/' bows.js\nsed -i 's/foot?1.49:2.333/foot?1.49:2.47/;s/)),\\-\\.088)/)),-.32)/;s/let gait=horse/if(style===\"rider\")chest.position.x=f?.bow?-.136:0\\n  let gait=horse/' knight.js\nsed -i 's/head.rotation.set(.152/if(flight.drawing){neck.rotation.y+=.34;neck.rotation.x+=.196}\\n  head.rotation.set(.152/' courser.js\nsed -i '/const {bob,stand}=horse.pose/i\\   horse.flight.drawing=battle.player.bow\\&\\&ride.mounted' ride.js\ncd /work; timeout 16 node /tmp/run.mjs aim ready",
+      "number": 58,
+      "by": "Codex"
+    },
+    {
+      "ms": 6925124,
+      "command": "exit",
+      "detail": "[\n  [ 0.00438688139758555, 2.740824600002208, 13.377917527921454 ],\n  0.21221850991626046,\n  0.2903600152449621,\n  [ -4.1030006869017335, 7.360774090301783, 9.51180175633739 ],\n  37.3,\n  'height: 18px; width: 18px; border-color: rgb(255, 197, 89); left: 53.3736%; top: 43.7684%;',\n  false,\n  0\n]\n[\n  [ 0.00438688139758555, 2.740824600002208, 13.377917527921454 ],\n  0.21221850991626046,\n  0.2903600152449621,\n  [ -4.103000498492311, 7.355342306527846, 9.51180175633739 ],\n  39,\n  'height: 37px; width: 37px; border-color: rgb(255, 255, 255); left: 53.2154%; top: 44.0607%;',\n  false,\n  1\n]\n",
+      "number": 58,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6925226,
+      "command": "diff",
+      "detail": "修改 src/act/feng/bows.js，修改 src/act/feng/courser.js，修改 src/act/feng/knight.js，修改 src/act/feng/ride.js",
+      "number": 58,
+      "changed": [
+        {
+          "file": "src/act/feng/bows.js",
+          "op": "修改",
+          "patch": "@@ -12,7 +12,7 @@\n   if(player.bow){\n    canvas.dataset.bow='1'\n    let foes=war.state==='fight'?war.enemies.filter(e=>!e.dead):deck.posts\n-   const p=V(...ch.feet);p.y+=ride.mounted?2.333:1.49\n+   const p=V(...ch.feet);p.y+=ride.mounted?2.47:1.49\n    const facing=war.state!=='fight'&&ride.mounted?V(sin(ch.yaw),0,cos(ch.yaw)):launchDir(), rank=v=>{\n     const gap=v.clone().sub(p)\n     return gap.length()+21*(1-gap.normalize().dot(facing))\n@@ -20,7 +20,7 @@\n    const t=foes.map(e=>V(...e.ch.feet).add(V(0,e.legion&&e.role===2?1.86:1.36,0))).sort((a,b)=>rank(a)-rank(b))[0]\n    if(t&&t.distanceTo(p)<40){\n     let d=t.sub(p)\n-    cam.yaw=Math.atan2(d.x,d.z);cam.pitch=clamp(Math.atan2(-d.y,hypot(d.x,d.z))-d.length()*.00283,-.27,.54)\n+    cam.yaw=Math.atan2(d.x,d.z)+Math.atan2(.32,hypot(d.x,d.z));cam.pitch=clamp(Math.atan2(-d.y,hypot(d.x,d.z))-d.length()*.00283,-.27,.54)\n    }\n   }else delete canvas.dataset.bow\n   sound('gear')\n@@ -38,7 +38,7 @@\n   sound('swish',.72)\n  }\n  function origin(){\n-  return V(...ch.feet).add(V(-cos(cam.yaw)*.088,(ride.mounted?2.333:1.49)+(player.lift||0),sin(cam.yaw)*.088))\n+  return V(...ch.feet).add(V(-cos(cam.yaw)*.32,(ride.mounted?2.47:1.49)+(player.lift||0),sin(cam.yaw)*.32))\n  }\n  function read(i,dt){\n   if(i.pressed.has('KeyU')&&war.state!=='lost')toggle()\n",
+          "hash": "d40335810c153bcd1567a9ac1167f3a538c28beff1908c5dabc19f288cc9cb7d"
+        },
+        {
+          "file": "src/act/feng/courser.js",
+          "op": "修改",
+          "patch": "@@ -133,6 +133,7 @@\n   body.rotation.set(pitch,turn*run*.046,roll,'YXZ')\n   body.position.copy(V(0,1.28,0).applyQuaternion(body.quaternion)).multiplyScalar(-1).add(V(0,1.28+bob,0))\n   neck.rotation.set(-.076+.044*sin(t*1.6)+.296*run+.109*k*sin(a-.78)-.133*jump+.107*surge,turn*.206,-turn*.078)\n+  if(flight.drawing){neck.rotation.y+=.34;neck.rotation.x+=.196}\n   head.rotation.set(.152+.052*sin(t*2.6)+k*.129*cos(a-1.064)-surge*.169,.037*sin(2*t),turn*.058)\n   for(let [j,m] of stream.entries())m.rotation.set(-.12+.16*sin(t*5-j*.85)-.4*run,.16*sin(a-j*.63),turn*.17)\n   tail.forEach((o,i)=>{o.rotation.x=.11+run*.91+.12*sin(t*4+i*.68)-.127*cos(a-i*.34);o.rotation.z=.19*sin(t*3-i*.43)+turn*.38})\n",
+          "hash": "9e6b0c02f1baafe8b5a5a368d113d37709388044eeea3969e2d23a36605efc1c"
+        },
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -165,6 +165,7 @@\n  }\n  function pose(t,speed,turn,horse,walk=null,f=null){\n   let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n+  if(style===\"rider\")chest.position.x=f?.bow?-.136:0\n   let gait=horse?.flight,beat=gait?.phase||0\n   plume.rotation.x=-.21*k+.062*sin(t*6+beat)\n   plume.rotation.y=-turn*.28+.1*sin(t*7.4)\n@@ -229,8 +230,8 @@\n      const local=chest.getWorldQuaternion(new T.Quaternion()).invert()\n      let dir=V(sin(f.aimYaw)*cos(f.aimPitch),-sin(f.aimPitch),cos(f.aimYaw)*cos(f.aimPitch)).applyQuaternion(local)\n      let pull=sat(f.draw),snap=f.loose||0,up=sat(pull*3+snap*1.65)\n-     const nock=V(...f.ch.feet).add(V(0,(foot?1.49:2.333)+(f.lift||0),0))\n-     nock.addScaledVector(V(cos(f.aimYaw),0,-sin(f.aimYaw)),-.088)\n+     const nock=V(...f.ch.feet).add(V(0,(foot?1.49:2.47)+(f.lift||0),0))\n+     nock.addScaledVector(V(cos(f.aimYaw),0,-sin(f.aimYaw)),-.32)\n      let n=chest.worldToLocal(nock),grip=n.clone().addScaledVector(dir,.783)\n      const target=s>0?grip:n.clone().addScaledVector(dir,.525*(1-pull)-snap*.66)\n      hand=V(s>0?.29:-.213,.238,.398).lerp(target,up).toArray()\n",
+          "hash": "e8005ccff201eb80555f3733bf868fbea88d791b82ba335753d0e84cb146e032"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -143,6 +143,7 @@\n    horse.root.position.set(x,y,z);horse.root.rotation.y=a\n    let slope=clamp((H(x+.7*sin(a),z+.7*cos(a))-H(x-.7*sin(a),z-.7*cos(a)))/1.4,-.53,.53)\n    let jump=sat((y-H(x,z)-.06)*3)\n+   horse.flight.drawing=battle.player.bow&&ride.mounted\n    const {bob,stand}=horse.pose(DT,time,ride.mounted?ride.speed:ride.hv,ride.turn,jump,slope)\n    battle.player.lift=ride.mounted?bob+stand:0\n  }\n",
+          "hash": "2cbbc0b50def0380e1b9d4338c4e120229e98165c970199486fd9dfa8c027599"
+        }
+      ]
+    },
+    {
+      "ms": 6925283,
+      "command": "view",
+      "detail": "/tmp/readyfocus.jpg",
+      "screen": "look-82.jpg"
+    },
+    {
+      "ms": 6937739,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame()\nawait f.waitForFunction(()=>window.__act?.steps>0)\nawait f.evaluate(()=>__act.map.moveTo(-64,49,0))\nawait page.keyboard.press('KeyG')\nawait f.waitForFunction(()=>__act.market.open&&document.querySelector('.shopFront').textContent.includes('盐畦收成'))\nawait page.keyboard.press('Digit8')\nawait f.waitForFunction(()=>__act.market.cargo[0]===2)\nassert(await f.evaluate(()=>__act.battle.war.party.folk.folk.filter(v=>v.root.visible).length>=5))\nreturn true",
+      "number": 59,
+      "by": "Codex"
+    },
+    {
+      "ms": 6942549,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 59,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 6942681,
+      "command": "stage",
+      "detail": "M → 1–5 → 空格行军，G → 8 试各地差事：驿站护送、盐田取盐、熔炉锻剑、占堡领军需、猎哨清道。也可冲到木栏，U 后按住 K+J 对准前靶，挡住箭路时准星变红。",
+      "step": 16,
+      "title": "V15 · 五地烟火与骑射校准",
+      "number": 59,
+      "hash": "0b4b819f55302616cd085f2a8c700d5880be1bf9d0f950d59478936d98d0cf63",
+      "demo": [
+        {
+          "keys": [
+            "KeyM"
+          ],
+          "ms": 350
+        },
+        {
+          "keys": [
+            "Digit3"
+          ],
+          "ms": 350
+        },
+        {
+          "keys": [
+            "Space"
+          ],
+          "ms": 320
+        },
+        {
+          "keys": [],
+          "ms": 5400
+        },
+        {
+          "keys": [
+            "KeyG"
+          ],
+          "ms": 480
+        },
+        {
+          "keys": [],
+          "ms": 1450
+        },
+        {
+          "keys": [
+            "KeyG"
+          ],
+          "ms": 240
+        },
+        {
+          "keys": [
+            "KeyW"
+          ],
+          "ms": 990
+        }
+      ],
+      "note": "行军图抵达盐岬镇，G 后按 8 取两袋盐。到铜泉寨卖了 26 银，买两份铜再锻剑，重开保留新剑和 56 银。同一路线冲到木栏再聚焦，能同时看到骑手和前方箭靶。",
+      "photos": [
+        {
+          "image": "stage-16-1.jpg",
+          "caption": "铜泉寨"
+        },
+        {
+          "image": "stage-16-2.jpg",
+          "caption": "鹿铃哨"
+        },
+        {
+          "image": "stage-16-3.jpg",
+          "caption": "风车驿"
+        },
+        {
+          "image": "look-79.jpg",
+          "caption": "烬石堡"
+        },
+        {
+          "image": "stage-16-5.jpg",
+          "caption": "贴靶骑射"
+        },
+        {
+          "image": "stage-16-6.jpg",
+          "caption": "巡队袭来"
+        },
+        {
+          "image": "stage-16-7.jpg",
+          "caption": "取盐"
+        },
+        {
+          "image": "stage-16-8.jpg",
+          "caption": "锻脊剑"
+        },
+        {
+          "image": "stage-16-9.jpg",
+          "caption": "读档"
+        }
+      ],
+      "cover": "stage-16.jpg"
     }
   ]
 }
