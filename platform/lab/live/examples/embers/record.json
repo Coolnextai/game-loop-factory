@@ -2408,6 +2408,241 @@
       ],
       "note": "向北骑到第一靶，找募兵官按 1、2、1。招来两盾一弓，42 银剩 8。按 B 回身迎战，弓手留在身后，盾兵跑过我在前面接敌。对照列队骑兵画面，红披风、绿斗篷能分辨队伍，还需要看得见的阵位和战旗。",
       "cover": "stage-5.jpg"
+    },
+    {
+      "ms": 1616761,
+      "command": "message",
+      "detail": "V4 已保存。V5 会在实景里加可切换的高位指挥视角：选步兵或弓手，落旗指定阵位，分别下令坚守、冲锋或跟随。敌人也会看弓手站位，尝试绕开盾线。"
+    },
+    {
+      "ms": 1648568,
+      "command": "feedback",
+      "detail": "V4 我从村里带 2 盾 1 弓回身迎战，披风颜色让我能认出自己招的人。窄屏上左下的生命钱粮与快捷键会相叠，之后顺手折叠次要提示，保留键鼠优先。请完成 V5 和 V6 后沿此工程继续，不要提前收工。接着连续交 V7 到 V10 四个可独立实玩的重大版本，一次只交一版，真实看图并验证再预览，保留前面已做的。V7 我想亲自策马开弓，选择近战或远射，拉弓、瞄准、提前量、消耗箭矢和命中肉眼可见，面对机动敌人要能追射和躲箭。V8 我要靠商路养兵，城镇物价和货物有差异，能接有风险的护送或商队生意，挣钱后能买不同装备改变实战，发展留在存档里。V9 我要率队攻下一座敌堡，能在可走的城下和守军真打，打破防线、攻进去、夺下据点后地图真的变化。V10 要能布防、抵御敌人反扑，有失守与夺回、胜负结局、保留战果继续和重新开局的选择。把长线串好，新玩家进来清楚下一步能做什么。敌我旗帜、远近阵形、地形、人物动作、光影与界面再统一精修。每次给我眼见为实的操作路径，遇到限制及时告诉我。",
+      "watching": "V4 · 风车驿募兵｜赤盾与林弓",
+      "key": "note-7"
+    },
+    {
+      "ms": 1652720,
+      "command": "exec",
+      "detail": "cat > src/act/feng/orders.js <<'EOF'\nimport {T,V,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\nconst sign={foot:'赤盾',bow:'林弓',enemy:'鸦旗'}\nconst tones={foot:0xcd2c1c,bow:0x037d6c,enemy:0x241c2d}\nconst commands={free:'迎击',hold:'坚守',charge:'冲锋',follow:'跟随'}\nconst forms=['横列','楔形','双列']\nfunction standard(scene,kind){\n let p=group(scene)\n const dark=tones[kind],c=kind==='enemy'?0xffe0c9:0xffdc87\n rod(p,0x432619,[0,0,0],[0,2.889,0],.031,.021)\n rod(p,c,[0,2.87,0],[0,3.163,0],.087,.004)\n let banner=group(p,0,2.81,0)\n let y=kind==='bow'?-.39:-.821\n faces(banner,dark,[[0,0,0],[1.14,-.064,0],[1.14,-.882,0],[.82,y,0],[0,-.793,0]],[[0,1,3],[1,2,3],[0,3,4]])\n box(banner,c,.087,-.4,0,.053,.81,.037)\n box(banner,c,.589,-.071,0,1.079,.042,.031,0,0,-.063)\n if(kind==='foot'){\n  for(let s of [-1,1]){\n   rod(banner,c,[.588,-.692,0],[.588+.249*s,-.382,0],.034)\n   rod(banner,c,[.588,-.181,0],[.588+.249*s,-.382,0],.034)\n  }\n  bulb(banner,ivory,.589,-.406,0,.099,.142,.042)\n }else if(kind==='bow'){\n  rod(banner,c,[.281,-.676,0],[.756,-.179,0],.032)\n  for(let [x,y] of [[.531,-.208],[.707,-.397]])rod(banner,c,[x,y,0],[.756,-.179,0],.035)\n }else for(let s of [-1,1])box(banner,c,.58,-.44,0,.071,.677,.045,0,0,.732*s)\n bake(banner)\n return {p,banner}\n}\nexport function field(base,env,war,party,{say,node}){\n const {cam,ch,canvas}=base,{camera,land,scene,hud,ride,sound}=env,{H}=land\n const panel=node('dispatch'),quick=node('quickOrder'),aim=node('flagSight')\n const groups={foot:{},bow:{}},flags={},stakes={},hi=[]\n for(let k of ['foot','bow','enemy']){\n  flags[k]=standard(scene,k)\n  if(k!=='enemy'){\n   stakes[k]=standard(scene,k);stakes[k].p.visible=false\n   groups[k]={mode:'free',form:0,pos:null,yaw:0}\n  }\n }\n const field={active:false,select:'foot',groups,calls:0,cameraYaw:0,range:19,aim:V(),pivot:V(),mouse:null}\n const list=kind=>party.ready().filter(e=>e.kind===kind)\n const selected=()=>field.select==='all'?['foot','bow']:[field.select]\n const clear=()=>{for(let k of ['foot','bow']){groups[k].mode='free';groups[k].pos=null}}\n function set(on){\n  field.active=on;hud.classList.toggle('ordersOn',on)\n  if(on){\n   field.cameraYaw=cam.yaw\n   field.mouse=null\n   field.pivot.set(ch.feet[0]+sin(cam.yaw)*6,0,ch.feet[2]+cos(cam.yaw)*6)\n   document.exitPointerLock?.()\n   ride.speed=0\n   field.aim.copy(field.pivot)\n  }\n }\n function place(kind,mode){\n  let g=groups[kind],members=list(kind)\n  if(mode==='hold'){\n   let b=field.aim\n   let x=b.x,z=b.z\n   if(!land.map.clear(x-.6,z-.36,x+.6,z+.36))return false\n   g.pos=[x,H(x,z),z];g.yaw=field.cameraYaw\n   if(field.select==='all'&&kind==='bow'){\n    g.pos[0]-=sin(g.yaw)*4;g.pos[2]-=cos(g.yaw)*4\n   }\n  }else g.pos=null\n  g.mode=mode\n  for(let e of members){e.next=0;e.path=[]}\n  return true\n }\n function order(mode){\n  if(!selected().every(k=>place(k,mode)))return say('此处有障碍')\n  field.calls++\n  sound('horn',.41)\n  say((sign[field.select]||'全队')+' · '+commands[mode])\n }\n function point(){\n  if(!field.mouse)field.aim.copy(field.pivot)\n  else{\n   let ray=new T.Raycaster()\n   ray.setFromCamera(field.mouse,camera)\n   let p=V()\n   for(let t=1;t<88;t+=.22){\n    ray.ray.at(t,p)\n    if(p.y<=H(p.x,p.z))break\n   }\n   field.aim.copy(p)\n  }\n  let p=field.aim\n  p.x=clamp(p.x,-169,169);p.z=clamp(p.z,-169,169)\n  p.y=H(p.x,p.z)\n }\n function hover(e){\n  const r=canvas.getBoundingClientRect()\n  field.mouse=new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height)\n }\n canvas.addEventListener('pointermove',e=>{if(field.active)hover(e)})\n canvas.addEventListener('mousedown',e=>{\n  if(!field.active)return\n  e.stopImmediatePropagation();e.preventDefault()\n  hover(e);point()\n  order(e.button===2?'charge':'hold')\n },true)\n canvas.addEventListener('click',e=>{if(field.active)e.stopImmediatePropagation()},true)\n function control(i,dt){\n  const pressed=k=>i.pressed.has(k)\n  if(war.state==='lost'){if(field.active)set(false);return false}\n  if(pressed('Tab'))set(!field.active)\n  if(!field.active)return false\n  if(pressed('Escape'))set(false)\n  for(let [n,k] of [['Digit1','foot'],['Digit2','bow'],['Digit3','all']])if(pressed(n))field.select=k\n  if(pressed('KeyX'))for(let k of selected())groups[k].form=(groups[k].form+1)%3\n  if(pressed('KeyC'))order('charge')\n  if(pressed('KeyV'))order('follow')\n  if(pressed('KeyG'))order('hold')\n  let [x,z]=i.stick\n  field.cameraYaw+=(Number(i.lockHeld)-Number(i.down.roll))*dt*1.591\n  const u=field.cameraYaw\n  if(x||z)field.mouse=null\n  let p=field.pivot\n  p.x=clamp(p.x+(sin(u)*z-cos(u)*x)*dt*11.48,max(-167,ch.feet[0]-48),min(167,ch.feet[0]+48))\n  p.z=clamp(p.z+(cos(u)*z+sin(u)*x)*dt*11.48,max(-167,ch.feet[2]-48),min(167,ch.feet[2]+48))\n  field.range=clamp(field.range+i.zoom*18,11,39)\n  return true\n }\n function offset(g,k,n,count){\n  let width=k==='foot'?1.457:2.13,a=g.yaw\n  let side=n-(count-1)/2,back=0\n  if(g.form===1){side=Math.ceil(n/2)*(n%2?-1:1);back=abs(side)*1.384}\n  if(g.form===2){let w=Math.ceil(count/2);side=n%w-(w-1)/2;back=Math.floor(n/w)*1.65}\n  return [g.pos[0]+side*width*cos(a)-sin(a)*back,0,g.pos[2]-side*width*sin(a)-cos(a)*back]\n }\n function slot(e){\n  let k=e.kind,g=groups[k],rows=list(k),n=rows.indexOf(e)\n  if(g.pos)return offset(g,k,n,rows.length)\n  if(g.mode==='follow'){\n    let back=k==='foot'?2.125:5.27,u=ch.yaw\n    return offset({...g,yaw:u,pos:[ch.feet[0]-back*sin(u),0,ch.feet[2]-back*cos(u)]},k,n,rows.length)\n  }\n  return null\n }\n function view(){\n   if(!field.active)return\n   let u=field.cameraYaw,p=field.pivot,r=field.range\n   p.y=H(p.x,p.z)\n   camera.position.set(p.x-r*.689*sin(u),p.y+r*.751,p.z-r*.689*cos(u))\n   camera.lookAt(p);camera.updateMatrixWorld();point()\n }\n function ring(n,x,z,c,w){\n   let o=hi[n]\n   if(!o){\n    o=hi[n]=new T.Mesh(new T.RingGeometry(.751,1,24),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.78,depthTest:false,side:T.DoubleSide}))\n    scene.add(o);o.rotation.x=-PI/2;o.renderOrder=13\n   }\n   o.scale.setScalar(w);o.position.set(x,H(x,z)+.087,z);o.visible=true;o.material.color.set(c)\n }\n function draw(t){\n  let i=0\n  for(let o of hi)o.visible=false\n  for(let k of Object.keys(flags)){\n   let {p,banner}=flags[k],unit=k==='enemy'?war.enemies.filter(e=>!e.dead):list(k),g=groups[k]\n   p.visible=false\n   if(unit.length){\n    let lead=unit[0],v=lead.ch.feet\n    p.position.set(v[0]-.317*cos(lead.ch.yaw),v[1]+.451,v[2]+.317*sin(lead.ch.yaw))\n    p.rotation.y=field.active?field.cameraYaw:cam.yaw\n    banner.rotation.y=.42*sin(t*4.55);banner.rotation.z=.051*cos(t*6)\n    const pr=p.position.clone();pr.y+=2.5;pr.project(camera)\n    p.visible=field.active||abs(pr.x)>.173||pr.y>.397||hypot(v[0]-ch.feet[0],v[2]-ch.feet[2])>9\n   }\n   if(g){\n    let s=stakes[k];s.p.visible=!!g.pos\n    if(g.pos){\n      s.p.position.set(g.pos[0],H(g.pos[0],g.pos[2]),g.pos[2])\n      s.p.rotation.y=field.active?field.cameraYaw:cam.yaw;s.p.scale.setScalar(.713)\n    }\n   }\n   if(!field.active)continue\n   for(let n=0;n<unit.length;n++){\n    let [x,,z]=unit[n].ch.feet\n    let c=k==='enemy'?0xff5435:k==='foot'?0xffcc64:0x51f7cf\n    ring(i++,x,z,c,.567)\n    if(g&&selected().includes(k)){\n      let p=offset({...g,pos:field.aim.toArray(),yaw:field.cameraYaw},k,n,unit.length)\n      ring(i++,p[0],p[2],0xffefc1,.44)\n    }\n   }\n  }\n  if(field.active){\n   let q=field.aim.clone().project(camera)\n   aim.style.left=(q.x+1)*50+'%';aim.style.top=(1-q.y)*50+'%'\n   panel.innerHTML=['foot','bow'].map((k,i)=>'<div class=\"'+(selected().includes(k)?'pick':'')+'\"><b>'+(i+1)+'　'+sign[k]+'　'+list(k).length+'</b>　'+forms[groups[k].form]+' · '+commands[groups[k].mode]+'</div>').join('')+'<small>3 全队　X 变阵　WASD 平移　Q/E 旋转</small><br>点击地面或 G 坚守　C 冲锋　V 跟随　Tab 返回'\n  }\n  quick.textContent=party.ready().length?'Tab  布阵':''\n }\n return Object.assign(field,{control,view,draw,order,slot,clear,set})\n}\nEOF",
+      "number": 75,
+      "by": "Codex"
+    },
+    {
+      "ms": 1652906,
+      "command": "exit",
+      "detail": "",
+      "number": 75,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1652998,
+      "command": "diff",
+      "detail": "新增 src/act/feng/orders.js",
+      "number": 75,
+      "changed": [
+        {
+          "file": "src/act/feng/orders.js",
+          "op": "新增",
+          "patch": "+import {T,V,group,box,bulb,rod,bake,faces,red,gold,ivory,ink,sat,mix,clamp,min,max,PI,sin,cos,hypot,abs} from './form.js'\n+const sign={foot:'赤盾',bow:'林弓',enemy:'鸦旗'}\n+const tones={foot:0xcd2c1c,bow:0x037d6c,enemy:0x241c2d}\n+const commands={free:'迎击',hold:'坚守',charge:'冲锋',follow:'跟随'}\n+const forms=['横列','楔形','双列']\n+function standard(scene,kind){\n+ let p=group(scene)\n+ const dark=tones[kind],c=kind==='enemy'?0xffe0c9:0xffdc87\n+ rod(p,0x432619,[0,0,0],[0,2.889,0],.031,.021)\n+ rod(p,c,[0,2.87,0],[0,3.163,0],.087,.004)\n+ let banner=group(p,0,2.81,0)\n+ let y=kind==='bow'?-.39:-.821\n+ faces(banner,dark,[[0,0,0],[1.14,-.064,0],[1.14,-.882,0],[.82,y,0],[0,-.793,0]],[[0,1,3],[1,2,3],[0,3,4]])\n+ box(banner,c,.087,-.4,0,.053,.81,.037)\n+ box(banner,c,.589,-.071,0,1.079,.042,.031,0,0,-.063)\n+ if(kind==='foot'){\n+  for(let s of [-1,1]){\n+   rod(banner,c,[.588,-.692,0],[.588+.249*s,-.382,0],.034)\n+   rod(banner,c,[.588,-.181,0],[.588+.249*s,-.382,0],.034)\n+  }\n+  bulb(banner,ivory,.589,-.406,0,.099,.142,.042)\n+ }else if(kind==='bow'){\n+  rod(banner,c,[.281,-.676,0],[.756,-.179,0],.032)\n+  for(let [x,y] of [[.531,-.208],[.707,-.397]])rod(banner,c,[x,y,0],[.756,-.179,0],.035)\n+ }else for(let s of [-1,1])box(banner,c,.58,-.44,0,.071,.677,.045,0,0,.732*s)\n+ bake(banner)\n+ return {p,banner}\n+}\n+export function field(base,env,war,party,{say,node}){\n+ const {cam,ch,canvas}=base,{camera,land,scene,hud,ride,sound}=env,{H}=land\n+ const panel=node('dispatch'),quick=node('quickOrder'),aim=node('flagSight')\n+ const groups={foot:{},bow:{}},flags={},stakes={},hi=[]\n+ for(let k of ['foot','bow','enemy']){\n+  flags[k]=standard(scene,k)\n+  if(k!=='enemy'){\n+   stakes[k]=standard(scene,k);stakes[k].p.visible=false\n+   groups[k]={mode:'free',form:0,pos:null,yaw:0}\n+  }\n+ }\n+ const field={active:false,select:'foot',groups,calls:0,cameraYaw:0,range:19,aim:V(),pivot:V(),mouse:null}\n+ const list=kind=>party.ready().filter(e=>e.kind===kind)\n+ const selected=()=>field.select==='all'?['foot','bow']:[field.select]\n+ const clear=()=>{for(let k of ['foot','bow']){groups[k].mode='free';groups[k].pos=null}}\n+ function set(on){\n+  field.active=on;hud.classList.toggle('ordersOn',on)\n+  if(on){\n+   field.cameraYaw=cam.yaw\n+   field.mouse=null\n+   field.pivot.set(ch.feet[0]+sin(cam.yaw)*6,0,ch.feet[2]+cos(cam.yaw)*6)\n+   document.exitPointerLock?.()\n+   ride.speed=0\n+   field.aim.copy(field.pivot)\n+  }\n+ }\n+ function place(kind,mode){\n+  let g=groups[kind],members=list(kind)\n+  if(mode==='hold'){\n+   let b=field.aim\n+   let x=b.x,z=b.z\n+   if(!land.map.clear(x-.6,z-.36,x+.6,z+.36))return false\n+   g.pos=[x,H(x,z),z];g.yaw=field.cameraYaw\n+   if(field.select==='all'&&kind==='bow'){\n+    g.pos[0]-=sin(g.yaw)*4;g.pos[2]-=cos(g.yaw)*4\n+   }\n+  }else g.pos=null\n+  g.mode=mode\n+  for(let e of members){e.next=0;e.path=[]}\n+  return true\n+ }\n+ function order(mode){\n+  if(!selected().every(k=>place(k,mode)))return say('此处有障碍')\n+  field.calls++\n+  sound('horn',.41)\n+  say((sign[field.select]||'全队')+' · '+commands[mode])\n+ }\n+ function point(){\n+  if(!field.mouse)field.aim.copy(field.pivot)\n+  else{\n+   let ray=new T.Raycaster()\n+   ray.setFromCamera(field.mouse,camera)\n+   let p=V()\n+   for(let t=1;t<88;t+=.22){\n+    ray.ray.at(t,p)\n+    if(p.y<=H(p.x,p.z))break\n+   }\n+   field.aim.copy(p)\n+  }\n+  let p=field.aim\n+  p.x=clamp(p.x,-169,169);p.z=clamp(p.z,-169,169)\n+  p.y=H(p.x,p.z)\n+ }\n+ function hover(e){\n+  const r=canvas.getBoundingClientRect()\n+  field.mouse=new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height)\n+ }\n+ canvas.addEventListener('pointermove',e=>{if(field.active)hover(e)})\n+ canvas.addEventListener('mousedown',e=>{\n+  if(!field.active)return\n+  e.stopImmediatePropagation();e.preventDefault()\n+  hover(e);point()\n+  order(e.button===2?'charge':'hold')\n+ },true)\n+ canvas.addEventListener('click',e=>{if(field.active)e.stopImmediatePropagation()},true)\n+ function control(i,dt){\n+  const pressed=k=>i.pressed.has(k)\n+  if(war.state==='lost'){if(field.active)set(false);return false}\n+  if(pressed('Tab'))set(!field.active)\n+  if(!field.active)return false\n+  if(pressed('Escape'))set(false)\n+  for(let [n,k] of [['Digit1','foot'],['Digit2','bow'],['Digit3','all']])if(pressed(n))field.select=k\n+  if(pressed('KeyX'))for(let k of selected())groups[k].form=(groups[k].form+1)%3\n+  if(pressed('KeyC'))order('charge')\n+  if(pressed('KeyV'))order('follow')\n+  if(pressed('KeyG'))order('hold')\n+  let [x,z]=i.stick\n+  field.cameraYaw+=(Number(i.lockHeld)-Number(i.down.roll))*dt*1.591\n+  const u=field.cameraYaw\n+  if(x||z)field.mouse=null\n+  let p=field.pivot\n+  p.x=clamp(p.x+(sin(u)*z-cos(u)*x)*dt*11.48,max(-167,ch.feet[0]-48),min(167,ch.feet[0]+48))\n+  p.z=clamp(p.z+(cos(u)*z+sin(u)*x)*dt*11.48,max(-167,ch.feet[2]-48),min(167,ch.feet[2]+48))\n+  field.range=clamp(field.range+i.zoom*18,11,39)\n+  return true\n+ }\n+ function offset(g,k,n,count){\n+  let width=k==='foot'?1.457:2.13,a=g.yaw\n+  let side=n-(count-1)/2,back=0\n+  if(g.form===1){side=Math.ceil(n/2)*(n%2?-1:1);back=abs(side)*1.384}\n+  if(g.form===2){let w=Math.ceil(count/2);side=n%w-(w-1)/2;back=Math.floor(n/w)*1.65}\n+  return [g.pos[0]+side*width*cos(a)-sin(a)*back,0,g.pos[2]-side*width*sin(a)-cos(a)*back]\n+ }\n+ function slot(e){\n+  let k=e.kind,g=groups[k],rows=list(k),n=rows.indexOf(e)\n+  if(g.pos)return offset(g,k,n,rows.length)\n+  if(g.mode==='follow'){\n+    let back=k==='foot'?2.125:5.27,u=ch.yaw\n+    return offset({...g,yaw:u,pos:[ch.feet[0]-back*sin(u),0,ch.feet[2]-back*cos(u)]},k,n,rows.length)\n+  }\n+  return null\n+ }\n+ function view(){\n+   if(!field.active)return\n+   let u=field.cameraYaw,p=field.pivot,r=field.range\n+   p.y=H(p.x,p.z)\n+   camera.position.set(p.x-r*.689*sin(u),p.y+r*.751,p.z-r*.689*cos(u))\n+   camera.lookAt(p);camera.updateMatrixWorld();point()\n+ }\n+ function ring(n,x,z,c,w){\n+   let o=hi[n]\n+   if(!o){\n+    o=hi[n]=new T.Mesh(new T.RingGeometry(.751,1,24),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.78,depthTest:false,side:T.DoubleSide}))\n+    scene.add(o);o.rotation.x=-PI/2;o.renderOrder=13\n+   }\n+   o.scale.setScalar(w);o.position.set(x,H(x,z)+.087,z);o.visible=true;o.material.color.set(c)\n+ }\n+ function draw(t){\n+  let i=0\n+  for(let o of hi)o.visible=false\n+  for(let k of Object.keys(flags)){\n+   let {p,banner}=flags[k],unit=k==='enemy'?war.enemies.filter(e=>!e.dead):list(k),g=groups[k]\n+   p.visible=false\n+   if(unit.length){\n+    let lead=unit[0],v=lead.ch.feet\n+    p.position.set(v[0]-.317*cos(lead.ch.yaw),v[1]+.451,v[2]+.317*sin(lead.ch.yaw))\n+    p.rotation.y=field.active?field.cameraYaw:cam.yaw\n+    banner.rotation.y=.42*sin(t*4.55);banner.rotation.z=.051*cos(t*6)\n+    const pr=p.position.clone();pr.y+=2.5;pr.project(camera)\n+    p.visible=field.active||abs(pr.x)>.173||pr.y>.397||hypot(v[0]-ch.feet[0],v[2]-ch.feet[2])>9\n+   }\n+   if(g){\n+    let s=stakes[k];s.p.visible=!!g.pos\n+    if(g.pos){\n+      s.p.position.set(g.pos[0],H(g.pos[0],g.pos[2]),g.pos[2])\n+      s.p.rotation.y=field.active?field.cameraYaw:cam.yaw;s.p.scale.setScalar(.713)\n+    }\n+   }\n+   if(!field.active)continue\n+   for(let n=0;n<unit.length;n++){\n+    let [x,,z]=unit[n].ch.feet\n+    let c=k==='enemy'?0xff5435:k==='foot'?0xffcc64:0x51f7cf\n+    ring(i++,x,z,c,.567)\n+    if(g&&selected().includes(k)){\n+      let p=offset({...g,pos:field.aim.toArray(),yaw:field.cameraYaw},k,n,unit.length)\n+      ring(i++,p[0],p[2],0xffefc1,.44)\n+    }\n+   }\n+  }\n+  if(field.active){\n+   let q=field.aim.clone().project(camera)\n+   aim.style.left=(q.x+1)*50+'%';aim.style.top=(1-q.y)*50+'%'\n+   panel.innerHTML=['foot','bow'].map((k,i)=>'<div class=\"'+(selected().includes(k)?'pick':'')+'\"><b>'+(i+1)+'　'+sign[k]+'　'+list(k).length+'</b>　'+forms[groups[k].form]+' · '+commands[groups[k].mode]+'</div>').join('')+'<small>3 全队　X 变阵　WASD 平移　Q/E 旋转</small><br>点击地面或 G 坚守　C 冲锋　V 跟随　Tab 返回'\n+  }\n+  quick.textContent=party.ready().length?'Tab  布阵':''\n+ }\n+ return Object.assign(field,{control,view,draw,order,slot,clear,set})\n+}\n+",
+          "hash": "1c6f4e62cf729baad49626570c03ff1160437cfdfd188b93ee7d1043a41a9d9e"
+        }
+      ]
+    },
+    {
+      "ms": 1652998,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-7"
+      ]
+    },
+    {
+      "ms": 1663261,
+      "command": "message",
+      "detail": "收到，V5 会一并折叠窄屏次要提示。接着在同一工程按 V6 地图与存档、V7 骑射、V8 商路和装备、V9 攻城、V10 守城与结局逐版交付。每版先看实机、验证操作，再保存给你玩。"
+    },
+    {
+      "ms": 1684395,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"company.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"import {townsfolk}\"))throw Error(\"import {townsfolk}\");s=s.replaceAll(\"import {townsfolk}\",\"import {field} from './orders.js'\\nimport {townsfolk}\");\nif(!s.includes(\" const persons=\"))throw Error(\" const persons=\");s=s.replaceAll(\" const persons=\",\" const cmd=party.cmd=field(base,env,war,party,tools)\\n const persons=\");\nif(!s.includes(\"  const target=war.state==='fight'?choices[0]:null,q=target?.ch.feet\"))throw Error(\"  const target=war.state==='fight'?choices[0]:null,q=target?.ch.feet\");s=s.replaceAll(\"  const target=war.state==='fight'?choices[0]:null,q=target?.ch.feet\",\"  const order=cmd.groups[e.kind],assigned=cmd.slot(e),mode=order.mode\\n  if(assigned)slot=assigned\\n  let target=war.state==='fight'?choices[0]:null\\n  const stationed=mode==='hold'||mode==='follow',gap=range(p,slot)\\n  if(target&&stationed&&(gap>2.39||range(p,target.ch.feet)>(bow?25:2.68)))target=null\\n  const q=target?.ch.feet\");\nif(!s.includes(\"     if(d<5)v=-2.74\"))throw Error(\"     if(d<5)v=-2.74\");s=s.replaceAll(\"     if(d<5)v=-2.74\",\"     if(d<5&&!stationed)v=-2.74\\n     if(mode==='charge'&&d>7)v=4.76\");\nif(!s.includes(\"   if(d>.81){\"))throw Error(\"   if(d>.81){\");s=s.replaceAll(\"   if(d>.81){\",\"   if(stationed&&d<.811){goal=order.yaw;shield=bow?0:1}\\n   if(d>.81){\");\nif(!s.includes(\"e.cd=hungry?3.11:1.897\"))throw Error(\"e.cd=hungry?3.11:1.897\");s=s.replaceAll(\"e.cd=hungry?3.11:1.897\",\"e.cd=hungry?3.11:stationed?1.47:1.897\");\nif(!s.includes(\"   e.model.pose(t\"))throw Error(\"   e.model.pose(t\");s=s.replaceAll(\"   e.model.pose(t\",\"   if(cmd.active)e.model.root.visible=true\\n   e.model.pose(t\");\nif(!s.includes(\"   e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\\n  }\"))throw Error(\"   e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\\n  }\");s=s.replaceAll(\"   e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\\n  }\",\"   e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\\n  }\\n  cmd.draw(t)\");\nfs.writeFileSync(p,s);}\n {let p=\"ride.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"  const i=input.read(dt)\"))throw Error(\"  const i=input.read(dt)\");s=s.replaceAll(\"  const i=input.read(dt)\",\"  let i=input.read(dt)\\n  const cmd=battle.war.party.cmd\\n  const slowed=cmd.control(i,dt)\\n  if(slowed)i={look:[0,0],stick:[0,0],zoom:0,down:{},hit:{},pressed:new Set()}\");\nif(!s.includes(\"bank+=max(0,dt-battle.freeze)\"))throw Error(\"bank+=max(0,dt-battle.freeze)\");s=s.replaceAll(\"bank+=max(0,dt-battle.freeze)\",\"bank+=max(0,dt*(slowed?.235:1)-battle.freeze)\");\nif(!s.includes(\"  hero.root.visible=!c.tooClose\"))throw Error(\"  hero.root.visible=!c.tooClose\");s=s.replaceAll(\"  hero.root.visible=!c.tooClose\",\"  hero.root.visible=!c.tooClose||slowed\");\nif(!s.includes(\"  sun.position.set\"))throw Error(\"  sun.position.set\");s=s.replaceAll(\"  sun.position.set\",\"  cmd.view()\\n  if(slowed)horse.root.visible=true\\n  sun.position.set\");\nfs.writeFileSync(p,s);}\n {let p=\"skirmish.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"   let t=e.aim!==ch?\"))throw Error(\"   let t=e.aim!==ch?\");s=s.replaceAll(\"   let t=e.aim!==ch?\",\"   let t=e.aim!==ch?\");\nif(!s.includes(\"   if(d>3.5){\"))throw Error(\"   if(d>3.5){\");s=s.replaceAll(\"   if(d>3.5){\",\"   let support=war.party.ready().find(f=>f.kind==='bow')\\n   if(support&&e.idx===1&&d>4&&war.party.cmd.groups.bow.mode==='hold'){\\n    let q=support.ch.feet\\n    t=[q[0]+(p[0]<q[0]?-1:1)*min(6,d*.53),q[1],q[2]]\\n   }\\n   if(support&&e.idx===2&&d>3.1&&d<16&&war.t%3.16<1.48)e.guard=.39\\n   if(d>3.5){\");\nif(!s.includes(\"   ride.mounted=true;\"))throw Error(\"   ride.mounted=true;\");s=s.replaceAll(\"   ride.mounted=true;\",\"   war.party.cmd.clear()\\n   ride.mounted=true;\");\nfs.writeFileSync(p,s);}\n {let p=\"spar.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"if(!e.dead&&d<\"))throw Error(\"if(!e.dead&&d<\");s=s.replaceAll(\"if(!e.dead&&d<\",\"if(!war.party.cmd.active&&!e.dead&&d<\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 76,
+      "by": "Codex"
+    },
+    {
+      "ms": 1684549,
+      "command": "exit",
+      "detail": "",
+      "number": 76,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1684659,
+      "command": "diff",
+      "detail": "修改 src/act/feng/company.js，修改 src/act/feng/ride.js，修改 src/act/feng/skirmish.js，修改 src/act/feng/spar.js",
+      "number": 76,
+      "changed": [
+        {
+          "file": "src/act/feng/company.js",
+          "op": "修改",
+          "patch": "@@ -1,6 +1,7 @@\n import {T,V,put,group,box,bulb,loft,rod,bake,aim,link,gold,ivory,ink,red,leather,sat,clamp,mix,sin,cos,max,min,abs,PI,tau,hypot} from './form.js'\n import {damp,dampAngle} from '../camera-math.js'\n import {attack,advance,edgeAt,contact} from './blade.js'\n+import {field} from './orders.js'\n import {townsfolk} from './folk.js'\n const range=(p,q)=>hypot(p[0]-q[0],p[2]-q[2])\n const face=(p,q)=>Math.atan2(q[0]-p[0],q[2]-p[2])\n@@ -118,7 +119,12 @@\n   let row=Math.floor(n/2),side=(n%2?-1:1)*(2.42+row*.719)\n   let slot=[home[0]+side*cos(u)-(1.631+row*.663)*sin(u),0,home[2]-side*sin(u)-(1.631+row*.663)*cos(u)]\n   const choices=enemies.filter(v=>!v.dead).sort((a,b)=>range(a.ch.feet,p)-range(b.ch.feet,p))\n-  const target=war.state==='fight'?choices[0]:null,q=target?.ch.feet\n+  const order=cmd.groups[e.kind],assigned=cmd.slot(e),mode=order.mode\n+  if(assigned)slot=assigned\n+  let target=war.state==='fight'?choices[0]:null\n+  const stationed=mode==='hold'||mode==='follow',gap=range(p,slot)\n+  if(target&&stationed&&(gap>2.39||range(p,target.ch.feet)>(bow?25:2.68)))target=null\n+  const q=target?.ch.feet\n   e.cd-=h;e.stun-=h;e.hit=max(0,e.hit-h)\n   let goal=u,a=u,v=0,d=q?range(p,q):1e3,shield=0\n   if(q&&e.stun<=0){\n@@ -126,9 +132,10 @@\n    if(bow){\n     if(d>20){[a,v]=war.route(e,q,5.411)}\n     else{\n-     if(d<5)v=-2.74\n+     if(d<5&&!stationed)v=-2.74\n+     if(mode==='charge'&&d>7)v=4.76\n      e.draw=sat(1-e.cd/.98)\n-     if(e.cd<0){shoot(e,target);e.cd=hungry?3.11:1.897;e.draw=0}\n+     if(e.cd<0){shoot(e,target);e.cd=hungry?3.11:stationed?1.47:1.897;e.draw=0}\n     }\n    }else{\n     if(d>1.598){[a,v]=war.route(e,q,clamp((d-1.317)*3.5,1.41,5.64))}\n@@ -141,6 +148,7 @@\n   }else if(!q){\n    e.draw=0\n    let d=range(p,slot)\n+   if(stationed&&d<.811){goal=order.yaw;shield=bow?0:1}\n    if(d>.81){\n     ;[a,v]=war.route(e,slot,min(10,d*2.15));goal=a\n    }\n@@ -173,6 +181,7 @@\n   for(let e of allies)if(e.dead){e.fall=sat(e.fall+h*2.71);e.trail(h)}else steer(e,n++)\n   tickArrows()\n  }\n+ const cmd=party.cmd=field(base,env,war,party,tools)\n  const persons=[folk.ranger,folk.cook]\n  function draw(t,dt){\n   folk.draw(t)\n@@ -196,8 +205,10 @@\n    e.model.root.rotation.set(-1.58*k-e.hit,e.ch.yaw,0,'YXZ')\n    const view=env.camera,front=V(...p).add(V(0,1.206,0)).sub(view.position)\n    e.model.root.visible=front.length()>.91&&!(front.length()<5.25&&front.clone().normalize().dot(view.getWorldDirection(V()))>.977)\n+   if(cmd.active)e.model.root.visible=true\n    e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n   }\n+  cmd.draw(t)\n  }\n  return Object.assign(party,{handle,begin,settle,struck,tick,draw,ready,teleport,save})\n }\n",
+          "hash": "1c9811305bb802c4a8cce0e72ef93d2ca5dda43e51c7b9f4fe5c825f24ce6aa6"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -109,12 +109,15 @@\n  }\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n-  const i=input.read(dt)\n+  let i=input.read(dt)\n+  const cmd=battle.war.party.cmd\n+  const slowed=cmd.control(i,dt)\n+  if(slowed)i={look:[0,0],stick:[0,0],zoom:0,down:{},hit:{},pressed:new Set()}\n   battle.read(i,dt)\n   if(i.talkPressed&&battle.war.state!=='lost'){ barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\n   if(i.pressed.has('KeyR'))barn.recall()\n   if(i.jumpPressed)jumpQ=.17\n-  bank+=max(0,dt-battle.freeze)\n+  bank+=max(0,dt*(slowed?.235:1)-battle.freeze)\n   battle.freeze=max(0,battle.freeze-dt)\n   while(bank>=DT){step(i);battle.step(i);bank-=DT;if(battle.freeze>0){bank=0;break}}\n   let [x,y,z]=ch.feet,v=ride.speed\n@@ -163,7 +166,7 @@\n    hero.root.rotation.x=-1.52*k;hero.root.rotation.z=-.45*k\n   }\n   if(!seated)horse.rein(null,time)\n-  hero.root.visible=!c.tooClose\n+  hero.root.visible=!c.tooClose||slowed\n   let horseDist=horse.root.position.clone();horseDist.y+=1.336\n   let off=camera.position.clone().sub(horseDist)\n   horse.root.visible=ride.mounted?!c.tooClose:!(off.length()<1.73||(off.clone().normalize().dot(camera.getWorldDirection(V()))<-.951&&off.length()<cam.cur-.6))\n@@ -171,6 +174,8 @@\n    o.life-=dt;o.visible=o.life>0;o.scale.setScalar(o.size*(1-o.life)*1.53)\n    o.material.opacity=max(0,o.life*.62);o.position.y+=dt*.42;o.position.x+=dt*o.u\n   }\n+  cmd.view()\n+  if(slowed)horse.root.visible=true\n   sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n   land.update(time,camera);hudStep(x,z)\n   if(battle.marked||battle.war.state==='fight')$('prompt').textContent=''\n",
+          "hash": "325ba1745a030dbe978e35a05bbb6e48efe946fb600e41cc9a5c842b9b673e32"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -74,6 +74,7 @@\n   }\n   if(war.state==='lost'&&war.t>.47&&(i.pressed.has('KeyT')||i.talkPressed)){\n    if(!ride.mounted)ride.mount.collider.setEnabled(false)\n+   war.party.cmd.clear()\n    ride.mounted=true;ride.turn=ride.speed=0;ride.transfer=null;ride.recall=false\n    ch.T.radius=.51;ch.collider.setRadius(.51)\n    ch.teleport([0,H(0,0)+.048,0],0)\n@@ -111,6 +112,12 @@\n    let side=e.idx===1?1:e.idx===2?-1:0\n    let dx=e.aim.feet[0],dz=e.aim.feet[2],u=e.aim.yaw\n    let t=e.aim!==ch?e.aim.feet:[dx+1.69*side*cos(u)+sin(u)*1.23,0,dz-1.69*side*sin(u)+cos(u)*1.23]\n+   let support=war.party.ready().find(f=>f.kind==='bow')\n+   if(support&&e.idx===1&&d>4&&war.party.cmd.groups.bow.mode==='hold'){\n+    let q=support.ch.feet\n+    t=[q[0]+(p[0]<q[0]?-1:1)*min(6,d*.53),q[1],q[2]]\n+   }\n+   if(support&&e.idx===2&&d>3.1&&d<16&&war.t%3.16<1.48)e.guard=.39\n    if(d>3.5){\n     ;[a,v]=route(e,t,e.idx===0?4.357:e.idx===1?5.13:4.65)\n     goal=a\n",
+          "hash": "6ebaca98032f03870908be8aebda51329b61766e76600324eef8d46f5acad3c2"
+        },
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -273,7 +273,7 @@\n    e.model.root.position.set(x,y+e.walk.h-.708*fall,z)\n    e.model.root.rotation.set(-e.hit-1.58*fall,e.ch.yaw,fall*.38,'YXZ')\n    e.model.pose(t,e.ch.anim.speed,0,null,e.walk,e)\n-   if(!e.dead&&d<(e.trainer?10.2:16.4)&&(e.trainer||deck.marked===e||d>6)&&(!e.trainer||war.state!=='fight')){\n+   if(!war.party.cmd.active&&!e.dead&&d<(e.trainer?10.2:16.4)&&(e.trainer||deck.marked===e||d>6)&&(!e.trainer||war.state!=='fight')){\n     let wind=e.act&&e.act.age<e.act.wind\n     e.label.innerHTML='<b>'+(e.trainer?e.rest>0?'整备中':e.name:d>7&&e.idx===0?e.name:'')+'</b><i style=\"width:'+sat(e.trainer?spar.hp/5:e.hp/e.max)*100+'%\"></i>'\n     e.label.classList.toggle('bad',!e.trainer)\n",
+          "hash": "8206b08e3dee32e629f129f08f27cb5d8fe22fb5b52222ac694cdc3fac97b66d"
+        }
+      ]
+    },
+    {
+      "ms": 1684662,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n.dispatch,.flagSight,.quickOrder{position:absolute}\n.quickOrder{left:3%;bottom:calc(12% + 36px);color:#ffe6a4;letter-spacing:1px;font-size:12px}\n.dispatch,.flagSight{display:none}\n.ordersOn .dispatch{display:block;bottom:4%;left:50%;transform:translateX(-50%);text-align:center;color:#fff0c9;background:linear-gradient(90deg,transparent,#142220df 19%,#142220df 81%,transparent);padding:10px 47px;white-space:nowrap;line-height:1.84}\n.dispatch div{display:inline-block;padding:2px 9px;margin:4px;color:#d6ded7;border-bottom:2px solid #887960}\n.dispatch .pick{color:#ffdd8a;background:#94652859;border-color:#ffdd8a}\n.dispatch small{display:block;margin-bottom:-22px}\n.ordersOn .flagSight{display:block;width:22px;height:22px;outline:1px solid #ffda82;transform:translate(-50%,-50%) rotate(45deg)}\n.ordersOn :is(#compass,#keys,#prompt,.cutHint,.quickOrder,.trade,.seller,.health,#gait,.skill,.foeTag){display:none}\n@media(max-width:980px),(max-height:580px){#steppe #keys,.cutHint{display:none}#steppe .health{bottom:calc(5% + 49px)}.quickOrder{bottom:calc(5% + 83px)}.dispatch{font-size:12px}#steppe .ranks{top:calc(4% + 49px)}}\n@media(max-width:650px){#compass{display:none}.ordersOn .dispatch{font-size:10px;padding:3px 7px}#steppe .trade{top:27%;padding:5px 9px}.trade span{font-size:11px}}\n\nEOF",
+      "number": 77,
+      "by": "Codex"
+    },
+    {
+      "ms": 1684721,
+      "command": "exit",
+      "detail": "",
+      "number": 77,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1684817,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 77,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -36,3 +36,15 @@\n .trade{position:absolute;left:3%;top:35%;padding:14px 23px 15px 15px;border-left:2px solid #ebc482;background:linear-gradient(90deg,#161919ec,#171a18bd 80%,transparent);color:#ffeecd;line-height:2.07;letter-spacing:1px}\n .trade:empty{display:none}.trade b{display:block;margin-bottom:3px;color:#ffcf87;font:700 16px serif}.trade span{display:block;font-size:13px}\n \n+.dispatch,.flagSight,.quickOrder{position:absolute}\n+.quickOrder{left:3%;bottom:calc(12% + 36px);color:#ffe6a4;letter-spacing:1px;font-size:12px}\n+.dispatch,.flagSight{display:none}\n+.ordersOn .dispatch{display:block;bottom:4%;left:50%;transform:translateX(-50%);text-align:center;color:#fff0c9;background:linear-gradient(90deg,transparent,#142220df 19%,#142220df 81%,transparent);padding:10px 47px;white-space:nowrap;line-height:1.84}\n+.dispatch div{display:inline-block;padding:2px 9px;margin:4px;color:#d6ded7;border-bottom:2px solid #887960}\n+.dispatch .pick{color:#ffdd8a;background:#94652859;border-color:#ffdd8a}\n+.dispatch small{display:block;margin-bottom:-22px}\n+.ordersOn .flagSight{display:block;width:22px;height:22px;outline:1px solid #ffda82;transform:translate(-50%,-50%) rotate(45deg)}\n+.ordersOn :is(#compass,#keys,#prompt,.cutHint,.quickOrder,.trade,.seller,.health,#gait,.skill,.foeTag){display:none}\n+@media(max-width:980px),(max-height:580px){#steppe #keys,.cutHint{display:none}#steppe .health{bottom:calc(5% + 49px)}.quickOrder{bottom:calc(5% + 83px)}.dispatch{font-size:12px}#steppe .ranks{top:calc(4% + 49px)}}\n+@media(max-width:650px){#compass{display:none}.ordersOn .dispatch{font-size:10px;padding:3px 7px}#steppe .trade{top:27%;padding:5px 9px}.trade span{font-size:11px}}\n+\n",
+          "hash": "bf183c5d0cda154c7f6afbf6dfc0c6803cd39199a42ce781bf7480518c259c64"
+        }
+      ]
+    },
+    {
+      "ms": 1684820,
+      "command": "exec",
+      "detail": "cat > /tmp/orders.mjs <<'EOF'\nimport {playtest} from '/kit/playtest.mjs'\nawait playtest(async ({page,frame,assert,save})=>{\nconst f=frame(),k=page.keyboard,ms=n=>page.waitForTimeout(n);await f.waitForFunction(()=>window.__act?.steps>1);await f.focus('#view')\nawait k.down('w');await f.waitForFunction(()=>__act.ch.feet[2]>=8.5);await k.up('w');await k.down('s');await ms(530);await k.up('s');await k.press('1');await ms(200);await k.press('2');await f.waitForFunction(()=>__act.battle.war.party.allies.length>=2);\nawait k.press('1');await k.press('b');await ms(733);await k.press('Tab');await ms(480)\nawait k.press('1');await k.press('x');await page.mouse.click(542,255);await ms(255)\nawait k.press('2');await page.mouse.click(747,421);await ms(318)\nawait page.screenshot({path:'/tmp/orders.png'})\nawait k.press('Tab');await ms(2727);await page.screenshot({path:'/tmp/shields.png'})\nconsole.log(await f.evaluate(()=>{let p=__act.battle.war.party;return [p.cmd.groups,p.allies.map(e=>e.ch.feet),p.cmd.active]}))\n},{timeout:10000,viewport:{width:1120,height:730}})\nEOF\nnode /tmp/orders.mjs",
+      "number": 78,
+      "by": "Codex"
+    },
+    {
+      "ms": 1698103,
+      "command": "exit",
+      "detail": "[\n  {\n    foot: { mode: 'hold', form: 1, pos: [Array], yaw: 2.998733421494855 },\n    bow: { mode: 'hold', form: 0, pos: [Array], yaw: 2.998733421494855 }\n  },\n  [\n    [ 1.1951184183359147, 3.5999996573426323, 0.3566605725511902 ],\n    [ 3.611108607868664, 3.576324661324602, 3.768468999974429 ],\n    [ 1.530712826550007, 3.6000001859541406, 1.5966075228073162 ]\n  ],\n  false\n]\n",
+      "number": 78,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1829766,
+      "command": "exec",
+      "detail": "cat >> src/act/feng/riding.css <<'EOF'\n.ordersOn .impact{left:3%;top:calc(4% + 84px);transform:none;font-size:15px;letter-spacing:2px}\n.ordersOn .verdict{top:16%}\nEOF",
+      "number": 79,
+      "by": "Codex"
+    },
+    {
+      "ms": 1829948,
+      "command": "exit",
+      "detail": "",
+      "number": 79,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1830116,
+      "command": "diff",
+      "detail": "修改 src/act/feng/riding.css",
+      "number": 79,
+      "changed": [
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -48,3 +48,5 @@\n @media(max-width:980px),(max-height:580px){#steppe #keys,.cutHint{display:none}#steppe .health{bottom:calc(5% + 49px)}.quickOrder{bottom:calc(5% + 83px)}.dispatch{font-size:12px}#steppe .ranks{top:calc(4% + 49px)}}\n @media(max-width:650px){#compass{display:none}.ordersOn .dispatch{font-size:10px;padding:3px 7px}#steppe .trade{top:27%;padding:5px 9px}.trade span{font-size:11px}}\n \n+.ordersOn .impact{left:3%;top:calc(4% + 84px);transform:none;font-size:15px;letter-spacing:2px}\n+.ordersOn .verdict{top:16%}\n",
+          "hash": "3eb36229356c4984a45beb7b9140303f98f6035f40ebd1ad30dfba26a0d6d133"
+        }
+      ]
+    },
+    {
+      "ms": 1830120,
+      "command": "exec",
+      "detail": "cd src/act/feng; node --input-type=module <<'EOF'\nimport fs from \"fs\";\n {let p=\"orders.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"range:19\"))throw Error(\"range:19\");s=s.replaceAll(\"range:19\",\"range:23\");\nif(!s.includes(\"p.rotation.y=field.active\"))throw Error(\"p.rotation.y=field.active\");s=s.replaceAll(\"p.rotation.y=field.active\",\"p.rotation.y=field.active\");\nif(!s.includes(\"s.p.scale.setScalar(.713)\"))throw Error(\"s.p.scale.setScalar(.713)\");s=s.replaceAll(\"s.p.scale.setScalar(.713)\",\"s.p.scale.setScalar(.594)\");\nfs.writeFileSync(p,s);}\n {let p=\"company.js\";let s=fs.readFileSync(p,\"utf8\");\nif(!s.includes(\"if(d>20){\"))throw Error(\"if(d>20){\");s=s.replaceAll(\"if(d>20){\",\"if(d>20&&!stationed){\");\nfs.writeFileSync(p,s);}\nEOF",
+      "number": 80,
+      "by": "Codex"
+    },
+    {
+      "ms": 1830223,
+      "command": "exit",
+      "detail": "",
+      "number": 80,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 1830327,
+      "command": "diff",
+      "detail": "修改 src/act/feng/company.js，修改 src/act/feng/orders.js",
+      "number": 80,
+      "changed": [
+        {
+          "file": "src/act/feng/company.js",
+          "op": "修改",
+          "patch": "@@ -130,7 +130,7 @@\n   if(q&&e.stun<=0){\n    a=goal=face(p,q)\n    if(bow){\n-    if(d>20){[a,v]=war.route(e,q,5.411)}\n+    if(d>20&&!stationed){[a,v]=war.route(e,q,5.411)}\n     else{\n      if(d<5&&!stationed)v=-2.74\n      if(mode==='charge'&&d>7)v=4.76\n",
+          "hash": "4ee668760e40226a3b810954ce3945e89bbea752f474849715af7399339ef2d3"
+        },
+        {
+          "file": "src/act/feng/orders.js",
+          "op": "修改",
+          "patch": "@@ -37,7 +37,7 @@\n    groups[k]={mode:'free',form:0,pos:null,yaw:0}\n   }\n  }\n- const field={active:false,select:'foot',groups,calls:0,cameraYaw:0,range:19,aim:V(),pivot:V(),mouse:null}\n+ const field={active:false,select:'foot',groups,calls:0,cameraYaw:0,range:23,aim:V(),pivot:V(),mouse:null}\n  const list=kind=>party.ready().filter(e=>e.kind===kind)\n  const selected=()=>field.select==='all'?['foot','bow']:[field.select]\n  const clear=()=>{for(let k of ['foot','bow']){groups[k].mode='free';groups[k].pos=null}}\n@@ -171,7 +171,7 @@\n     let s=stakes[k];s.p.visible=!!g.pos\n     if(g.pos){\n       s.p.position.set(g.pos[0],H(g.pos[0],g.pos[2]),g.pos[2])\n-      s.p.rotation.y=field.active?field.cameraYaw:cam.yaw;s.p.scale.setScalar(.713)\n+      s.p.rotation.y=field.active?field.cameraYaw:cam.yaw;s.p.scale.setScalar(.594)\n     }\n    }\n    if(!field.active)continue\n",
+          "hash": "d36030f0e574380c5b3e0e5e8c0d09d83760606a454bcef3aeebdac77756e303"
+        }
+      ]
+    },
+    {
+      "ms": 1843479,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame(); await f.waitForFunction(()=>window.__act?.ready&&__act.steps>0);await ui.locator(\"#view\").focus();const k=page.keyboard;const ms=n=>page.waitForTimeout(n);await k.down('w');await f.waitForFunction(()=>__act.ch.feet[2]>=8.5);await k.up('w');await k.down('s');await ms(530);await k.up('s');await k.press('1');await ms(200);await k.press('2');await f.waitForFunction(()=>__act.battle.war.party.allies.length>=2);await k.press('b');await ms(750);await k.press('Tab');await ms(450);await k.press('1');await k.press('x');await page.mouse.click(625,332);await ms(241);await k.press('2');await k.press('c');await f.waitForFunction(()=>{const c=__act.battle.war.party.cmd;return c.groups.foot.pos&&c.groups.bow.mode==='charge'});assert(await ui.locator('.dispatch').isVisible());return true;",
+      "number": 81,
+      "by": "Codex"
+    },
+    {
+      "ms": 1857630,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 81,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 1857763,
+      "command": "stage",
+      "detail": "到右靶旁按 1、2 招兵，B 迎战，Tab 开关指挥。选 1 盾、2 弓、3 全队，X 变阵；点击地面或 G 落旗坚守，C 冲锋、V 跟随。WASD 平移、Q/E 旋转、滚轮缩放。",
+      "step": 6,
+      "title": "V5 · 分旗列阵｜阵前号令",
+      "number": 81,
+      "hash": "fd5df71a8ef842b04c150aa7ad99942821813bdc4e3c2a76fe26d6b5df2ede4f",
+      "note": "两名盾兵和一名弓手。按 Tab 俯看，分两次点地面落旗，按 1、C 只让盾兵冲，弓手仍在原位坚守。对照队列实机图，红盾与青弓的旗色比上一版更容易从远处辨认。这一版请用键鼠亲自布阵。",
+      "cover": "stage-6.jpg"
     }
   ]
 }
