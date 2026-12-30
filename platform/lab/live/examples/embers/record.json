@@ -6415,9 +6415,462 @@
         {
           "image": "stage-14-6.jpg",
           "caption": "读档后 50 对 40"
+        },
+        {
+          "image": "stage-14-7.jpg",
+          "caption": "召回后第 7 秒"
+        },
+        {
+          "image": "stage-14-8.jpg",
+          "caption": "再次冲锋前"
+        },
+        {
+          "image": "stage-14-9.jpg",
+          "caption": "第 14 秒"
         }
       ],
       "cover": "stage-14.jpg"
+    },
+    {
+      "ms": 6125138,
+      "command": "message",
+      "detail": "V13 已发布。新局按 V 就能加入 37 对 40 的会战，N → V 可募兵补粮。试试 3 选骑兵、X 排楔阵，再按 C 突击。接下来我会对着侧面骑行、蓄剑和拉弓的实景，校正人马动作与命中位置。"
+    },
+    {
+      "ms": 6125482,
+      "command": "exec",
+      "detail": "cd src/act/feng; cp -r . /tmp/v13copy; cat courser.js knight.js",
+      "number": 40,
+      "by": "Codex"
+    },
+    {
+      "ms": 6125551,
+      "command": "exit",
+      "detail": "import {T,group,put,box,bulb,loft,rod,link,bake,aim,strap,gold,steel,red,leather,ink,ivory,V,sat,mix,sin,cos,max,min,abs,PI,tau} from './form.js'\nconst bay=0x8a3920,rust=0xa84924,dark=0x54261e,mane=0x241b22,black=0x17151b,sock=0xe2caa2\nconst signs=[-1,1]\nexport function courser(scene,dust){\n const root=group(scene),body=group(root),hide=group(body)\n loft(hide,bay,[[-1.05,.08,.14,1.3],[-.94,.3,.35,1.28],[-.72,.385,.43,1.25],[-.51,.37,.432,1.21],[-.22,.36,.39,1.19],[.1,.392,.43,1.18],[.43,.38,.465,1.19],[.66,.36,.47,1.225],[.87,.295,.38,1.2],[.95,.15,.27,1.2]],12,true)\n for(let s of signs){\n  bulb(hide,bay,s*.157,1.27,-.71,.234,.39,.357,1)\n  bulb(hide,rust,s*.21,1.245,.65,.175,.36,.275,1).rotation.x=-.37\n  // blanket shaped over barrel, dual piping\n  for(let [x,w,c] of [[0,.582,leather],[.008,.55,gold],[.014,.505,red],[.019,.404,0x92251d]]){\n    box(hide,c,s*(.312+x),1.395,-.092,.06,w,1.93*w,0,0,-s*.18)\n  }\n  box(hide,gold,.395*s,1.282,-.389,.019,.093,.093,PI/4)\n  for(let z of [-.15,.22])box(hide,leather,.41*s,1.177,z,.044,.64,.069,z*.6)\n  box(hide,leather,.401*s,1.466,-.48,.102,.235,.29)\n  box(hide,0x75402b,.435*s,1.515,-.48,.072,.117,.3)\n  box(hide,gold,.478*s,1.465,-.48,.014,.033,.038)\n  rod(hide,leather,[.33*s,1.47,.33],[s*.23,1.09,.925],.046)\n  bulb(hide,gold,.283*s,1.23,.755,.066,.065,.065)\n }\n loft(hide,leather,[[-.51,.35,.115,1.623],[-.32,.365,.109,1.65],[-.2,.31,.065,1.6],[.08,.28,.08,1.59],[.3,.28,.121,1.644]],10,true)\n rod(hide,0x473239,[-.4,1.702,-.459],[.4,1.702,-.459],.109)\n for(let s of signs)rod(hide,0x9b5c37,[s*.231,1.702,-.459],[s*.283,1.702,-.459],.115)\n bake(hide)\n let neck=group(body,0,1.32,.64)\n loft(neck,bay,[[-.31,.19,.184,.12],[.02,.317,.35,.035],[.28,.26,.361,.11],[.55,.202,.277,.235],[.78,.15,.225,.37],[.921,.094,.178,.465]],10)\n for(let i=0;i<10;i++){\n   let y=i*.088+.208,z=.6*y-.42\n   bulb(neck,mane,-.04,y,z,.089,.226,.137,0).rotation.x=.85\n   bulb(neck,black,.085,y-.123,z+.084,.102,.214,.113,0).rotation.x=.42\n }\n bake(neck)\n let head=group(neck,0,.837,.478)\n loft(head,bay,[[-.167,.097,.154,0],[-.014,.165,.203,-.025],[.145,.15,.23,-.055],[.27,.124,.165,-.128],[.426,.091,.121,-.213],[.56,.116,.117,-.263],[.635,.083,.081,-.295]],10,true)\n bulb(head,dark,0,-.268,.552,.119,.128,.128,1)\n bulb(head,mane,0,-.333,.564,.084,.063,.09)\n box(head,leather,0,-.314,.619,.177,.013,.103,.15)\n for(let s of signs){\n   loft(head,bay,[[.092,.059,.072,0,s*.095],[.216,.043,.048,-.036,s*.123],[.317,.008,.012,-.019,s*.154]],6)\n   bulb(head,dark,s*.125,.208,.007,.028,.076,.015)\n   bulb(head,black,s*.102,-.245,.593,.022,.044,.029,1)\n   bulb(head,black,s*.15,.014,.143,.026,.043,.046,1)\n   bulb(head,ivory,s*.171,.03,.157,.008,.009,.009)\n   rod(head,leather,[s*.167,.167,.011],[s*.12,-.32,.423],.023)\n   rod(head,leather,[s*.16,.127,.113],[s*.17,-.207,.02],.023)\n   bulb(head,gold,s*.129,-.265,.402,.044,.044,.044,1)\n   bulb(head,gold,s*.175,.03,.037,.03,.03,.03)\n }\n loft(head,leather,[[.415,.114,.134,-.21],[.474,.115,.134,-.23]],10,true)\n loft(head,ivory,[[.125,.055,.022,.17],[.216,.041,.016,.103],[.428,.018,.017,-.088]],6,true)\n bulb(head,mane,0,.168,.111,.081,.08,.157).rotation.x=.43\n bake(head)\n const tail=[]\n for(let i=-2;i<=2;i++){\n  let o=group(body,i*.036,1.49,-.976)\n  loft(o,i%2?mane:black,[[-1.31+abs(i)*.083,.009,.025,-.255,i*.056],[-1,.069,.095,-.19,i*.043],[-.68,.077,.122,-.2,i*.033],[-.29,.078,.119,-.173,i*.02],[.07,.05,.05,-.016]],6)\n  tail.push(bake(o))\n }\n let legs=[]\n for(let front of [false,true])for(let s of signs){\n  let thigh=link(root,bay,[[0,.127,.159],[.25,front?.125:.169,front?.16:.225],[.66,.109,.126],[1,.077,.095]],9)\n  let shin=link(root,dark,[[0,.084,.095],[.25,.072,.076],[.82,.047,.053],[1,.061,.064]])\n  let cannon=link(root,s===1||!front?sock:mane,[[0,.06,.067],[.67,.038,.044],[1,.057,.058]])\n  let hoof=group(root)\n  loft(hoof,black,[[0,.077,.1,.037],[.022,.081,.1,.035],[.105,.067,.07,.006],[.145,.056,.056]],8)\n  rod(hoof,s===1||!front?sock:mane,[0,.118,0],[0,.215,-.038],.053,.049)\n  bake(hoof);legs.push({front,s,thigh,shin,cannon,hoof,was:true})\n }\n let reins=signs.map(()=>[strap(root,leather,.014),strap(root,leather,.014)])\n let phase=0\n function pose(dt,t,v,turn,jump,lean){\n  const fast=sat((v-4)/5),k=sat(v/2),run=v/15\n  phase+=dt*(min(2.18,.5+v*.13))*min(1,v*2)\n  let a=phase*tau,bob=.012*sin(t*2)+k*mix(.033*sin(a*2),.078*cos(a),fast)\n  let pitch=-lean+.028*sin(a)*k+.042*fast*sin(a)+jump*.085\n  body.position.set(0,bob+1.3,0);body.rotation.x=pitch;body.position.z=-1.3*sin(pitch);body.position.y-=1.3*cos(pitch)\n  neck.rotation.set(.024*sin(t*2)+.19*run+.075*k*sin(a),turn*.15,-turn*.06)\n  head.rotation.x=.088+.04*sin(t*2.6)+k*.093*cos(a)\n  tail.forEach((o,i)=>{o.rotation.x=.11+run*.82+.075*sin(t*4+i*.68)-.067*cos(a);o.rotation.z=.134*sin(t*3-i*.43)+turn*.28})\n  for(let l of legs){\n   let {s,front,thigh,shin,cannon,hoof}=l\n   let b=front?1:-1,x=s*(front?.206:.207),z=front?.65:-.675\n   let offset=(s>0?.5:0)+(front?0:.5)\n   let u=(phase+mix(offset,(s>0?.13:0)+(front?0:.49),fast))%1\n   let contact=mix(.58,.27,fast),f=sat((u-contact)/(1-contact))\n   let swing=k*(u<contact?1-2*u/contact:-cos(f*PI))\n   let lift=k*sin(f*PI),h=lift*(.17+.225*fast)\n   let dz=swing*(.32+run*.465)\n   let footZ=z+dz+b*.048\n   if(jump){footZ=mix(footZ,z-(front?.29:.53),jump);h+=jump*(front?.51:.29)}\n   let hip=[x,1.32+bob-z*pitch,z]\n   let knee=[x,.883+bob*.6+h*.39+(abs(dz)*.135),z+(front?-.037:.139)+dz*.367+lift*.104]\n   let ankle=[x,.504+h*.93,z+(front?.022:-.176)+dz*.82+lift*(front?.23:-.055)+jump*.13]\n   let fetlock=[x,h+.19,footZ-.036]\n   aim(thigh,hip,knee);aim(shin,knee,ankle);aim(cannon,ankle,fetlock)\n   hoof.position.set(x,h,footZ);hoof.rotation.x=.67*lift\n   if(!l.was&&h<.026&&!jump&&v>3)dust(root.localToWorld(V(x,.06,footZ)),v)\n   l.was=h<.026\n  }\n  return {bob,pitch}\n }\n function rein(hand,t){\n  let end=hand?root.worldToLocal(hand):V(.109,1.73,.319)\n  signs.forEach((s,i)=>{\n   let start=root.worldToLocal(head.localToWorld(V(s*.134,-.268,.407)))\n   let mid=start.clone().lerp(end,.43);mid.y-=.104+.024*sin(t*6);mid.x=s*.247\n   aim(reins[i][0],start.toArray(),mid.toArray());aim(reins[i][1],mid.toArray(),end.toArray())\n  })\n }\n return {root,body,pose,rein}\n}\nimport {swing as swordPose} from './blade.js'\nimport {T,V,group,box,bulb,loft,rod,link,bake,aim,strap,gold,steel,red,leather,ink,ivory,sat,mix,sin,cos,max,min,abs,PI,tau} from './form.js'\nconst iron=0x394655,blue=0x203447,edge=0xc6d5d8,coal=0x161827\nfunction crest(p,x,y,z,r){\n for(let s of [-1,1]){\n  rod(p,gold,[x,y-r,z],[x+s*r*.48,y,z],.01,.022,4)\n  rod(p,gold,[x+s*r*.48,y,z],[x,y+r,z],.022,.005,4)\n  for(let i=0;i<3;i++)rod(p,gold,[x+s*r*.37,y+r*(.3-i*.31),z],[x+s*r*(1.08-i*.12),y+r*(.98-i*.39),z],.014,.003,4)\n }\n bulb(p,ivory,x,y,z,.038,.064,.014)\n}\nexport function knight(scene,coat=red,style='rider'){\n const archer=style==='archer'||style==='bowFoe'\n const foe=style==='raider'||style==='chief'\n let root=group(scene),chest=group(root),armor=group(chest)\n loft(armor,blue,[[-.115,.241,.171],[.1,.196,.155],[.34,.217,.141],[.52,.287,.187,.023],[.621,.246,.146],[.7,.119,.102]],10)\n for(let i=0;i<5;i++)loft(armor,foe?(i%2?0x201d29:0x442d36):i%2?iron:0x526274,[[.14+i*.073,.226+i*.015,.166+i*.009],[.25+i*.073,.201+i*.015,.148+i*.01]],10)\n loft(armor,leather,[[.085,.239,.176],[.157,.224,.172]],10);box(armor,gold,0,.122,.174,.087,.055,.025)\n for(let s of [-1,1]){\n  for(let i=0;i<3;i++){\n   let x=(.3-i*.012)*s,y=.468+i*.061\n   bulb(armor,i===0?gold:steel,x,y,0,.148,.09,.206,1)\n   bulb(armor,iron,x,y+.021,0,.152,.09,.209,1)\n   bulb(armor,gold,x,y,.202,.018,.018,.017)\n  }\n  bulb(armor,coat,.196*s,.625,-.05,.145,.097,.163,1)\n  bulb(armor,gold,.189*s,.606,.121,.039,.04,.025,1)\n }\n loft(armor,coat,[[.615,.244,.195],[.686,.224,.158],[.762,.144,.132]],11)\n bake(armor)\n let head=group(chest,0,.71,.015)\n loft(head,steel,[[.016,.144,.143],[.144,.149,.163,.008],[.244,.151,.169],[.313,.105,.134],[.352,.03,.041]],12)\n loft(head,gold,[[.211,.16,.186],[.235,.159,.182]],12)\n box(head,coal,0,.153,.134,.244,.081,.069)\n loft(head,iron,[[.014,.088,.071,.131],[.128,.146,.086,.129],[.146,.133,.064,.12]],9)\n box(head,gold,0,.175,.192,.023,.119,.027,-.23)\n for(let s of [-1,1]){\n  bulb(head,iron,s*.129,.109,.018,.04,.145,.122,1)\n  bulb(head,gold,s*.166,.184,.015,.029,.031,.018)\n  rod(head,gold,[s*.127,.147,.152],[s*.06,.005,.187],.01)\n }\n if(archer){\n  loft(head,0x1c614d,[[.117,.198,.178,-.022],[.294,.18,.174,-.05],[.424,.039,.062,-.157]])\n }else if(foe){\n  loft(head,0x352936,[[.194,.171,.189],[.3,.118,.139],[.446,.012,.014]],9)\n  for(let s of [-1,1])rod(head,style==='chief'?gold:0x9196a0,[s*.134,.195,0],[s*.246,style==='chief'?.439:.29,-.086],.049,.004)\n }else{\n rod(head,gold,[0,.293,0],[0,.385,0],.044,.032)\n loft(head,coat,[[-.298,.021,.039,.219],[-.22,.047,.086,.309],[-.098,.061,.08,.398],[0,.052,.079,.41],[.078,.017,.032,.417]],7,true)\n }\n bake(head)\n let cloak=group(chest,0,.625,-.135)\n const cloth=new T.BufferGeometry(),cols=[],idx=[],points=[]\n const rows=[0,.119,.22,.33,.45,.59,.71,.82,.901,.929,.97,1],width=17\n for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n   let n=j*width+i\n   points.push(0,0,0)\n   let col=new T.Color(j===9||i===1||i===15?gold:coat)\n   col.multiplyScalar(i%3===0?.65:1.1)\n   cols.push(col.r,col.g,col.b)\n   if(i&&j)idx.push(n-width-1,n-1,n,n-width-1,n,n-width)\n }\n const clothPos=new T.Float32BufferAttribute(points,3)\n cloth.setAttribute('position',clothPos);cloth.setAttribute('color',new T.Float32BufferAttribute(cols,3));cloth.setIndex(idx)\n let mantle=new T.Mesh(cloth,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,flatShading:true}))\n cloak.add(mantle);mantle.castShadow=true;mantle.frustumCulled=false\n let mark=group(cloak);crest(mark,0,-.31,-.055,.163);bake(mark)\n const limbs=[]\n for(let s of [-1,1]){\n  let thigh=link(root,ink,[[0,.14,.148],[.67,.112,.117],[1,.097,.091]])\n  let calf=link(root,leather,[[0,.104,.111],[.18,.097,.098],[.36,.101,.099],[.82,.067,.071],[1,.069,.07]])\n  let boot=group(root)\n  loft(boot,ink,[[0,.073,.134,.053],[.053,.081,.145,.057],[.132,.066,.086]],8)\n  box(boot,steel,0,.068,.142,.149,.061,.109,.16)\n  bake(boot)\n  let stir=group(boot)\n  box(stir,gold,0,0,.031,.201,.03,.097)\n  for(let i of [-1,1])rod(stir,steel,[.092*i,0,.04],[0,.231,.038],.015)\n  bake(stir)\n  let knee=group(root);bulb(knee,steel,0,0,0,.11,.11,.117,1);bake(knee)\n  let arm=link(chest,iron,[[0,.103,.095],[.73,.085,.082],[1,.07,.077]])\n  let fore=link(chest,steel,[[0,.089,.092],[.17,.092,.091],[.81,.061,.061],[1,.075,.075]])\n  let fist=group(chest);bulb(fist,leather,0,0,0,.081,.093,.081,1);bake(fist)\n  limbs.push({s,thigh,calf,boot,knee,stir,arm,fore,fist,belt:strap(root,0x794026,.025)})\n }\n const sword=group(limbs[0].fist)\n rod(sword,leather,[0,-.194,0],[0,.125,0],.028)\n rod(sword,gold,[-.159,.112,0],[.159,.112,0],.024)\n bulb(sword,gold,0,-.211,0,.042,.056,.048,1)\n loft(sword,edge,[[ .115,.078,.033],[.744,.065,.026],[1.063,.05,.024],[1.239,.001,.001]],4)\n box(sword,steel,0,.543,.029,.021,.836,.008);bake(sword)\n sword.children[0].material=sword.children[0].material.clone();sword.children[0].material.emissive.set(0x242634)\n const shield=group(limbs[1].fist,.124,.01,-.061)\n for(let [x,c,r] of [[0,gold,.398],[.019,ink,.371],[.026,coat,.342],[.033,blue,.289]]){\n  rod(shield,c,[x,0,0],[x+.036,0,0],r,r,12)\n }\n for(let i=0;i<12;i++)bulb(shield,gold,.054,.355*sin(i*PI/6),.355*cos(i*PI/6),.017,.016,.016)\n let emblem=group(shield,.078);emblem.rotation.y=-PI/2;if(foe){\n  for(let s of [-1,1])box(emblem,ivory,0,0,0,.053,.53,.022,0,0,.689*s)\n }else crest(emblem,0,0,0,.231)\n bake(shield)\n let bow\n if(archer||style==='rider'){\n  sword.visible=shield.visible=!archer\n  bow=group(limbs[1].fist)\n  for(let s of [-1,1]){\n   rod(bow,gold,[0,0,0],[0,s*.434,-.06],.038,.026)\n   rod(bow,leather,[0,s*.434,-.06],[0,s*.771,-.237],.029,.02)\n\n  }\n  bake(bow)\n  bow.visible=archer\n  bow.userData.cords=[strap(chest,ivory,.007),strap(chest,ivory,.007)]\n  bow.userData.arrow=strap(chest,0xf4ca80,.017)\n  let q=group(chest,-.29,.45,-.227)\n  q.rotation.z=.35\n  rod(q,leather,[0,-.51,0],[0,.21,0],.088,.121)\n  for(let j=-1;j<=1;j++){\n   rod(q,ivory,[j*.067,.134,0],[j*.067,.46+j*.066,0],.016)\n   box(q,0xb87039,j*.067,.427+j*.066,0,.051,.13,.052)\n  }\n  bake(q);bow.userData.quiver=q\n }\n const honors=group(head)\n for(let s of [-1,1]){\n  for(let i=0;i<3;i++)rod(honors,archer?ivory:gold,[s*.129,.154+i*.041,0],[s*(.276-i*.038),.292+.069*i,-.151],.043,.009,5)\n }\n loft(honors,gold,[[.204,.2,.212],[.241,.193,.21]],12)\n bake(honors)\n honors.visible=false\n function promote(n){\n  honors.visible=n>0\n  mark.scale.setScalar(1+n*.173)\n  if(bow)bow.scale.setScalar(1+n*.12)\n  if(n){\n   sword.children[0].material.color.set(0xffce72)\n   shield.scale.setScalar(1.12+n*.06)\n   mantle.material.color.set(n>1?0xffbb7d:0xffedba)\n  }\n }\n function pose(t,speed,turn,horse,walk=null,f=null){\n  let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n  chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n  const blade=f?swordPose(f,!walk):null,block=f?.block||0\n  chest.rotation.y+=blade?.twist||-block*.223\n  chest.rotation.z+=blade?.lean||0\n  chest.rotation.x-=.241*block+(f?.stun>0?.229:0)+(blade?.w||0)*(.267-(blade?.q||0)*.317)\n  head.rotation.set(-k*.238-duck*.39,turn*.37+.051*sin(t*1.8),0)\n  head.rotation.y-=chest.rotation.y*.67\n  if(f?.bow){chest.rotation.y+=f.torso||0;chest.rotation.x=mix(chest.rotation.x,f.bowPitch||0,.86)}\n  cloak.rotation.x=(foot?.27:.55)+k*.42\n  for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n   let u=i/8-1,v=rows[j],bend=v*v\n   let wave=bend*(.076+k*.074)*sin(t*5.3+u*3.9-v*5)\n   let x=u*(.245+.192*v)+bend*.09*sin(t*3.64-v*2)\n   let y=-v*(1.026-.136*abs(u))+.036*bend*sin(t*6+u*3)\n   let z=.021*cos(i*1.92)+u*u*.081+wave+.228*bend*v-.071*bend\n   clothPos.setXYZ(j*width+i,x,y,z)\n  }\n  clothPos.needsUpdate=true;cloth.computeVertexNormals()\n  for(let l of limbs){\n   let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\n   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\n   belt.visible=stir.visible=!foot\n   if(foot){\n    let lift=max(0,sin(swing)*s)*move,reach=cos(swing)*s*move*(.255+k*.298)\n    a=[s*.117,.02,0]\n    b=[s*.14,-.423+lift*.169+duck*.157+walk.air*.15,.104+reach*.6+duck*.16+walk.air*.16*s]\n    d=[s*.146,-walk.h+lift*(.137+k*.219)+walk.air*(.209+s*.09),reach+walk.air*.229*s]\n   }\n   aim(thigh,a,b);knee.position.set(...b);aim(calf,b,[d[0],d[1]+.084,d[2]])\n   boot.position.set(...d);aim(belt,[s*.358,-.046,-.045],[d[0],d[1]+.217,d[2]+.035])\n   let elbow=[s*.382,.286,s<0?.01:.109],hand=s<0?[-.547,.134,.246]:[.117,.271,.422]\n   if(foot){\n    let wave=s*move*cos(swing)\n    elbow=[s*.329,.266,-.134-wave*.164]\n    hand=[s*.369,.11+k*.18,.136-wave*.225]\n   }\n   if(s<0&&blade){\n    const goal=blade.h.clone().applyQuaternion(chest.quaternion.clone().invert())\n    hand=V(...hand).lerp(goal,blade.w).toArray()\n    elbow=V(-.31,.536,0).lerp(V(...hand),.51).add(V(-.128,-.107,-.132)).toArray()\n   }\n   if(s>0){\n    hand=V(...hand).lerp(V(.112,.429,.537),block).toArray()\n    elbow=V(...elbow).lerp(V(.422,.318,.177),block).toArray()\n   }\n   if(archer||f?.bow){\n    let t=f.draw||0\n    hand=s>0?[.26+.122*t,.295+.335*t,.35+.442*t]:[-.143,.321+.345*t,.31-.234*t]\n    elbow=s>0?[.343,.375,.253]:[-.366,.353+t*.229,-.089-.203*t]\n    bow.rotation.z=.69*(1-t)\n   }\n   aim(arm,[s*.3,.53,0],elbow);aim(fore,elbow,hand);fist.position.set(...hand)\n  }\n  if(bow){\n   const on=archer||!!f?.bow\n   bow.visible=bow.userData.quiver.visible=on;sword.visible=shield.visible=!on\n   const tail=limbs[0].fist.position.toArray(),handle=limbs[1].fist.position\n   bow.userData.cords.forEach((o,i)=>{\n    o.visible=on\n    if(on){\n     let start=V(0,i?.771:-.771,-.237).applyQuaternion(bow.quaternion).add(handle)\n     aim(o,start.toArray(),f.draw>.12?tail:[handle.x,handle.y,handle.z-.213])\n    }\n   })\n   bow.userData.arrow.visible=on&&f.draw>.08\n   if(bow.userData.arrow.visible)aim(bow.userData.arrow,tail,[handle.x,handle.y,handle.z+.18])\n  }\n  shield.rotation.y=mix(-.51,-1.342,block);shield.position.x=mix(foot?.107:.314,.028,block);shield.position.z=mix(-.061,.106,block)\n  sword.rotation.set(foot?1.79:1.15+.12*k,-.51,-.113)\n  if(blade){\n   let v=blade.v.clone().applyQuaternion(chest.quaternion.clone().invert())\n   let goal=new T.Quaternion().setFromUnitVectors(V(0,1,0),v)\n   sword.quaternion.slerp(goal,blade.w)\n  }else sword.rotateY(.8)\n  sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\n  if(foe&&blade&&blade.p>.61&&!blade.live&&blade.q===0)sword.children[0].material.emissive.setRGB(.84,.225,.071)\n  horse?.rein(f?.bow||block>.4?null:limbs[1].fist.getWorldPosition(V()),t)\n }\n return {root,pose,sword,shield,promote}\n}\n",
+      "number": 40,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6152019,
+      "command": "exec",
+      "detail": "cat >/tmp/side.js <<'EOF'\nawait ev(()=>__act.cam.yaw=1.56);await tick(18);await shot('side11')\nawait dn('KeyJ');await tick(49);await shot('charge11');await up('KeyJ');await tick(15)\nawait tap('KeyU');await dn('KeyJ');await tick(56);await shot('bow11')\nEOF\ntimeout 16 node /tmp/run.mjs side",
+      "number": 41,
+      "by": "Codex"
+    },
+    {
+      "ms": 6159269,
+      "command": "exit",
+      "detail": "",
+      "number": 41,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6159428,
+      "command": "view",
+      "detail": "/tmp/side11.jpg",
+      "screen": "look-61.jpg"
+    },
+    {
+      "ms": 6159504,
+      "command": "view",
+      "detail": "/tmp/charge11.jpg",
+      "screen": "look-62.jpg"
+    },
+    {
+      "ms": 6159592,
+      "command": "view",
+      "detail": "/tmp/bow11.jpg",
+      "screen": "look-63.jpg"
+    },
+    {
+      "ms": 6183569,
+      "command": "feedback",
+      "detail": "V12 两局我这边都复现了。V13 新局 V，步兵 X 变阵，3 C 让骑兵先冲，我方 7 骑在第 7 秒已经全倒，自己 12 秒阵亡。另一局 N V 3 2 1 扩军到 30，读档保留，50 对 40，10 骑同样第 7 秒全倒。能看出战场变大了，但双方绞在一起消耗太快，刚想下第二次命令就没了。先按计划交 V14 和 V15，之后请把这个实际问题再作为独立一版 V16 解决，骑兵能冲出、转向、召回再投入，玩家有观察阵形和调整战术的时间。保留冒险正冲枪阵的代价，别靠无敌或简单全体加血。请对照实际打两种命令。最后的版本务必带上能在工坊点「脚本试玩」直接看到这场仗也能接管的 demo，总长 15 秒以内，按键可用 KeyV、Digit3、KeyC、KeyW 等，不要在 demo 用 Tab。",
+      "watching": "V13 · 赤原会战",
+      "key": "note-13"
+    },
+    {
+      "ms": 6209011,
+      "command": "exec",
+      "detail": "cd src/act/feng; cat >/tmp/dress <<'EOF'\n // Hinged bronze-edged chamfron and crimson silk tassels.\n for(let s of signs){\n  rod(head,0x283340,[s*.127,.154,.092],[s*.116,-.179,.351],.043,.029)\n  rod(head,gold,[s*.139,.149,.08],[s*.126,-.202,.357],.014)\n  box(head,gold,.134*s,-.199,.4,.037,.04,.074,.53)\n  rod(head,ivory,[s*.178,-.025,.038],[s*.165,-.1,.109],.011)\n  bulb(head,0x43221d,s*.164,-.059,.06,.025,.033,.025)\n  rod(head,red,[s*.156,-.177,.269],[s*.194,-.401,.137],.021,.05,7)\n  rod(head,gold,[s*.164,-.228,.242],[s*.163,-.241,.235],.036)\n  bulb(head,ivory,s*.169,.017,.17,.009,.008,.005)\n }\n loft(head,0x38404a,[[.01,.13,.044,.168],[.204,.147,.046,.151],[.3,.073,.038,.066],[.401,.043,.029,-.015]],8,true)\n for(let s of signs)rod(head,gold,[0,.208,.157],[s*.119,.164,.221],.018,.012)\n loft(head,gold,[[.17,.033,.016,.219],[.252,.036,.017,.154],[.45,.014,.018,-.054]],5,true)\n rod(head,0xffdc8a,[-.073,-.102,.375],[.073,-.102,.375],.012)\nEOF\ncat >/tmp/tack <<'EOF'\n for(let s of signs){\n  // scalloped saddle cloth with diamond pins, rump straps and a raised breast band\n  for(let i=0;i<5;i++){\n   let z=-.5+i*.175,y=1.155+.045*cos(i*PI/2)\n   box(hide,0x561923,s*.386,y,z,.051,.244,.218,.785)\n   box(hide,gold,s*.416,y-.027,z,.022,.136,.136,.785)\n   box(hide,red,s*.431,y-.02,z,.019,.093,.094,.785)\n  }\n  rod(hide,leather,[s*.319,1.623,-.461],[s*.396,1.31,-.819],.037)\n  rod(hide,leather,[s*.396,1.31,-.819],[s*.169,1.116,-.971],.038)\n  for(let j=0;j<5;j++)bulb(hide,gold,s*(.377+j*.011),1.5-j*.047,-.612-j*.048,.024,.032,.026)\n  bulb(hide,0x432739,s*.396,1.367,-.766,.034,.124,.116,1)\n  bulb(hide,gold,s*.421,1.367,-.766,.035,.088,.088,1)\n  for(let i=0;i<4;i++){\n    let a=1.508-i*.091,z=.428+i*.116,x=.354-i*i*.009\n    bulb(hide,0x30394a,s*x,a,z,.076,.138,.144,1)\n    rod(hide,gold,[s*(x+.061),a+.024,z-.083],[s*(x+.042),a-.101,z+.052],.014)\n  }\n  rod(hide,gold,[s*.271,1.12,.854],[s*.114,1.072,.958],.031)\n  rod(hide,red,[s*.116,1.063,.961],[s*.122,.828,.932],.022,.052)\n }\n bulb(hide,0x253246,0,1.133,.922,.19,.157,.063)\n bulb(hide,gold,0,1.114,.976,.113,.12,.04)\n bulb(hide,0xb81e19,0,1.114,1.01,.053,.064,.037)\nEOF\ncat >/tmp/gait <<'EOF'\n let phase=0,lastSpeed=0,surge=0\n const flight={bob:0,pitch:0,roll:0,phase:0,stand:0,thrust:0}\n function pose(dt,t,v,turn,jump,lean){\n  let k=sat(v/1.9),run=sat(v/15),trot=sat((v-2.15)/2.33),fast=sat((v-6)/4.33)\n  surge=mix(surge,Math.max(-1,Math.min(1,(v-lastSpeed)/max(.001,dt)/11)),1-Math.exp(-dt*9));lastSpeed=v\n  const hz=min(2.32,.646+.116*v+.19*trot)*sat(v/.9)\n  phase+=dt*hz\n  let a=phase*tau\n  const land=sin(a-.52),compress=max(0,-land)**2\n  let bob=.011*sin(t*2)+k*mix((.013+.037*trot)*sin(a*2-.64),.082*land-.045*compress,fast)+jump*.042\n  let pitch=-lean+.022*sin(a)*k+.085*fast*cos(a-.5)-.063*surge+jump*.116\n  let roll=.024*k*sin(a+1)+.154*turn*run\n  body.rotation.set(pitch,turn*run*.046,roll,'YXZ')\n  body.position.copy(V(0,1.28,0).applyQuaternion(body.quaternion)).multiplyScalar(-1).add(V(0,1.28+bob,0))\n  neck.rotation.set(-.076+.044*sin(t*1.6)+.296*run+.109*k*sin(a-.78)-.133*jump+.107*surge,turn*.206,-turn*.078)\n  head.rotation.set(.152+.052*sin(t*2.6)+k*.129*cos(a-1.064)-surge*.169,.037*sin(2*t),turn*.058)\n  for(let [j,m] of stream.entries())m.rotation.set(-.12+.16*sin(t*5-j*.85)-.4*run,.16*sin(a-j*.63),turn*.17)\n  tail.forEach((o,i)=>{o.rotation.x=.11+run*.91+.12*sin(t*4+i*.68)-.127*cos(a-i*.34);o.rotation.z=.19*sin(t*3-i*.43)+turn*.38})\n  for(let l of legs){\n   let {s,front,thigh,shin,cannon,hoof}=l\n   let b=front?1:-1,x=s*(front?.215:.228),z=front?.635:-.654\n   let offset=(s>0?.5:0)+(front?0:mix(.264,.5,trot))\n   // Diagonal pairs break into a leading leg, hind pair and aerial interval.\n   let canter=(s>0?.117:0)+(front?.617:0)\n   let u=(phase+mix(offset,canter+(offset>.76?1:0),fast))%1\n   let contact=mix(mix(.674,.484,trot),.252,fast),f=sat((u-contact)/(1-contact))\n   let span=min(.883,v*contact/(max(.05,hz)*2))\n   let dz=span*(u<contact?1-2*u/contact:-cos(f*PI)-.13*sin(2*PI*f))\n   let lift=k*sin(f*PI),h=lift*(.143+.163*trot+.148*fast)*(front?1.02-.19*sin(f*tau):.86+.2*sin(f*tau))\n   let footZ=z+dz+b*.032+(s*.074+.082*b)*(1-k)\n   if(jump){footZ=mix(footZ,z-(front?.32:.598),jump);h+=jump*(front?.546:.33)}\n   if(!jump)h+=lean*footZ\n   let hip=[x-roll*.05,1.299+bob-z*pitch+s*roll*.21,z]\n   let knee=[x,.879+bob*.6+h*.39+abs(dz)*.117-z*pitch*.59,z+(front?-.057:.163)+dz*.347+lift*(front?.118:.23)]\n   let ankle=[x,.49+h*.89+lift*.086,z+(front?.039:-.21)+dz*.8+lift*(front?.291:-.07)+jump*.161]\n   let fetlock=[x,h+.183,footZ-.035]\n   aim(thigh,hip,knee);aim(shin,knee,ankle);aim(cannon,ankle,fetlock)\n   hoof.position.set(x,h,footZ);hoof.rotation.x=.99*lift*(1-f*.73)-lean\n   let planted=u<contact&&!jump\n   if(!l.was&&planted&&v>1.6)dust(root.localToWorld(V(x,.06+h,footZ)),v)\n   l.was=planted\n  }\n  let stand=(.061-.042*cos(a))*run+jump*.104\n  Object.assign(flight,{bob,pitch,roll,phase:a,stand,thrust:surge})\n  return flight\n }\nEOF\nnode -r /tmp/edit.cjs <<'EOF'\nlet fs=require('fs'),r=n=>fs.readFileSync('/tmp/'+n,'utf8')\nlet c=fs.readFileSync('courser.js','utf8')\nedit('courser.js',[' bake(hide)',r('tack')+' bake(hide)'],[' bake(head)',r('dress')+' bake(head)'],[' bake(neck)',` for(let s of signs)for(let i=0;i<6;i++){\n  let z=.027+i*.068,x=.31-i*.026,y=.177+i*.114\n  rod(neck,i%2?0x323c49:0x485161,[s*x,y,z-.097],[s*(x-.011),y-.077,z+.136],.055,.082,6)\n  bulb(neck,gold,s*(x+.054),y-.036,z+.012,.02,.027,.034)\n }\n bake(neck)\n const stream=[]\n for(let j=0;j<7;j++){\n  const m=group(neck,0,.386+.095*j,-.146+.084*j)\n  loft(m,j%2?0x3a1e20:mane,[[-.36,.008,.023,-.201],[-.087,.078,.19,-.056],[.067,.051,.075,.017]],6)\n  stream.push(bake(m))\n }`],[c.slice(c.indexOf(' let phase='),c.indexOf(' function rein(')),r('gait')],['return {root,body,pose,rein}','return {root,body,pose,rein,flight,legs}'])\nEOF",
+      "number": 42,
+      "by": "Codex"
+    },
+    {
+      "ms": 6209180,
+      "command": "exit",
+      "detail": "",
+      "number": 42,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6209286,
+      "command": "diff",
+      "detail": "修改 src/act/feng/courser.js",
+      "number": 42,
+      "changed": [
+        {
+          "file": "src/act/feng/courser.js",
+          "op": "修改",
+          "patch": "@@ -22,6 +22,30 @@\n  loft(hide,leather,[[-.51,.35,.115,1.623],[-.32,.365,.109,1.65],[-.2,.31,.065,1.6],[.08,.28,.08,1.59],[.3,.28,.121,1.644]],10,true)\n  rod(hide,0x473239,[-.4,1.702,-.459],[.4,1.702,-.459],.109)\n  for(let s of signs)rod(hide,0x9b5c37,[s*.231,1.702,-.459],[s*.283,1.702,-.459],.115)\n+ for(let s of signs){\n+  // scalloped saddle cloth with diamond pins, rump straps and a raised breast band\n+  for(let i=0;i<5;i++){\n+   let z=-.5+i*.175,y=1.155+.045*cos(i*PI/2)\n+   box(hide,0x561923,s*.386,y,z,.051,.244,.218,.785)\n+   box(hide,gold,s*.416,y-.027,z,.022,.136,.136,.785)\n+   box(hide,red,s*.431,y-.02,z,.019,.093,.094,.785)\n+  }\n+  rod(hide,leather,[s*.319,1.623,-.461],[s*.396,1.31,-.819],.037)\n+  rod(hide,leather,[s*.396,1.31,-.819],[s*.169,1.116,-.971],.038)\n+  for(let j=0;j<5;j++)bulb(hide,gold,s*(.377+j*.011),1.5-j*.047,-.612-j*.048,.024,.032,.026)\n+  bulb(hide,0x432739,s*.396,1.367,-.766,.034,.124,.116,1)\n+  bulb(hide,gold,s*.421,1.367,-.766,.035,.088,.088,1)\n+  for(let i=0;i<4;i++){\n+    let a=1.508-i*.091,z=.428+i*.116,x=.354-i*i*.009\n+    bulb(hide,0x30394a,s*x,a,z,.076,.138,.144,1)\n+    rod(hide,gold,[s*(x+.061),a+.024,z-.083],[s*(x+.042),a-.101,z+.052],.014)\n+  }\n+  rod(hide,gold,[s*.271,1.12,.854],[s*.114,1.072,.958],.031)\n+  rod(hide,red,[s*.116,1.063,.961],[s*.122,.828,.932],.022,.052)\n+ }\n+ bulb(hide,0x253246,0,1.133,.922,.19,.157,.063)\n+ bulb(hide,gold,0,1.114,.976,.113,.12,.04)\n+ bulb(hide,0xb81e19,0,1.114,1.01,.053,.064,.037)\n  bake(hide)\n  let neck=group(body,0,1.32,.64)\n  loft(neck,bay,[[-.31,.19,.184,.12],[.02,.317,.35,.035],[.28,.26,.361,.11],[.55,.202,.277,.235],[.78,.15,.225,.37],[.921,.094,.178,.465]],10)\n@@ -30,7 +54,18 @@\n    bulb(neck,mane,-.04,y,z,.089,.226,.137,0).rotation.x=.85\n    bulb(neck,black,.085,y-.123,z+.084,.102,.214,.113,0).rotation.x=.42\n  }\n+ for(let s of signs)for(let i=0;i<6;i++){\n+  let z=.027+i*.068,x=.31-i*.026,y=.177+i*.114\n+  rod(neck,i%2?0x323c49:0x485161,[s*x,y,z-.097],[s*(x-.011),y-.077,z+.136],.055,.082,6)\n+  bulb(neck,gold,s*(x+.054),y-.036,z+.012,.02,.027,.034)\n+ }\n  bake(neck)\n+ const stream=[]\n+ for(let j=0;j<7;j++){\n+  const m=group(neck,0,.386+.095*j,-.146+.084*j)\n+  loft(m,j%2?0x3a1e20:mane,[[-.36,.008,.023,-.201],[-.087,.078,.19,-.056],[.067,.051,.075,.017]],6)\n+  stream.push(bake(m))\n+ }\n  let head=group(neck,0,.837,.478)\n  loft(head,bay,[[-.167,.097,.154,0],[-.014,.165,.203,-.025],[.145,.15,.23,-.055],[.27,.124,.165,-.128],[.426,.091,.121,-.213],[.56,.116,.117,-.263],[.635,.083,.081,-.295]],10,true)\n  bulb(head,dark,0,-.268,.552,.119,.128,.128,1)\n@@ -50,6 +85,21 @@\n  loft(head,leather,[[.415,.114,.134,-.21],[.474,.115,.134,-.23]],10,true)\n  loft(head,ivory,[[.125,.055,.022,.17],[.216,.041,.016,.103],[.428,.018,.017,-.088]],6,true)\n  bulb(head,mane,0,.168,.111,.081,.08,.157).rotation.x=.43\n+ // Hinged bronze-edged chamfron and crimson silk tassels.\n+ for(let s of signs){\n+  rod(head,0x283340,[s*.127,.154,.092],[s*.116,-.179,.351],.043,.029)\n+  rod(head,gold,[s*.139,.149,.08],[s*.126,-.202,.357],.014)\n+  box(head,gold,.134*s,-.199,.4,.037,.04,.074,.53)\n+  rod(head,ivory,[s*.178,-.025,.038],[s*.165,-.1,.109],.011)\n+  bulb(head,0x43221d,s*.164,-.059,.06,.025,.033,.025)\n+  rod(head,red,[s*.156,-.177,.269],[s*.194,-.401,.137],.021,.05,7)\n+  rod(head,gold,[s*.164,-.228,.242],[s*.163,-.241,.235],.036)\n+  bulb(head,ivory,s*.169,.017,.17,.009,.008,.005)\n+ }\n+ loft(head,0x38404a,[[.01,.13,.044,.168],[.204,.147,.046,.151],[.3,.073,.038,.066],[.401,.043,.029,-.015]],8,true)\n+ for(let s of signs)rod(head,gold,[0,.208,.157],[s*.119,.164,.221],.018,.012)\n+ loft(head,gold,[[.17,.033,.016,.219],[.252,.036,.017,.154],[.45,.014,.018,-.054]],5,true)\n+ rod(head,0xffdc8a,[-.073,-.102,.375],[.073,-.102,.375],.012)\n  bake(head)\n  const tail=[]\n  for(let i=-2;i<=2;i++){\n@@ -68,37 +118,51 @@\n   bake(hoof);legs.push({front,s,thigh,shin,cannon,hoof,was:true})\n  }\n  let reins=signs.map(()=>[strap(root,leather,.014),strap(root,leather,.014)])\n- let phase=0\n+ let phase=0,lastSpeed=0,surge=0\n+ const flight={bob:0,pitch:0,roll:0,phase:0,stand:0,thrust:0}\n  function pose(dt,t,v,turn,jump,lean){\n-  const fast=sat((v-4)/5),k=sat(v/2),run=v/15\n-  phase+=dt*(min(2.18,.5+v*.13))*min(1,v*2)\n-  let a=phase*tau,bob=.012*sin(t*2)+k*mix(.033*sin(a*2),.078*cos(a),fast)\n-  let pitch=-lean+.028*sin(a)*k+.042*fast*sin(a)+jump*.085\n-  body.position.set(0,bob+1.3,0);body.rotation.x=pitch;body.position.z=-1.3*sin(pitch);body.position.y-=1.3*cos(pitch)\n-  neck.rotation.set(.024*sin(t*2)+.19*run+.075*k*sin(a),turn*.15,-turn*.06)\n-  head.rotation.x=.088+.04*sin(t*2.6)+k*.093*cos(a)\n-  tail.forEach((o,i)=>{o.rotation.x=.11+run*.82+.075*sin(t*4+i*.68)-.067*cos(a);o.rotation.z=.134*sin(t*3-i*.43)+turn*.28})\n+  let k=sat(v/1.9),run=sat(v/15),trot=sat((v-2.15)/2.33),fast=sat((v-6)/4.33)\n+  surge=mix(surge,Math.max(-1,Math.min(1,(v-lastSpeed)/max(.001,dt)/11)),1-Math.exp(-dt*9));lastSpeed=v\n+  const hz=min(2.32,.646+.116*v+.19*trot)*sat(v/.9)\n+  phase+=dt*hz\n+  let a=phase*tau\n+  const land=sin(a-.52),compress=max(0,-land)**2\n+  let bob=.011*sin(t*2)+k*mix((.013+.037*trot)*sin(a*2-.64),.082*land-.045*compress,fast)+jump*.042\n+  let pitch=-lean+.022*sin(a)*k+.085*fast*cos(a-.5)-.063*surge+jump*.116\n+  let roll=.024*k*sin(a+1)+.154*turn*run\n+  body.rotation.set(pitch,turn*run*.046,roll,'YXZ')\n+  body.position.copy(V(0,1.28,0).applyQuaternion(body.quaternion)).multiplyScalar(-1).add(V(0,1.28+bob,0))\n+  neck.rotation.set(-.076+.044*sin(t*1.6)+.296*run+.109*k*sin(a-.78)-.133*jump+.107*surge,turn*.206,-turn*.078)\n+  head.rotation.set(.152+.052*sin(t*2.6)+k*.129*cos(a-1.064)-surge*.169,.037*sin(2*t),turn*.058)\n+  for(let [j,m] of stream.entries())m.rotation.set(-.12+.16*sin(t*5-j*.85)-.4*run,.16*sin(a-j*.63),turn*.17)\n+  tail.forEach((o,i)=>{o.rotation.x=.11+run*.91+.12*sin(t*4+i*.68)-.127*cos(a-i*.34);o.rotation.z=.19*sin(t*3-i*.43)+turn*.38})\n   for(let l of legs){\n    let {s,front,thigh,shin,cannon,hoof}=l\n-   let b=front?1:-1,x=s*(front?.206:.207),z=front?.65:-.675\n-   let offset=(s>0?.5:0)+(front?0:.5)\n-   let u=(phase+mix(offset,(s>0?.13:0)+(front?0:.49),fast))%1\n-   let contact=mix(.58,.27,fast),f=sat((u-contact)/(1-contact))\n-   let swing=k*(u<contact?1-2*u/contact:-cos(f*PI))\n-   let lift=k*sin(f*PI),h=lift*(.17+.225*fast)\n-   let dz=swing*(.32+run*.465)\n-   let footZ=z+dz+b*.048\n-   if(jump){footZ=mix(footZ,z-(front?.29:.53),jump);h+=jump*(front?.51:.29)}\n-   let hip=[x,1.32+bob-z*pitch,z]\n-   let knee=[x,.883+bob*.6+h*.39+(abs(dz)*.135),z+(front?-.037:.139)+dz*.367+lift*.104]\n-   let ankle=[x,.504+h*.93,z+(front?.022:-.176)+dz*.82+lift*(front?.23:-.055)+jump*.13]\n-   let fetlock=[x,h+.19,footZ-.036]\n+   let b=front?1:-1,x=s*(front?.215:.228),z=front?.635:-.654\n+   let offset=(s>0?.5:0)+(front?0:mix(.264,.5,trot))\n+   // Diagonal pairs break into a leading leg, hind pair and aerial interval.\n+   let canter=(s>0?.117:0)+(front?.617:0)\n+   let u=(phase+mix(offset,canter+(offset>.76?1:0),fast))%1\n+   let contact=mix(mix(.674,.484,trot),.252,fast),f=sat((u-contact)/(1-contact))\n+   let span=min(.883,v*contact/(max(.05,hz)*2))\n+   let dz=span*(u<contact?1-2*u/contact:-cos(f*PI)-.13*sin(2*PI*f))\n+   let lift=k*sin(f*PI),h=lift*(.143+.163*trot+.148*fast)*(front?1.02-.19*sin(f*tau):.86+.2*sin(f*tau))\n+   let footZ=z+dz+b*.032+(s*.074+.082*b)*(1-k)\n+   if(jump){footZ=mix(footZ,z-(front?.32:.598),jump);h+=jump*(front?.546:.33)}\n+   if(!jump)h+=lean*footZ\n+   let hip=[x-roll*.05,1.299+bob-z*pitch+s*roll*.21,z]\n+   let knee=[x,.879+bob*.6+h*.39+abs(dz)*.117-z*pitch*.59,z+(front?-.057:.163)+dz*.347+lift*(front?.118:.23)]\n+   let ankle=[x,.49+h*.89+lift*.086,z+(front?.039:-.21)+dz*.8+lift*(front?.291:-.07)+jump*.161]\n+   let fetlock=[x,h+.183,footZ-.035]\n    aim(thigh,hip,knee);aim(shin,knee,ankle);aim(cannon,ankle,fetlock)\n-   hoof.position.set(x,h,footZ);hoof.rotation.x=.67*lift\n-   if(!l.was&&h<.026&&!jump&&v>3)dust(root.localToWorld(V(x,.06,footZ)),v)\n-   l.was=h<.026\n+   hoof.position.set(x,h,footZ);hoof.rotation.x=.99*lift*(1-f*.73)-lean\n+   let planted=u<contact&&!jump\n+   if(!l.was&&planted&&v>1.6)dust(root.localToWorld(V(x,.06+h,footZ)),v)\n+   l.was=planted\n   }\n-  return {bob,pitch}\n+  let stand=(.061-.042*cos(a))*run+jump*.104\n+  Object.assign(flight,{bob,pitch,roll,phase:a,stand,thrust:surge})\n+  return flight\n  }\n  function rein(hand,t){\n   let end=hand?root.worldToLocal(hand):V(.109,1.73,.319)\n@@ -108,5 +172,5 @@\n    aim(reins[i][0],start.toArray(),mid.toArray());aim(reins[i][1],mid.toArray(),end.toArray())\n   })\n  }\n- return {root,body,pose,rein}\n+ return {root,body,pose,rein,flight,legs}\n }\n",
+          "hash": "89f6bf48fa795f74f3ef190b6950bd0ce388be7fcb097e915f9e3a2bf42a434d"
+        }
+      ]
+    },
+    {
+      "ms": 6209286,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-13"
+      ]
+    },
+    {
+      "ms": 6218401,
+      "command": "message",
+      "detail": "收到。先按顺序交 V14、V15，再单独发 V16。我会用你这两种开局复测，重点看第 7 秒骑兵还剩多少、能否冲出后召回再投入，以及正冲枪阵的代价。最终试玩脚本会在 15 秒内直接入战，不用 Tab，方便接管。"
+    },
+    {
+      "ms": 6254868,
+      "command": "exec",
+      "detail": "cd src/act/feng; cat >/tmp/swing <<'EOF'\nconst ease=x=>x*x*(3-2*x)\nexport function swing(f,ride){\n const a=f.act\n if(!a)return null\n const s=a.side,p=sat(a.age/a.wind),q=sat((a.age-a.wind)/a.cut),finish=sat((a.age-a.wind-a.cut)/a.rest)\n const hold=sat(a.charge/.49),w=ease(p)*(1-ease(finish))\n // Pelvis space; a curved, accelerating tip path with a late wrist roll.\n let u=ease(q),edge=ease(sat((q-.037)*1.116)),cut=ease(sat((q-.048)*1.613))\n const theta=ride?mix(2.39+.197*hold,-.265,u):mix(2.04,-1.33,u)\n const phi=mix(.89+.15*hold,ride?-.583:-.483,cut)+.163*sin(u*PI)\n const v=V(s*sin(theta)*cos(phi),sin(phi),cos(theta)*cos(phi))\n const arm=ride?.665:.606\n const reach=arm+.067*sin(edge*PI)\n let h=V(s*reach*sin(theta),mix(.898+hold*.109,ride?.127:.26,cut),cos(theta)*reach*.73+.235)\n h.z=max(h.z,-.093)\n if(s>0)h.z+=.127*(1-cut)\n if(!ride&&a.rider)h.y+=.63*sin(q*PI)\n const twist=mix(s>0?1.52:-.89,s>0?-.1:.97,ease(sat(q*1.29)))+s*hold*.147*(1-u)\n return {v,h,s,q,w,p,twist:twist*w,lean:-s*cut*w*(ride?.414:.174),live:a.age>=a.wind+.018&&q<.953}\n}\nEOF\nnode -r /tmp/edit.cjs <<'EOF'\nconst fs=require('fs'),s=fs.readFileSync('blade.js','utf8')\nedit('blade.js',[s.slice(s.indexOf('export function swing'),s.indexOf('export const attack')),fs.readFileSync('/tmp/swing','utf8')],['h.y+=mounted?1.699:f.walk.h','h.y+=mounted?1.699+(f.lift||0):f.walk.h'],['wind=.304,cut=.289,rest=.286','wind=.337,cut=.312,rest=.334'],['life:.151','life:.184'],['life/.151','life/.184'],['k*.478','k*.745'])\nEOF\ncat >/tmp/rider <<'EOF'\n if(style==='rider'){\n  for(let s of [-1,1]){\n    for(let j=0;j<3;j++){\n     let x=s*(.257+j*.025)\n     box(armor,0x263345,x,.457-j*.041,.015,.174,.135,.395,0,0,-s*.28)\n     box(armor,gold,x,.414-j*.041,.016,.181,.02,.401,0,0,-s*.28)\n     bulb(armor,gold,x+.067*s,.443-j*.041,.211,.022,.018,.019)\n    }\n    for(let j=0;j<4;j++)bulb(armor,gold,s*(.173+j*.011),.246+j*.074,.113,.012,.013,.023)\n    rod(armor,gold,[s*.218,.545,.162],[0,.423,.219],.016)\n    rod(armor,leather,[s*.192,.598,.084],[s*.343,.329,-.063],.023)\n    loft(armor,iron,[[-.232,.064,.216,0,s*.254],[.088,.053,.152,.005,s*.211]],7)\n  }\n  crest(armor,0,.349,.226,.097)\n }\nEOF\ncat >/tmp/bowkin <<'EOF'\n   if(archer||f?.bow){\n    if(f?.bow&&style==='rider'){\n     // Align both fists and nock on the very same world ray used at loose.\n     const local=chest.getWorldQuaternion(new T.Quaternion()).invert()\n     let dir=V(sin(f.aimYaw)*cos(f.aimPitch),-sin(f.aimPitch),cos(f.aimYaw)*cos(f.aimPitch)).applyQuaternion(local)\n     let pull=sat(f.draw),snap=f.loose||0,up=sat(pull*3+snap*1.65)\n     const nock=V(...f.ch.feet).add(V(0,(foot?1.49:2.333)+(f.lift||0),0))\n     nock.addScaledVector(V(cos(f.aimYaw),0,-sin(f.aimYaw)),-.088)\n     let n=chest.worldToLocal(nock),grip=n.clone().addScaledVector(dir,.783)\n     const target=s>0?grip:n.clone().addScaledVector(dir,.525*(1-pull)-snap*.66)\n     hand=V(s>0?.29:-.213,.238,.398).lerp(target,up).toArray()\n     elbow=s>0?[.523,.38+.144*up,.175]:[-.48,.36+.303*up,-.389*up]\n     bow.quaternion.copy(local).multiply(new T.Quaternion().setFromEuler(new T.Euler(f.aimPitch,f.aimYaw,.763*(1-up)+snap*.216,'YXZ')))\n    }else{\n     let t=f.draw||0\n     hand=s>0?[.26+.122*t,.295+.335*t,.35+.442*t]:[-.143,.321+.345*t,.31-.234*t]\n     elbow=s>0?[.343,.375,.253]:[-.366,.353+t*.229,-.089-.203*t]\n     bow.rotation.z=.69*(1-t)\n    }\n   }\n   if(style==='rider'){\n    // Two segment elbow with an outward pole keeps the arm from cutting through the breastplate.\n    const shoulder=V(s*.3,.53,0),axis=V(...hand).sub(shoulder),distance=axis.length()\n    axis.normalize()\n    let mid=shoulder.clone().addScaledVector(axis,distance*.49)\n    let pole=V(...elbow).sub(mid)\n    pole.addScaledVector(axis,-axis.dot(pole)).normalize()\n    elbow=mid.addScaledVector(pole,Math.sqrt(max(.001,.355**2-distance*distance*.25))).toArray()\n   }\nEOF\nnode -r /tmp/edit.cjs <<'EOF'\nconst fs=require('fs'),s=fs.readFileSync('knight.js','utf8'),r=n=>fs.readFileSync('/tmp/'+n,'utf8')\nedit('knight.js',[' bake(armor)',r('rider')+' bake(armor)'],[' bake(head)',` if(style==='rider')for(let k of [-1,1]){\n   rod(head,gold,[k*.03,.311,.078],[k*.118,.267,.091],.022)\n   for(let i=0;i<4;i++)rod(head,i===0?gold:iron,[k*.115,.21-i*.04,-.105],[k*.14,.171-i*.047,-.135],.037,.056)\n   rod(head,gold,[k*.05,.209,.173],[k*.168,.232,.039],.011)\n }\n bake(head)\n const plume=group(head)\n if(style==='rider'){\n  for(let i=-1;i<2;i++)loft(plume,i?0x9a2015:0xdd3b17,[[-.586+.1*abs(i),.007,.018,.269,i*.078],[-.337,.036,.055,.387,i*.042],[-.135,.036,.091,.462,i*.035],[0,.03,.041,.439,i*.025]],7,true)\n  bake(plume)\n }`],['  chest.rotation.set(.066+k*(foot?.24:.37)',`  let gait=horse?.flight,beat=gait?.phase||0\n  plume.rotation.x=-.21*k+.062*sin(t*6+beat)\n  plume.rotation.y=-turn*.28+.1*sin(t*7.4)\n  chest.rotation.set(.066+k*(foot?.24:.293)+.056*k*sin(beat+.84)+.136*(gait?.thrust||0)`],\n['  chest.rotation.y+=blade?.twist||-block*.223',`  let pulse=f?.hurt||0,snap=f?.loose||0\n  chest.rotation.y+=blade?.twist||-block*.223\n  chest.rotation.x-=.31*pulse\n  chest.rotation.z+=.219*pulse*(f?.hurtDir||1)`],['head.rotation.y-=chest.rotation.y*.67','head.rotation.y-=chest.rotation.y*.732;head.rotation.x+=.196*pulse+.184*(blade?.w||0)'],[\"if(f?.bow){chest.rotation.y+=f.torso||0;chest.rotation.x=mix(chest.rotation.x,f.bowPitch||0,.86)}\",`if(f?.bow){\n   const brace=sat(f.draw*3+snap*2)\n   chest.rotation.set(mix(chest.rotation.x,f.bowPitch*.72-.113*snap,brace),(f.torso||0)-.794*brace-snap*.19,-.114*brace,'YXZ')\n   head.rotation.set(f.bowPitch*.31,.781*brace,.053)\n  }`],['  cloak.rotation.x=(foot?.27:.55)+k*.42',`  cloak.rotation.x=(foot?.27:.56)+k*.376+.127*k*sin(beat-1.06)\n  cloak.rotation.y=-chest.rotation.y*.47-turn*.326`],['-.302,.296],d=[s*.465,-.777,.082]', '-.302+.011*k,.296+k*.061],d=[s*.465,-.777-(gait?.stand||0),.082-.11*k]'],\n['    const goal=blade.h.clone().applyQuaternion(chest.quaternion.clone().invert())',`    const goal=blade.h.clone()\n    if(horse)goal.applyAxisAngle(V(0,1,0),root.rotation.y).applyQuaternion(root.quaternion.clone().invert())\n    goal.applyQuaternion(chest.quaternion.clone().invert())`],[s.slice(s.indexOf('   if(archer||f?.bow){'),s.indexOf('   aim(arm,')),r('bowkin')],\n[\"if(on){\\n     let start=\", \"if(on){\\n     let start=\"],['f.draw>.12?tail:[handle.x,handle.y,handle.z-.213]','f.draw>.12?tail:V(0,0,-.237).applyQuaternion(bow.quaternion).add(handle).toArray()'],\n['if(bow.userData.arrow.visible)aim(bow.userData.arrow,tail,[handle.x,handle.y,handle.z+.18])','if(bow.userData.arrow.visible)aim(bow.userData.arrow,tail,V(0,0,.29).applyQuaternion(bow.quaternion).add(handle).toArray())'],['   let v=blade.v.clone().applyQuaternion(chest.quaternion.clone().invert())',`   let v=blade.v.clone()\n   if(horse)v.applyAxisAngle(V(0,1,0),root.rotation.y).applyQuaternion(root.quaternion.clone().invert())\n   v.applyQuaternion(chest.quaternion.clone().invert())`],['blade?.live?.45:.084','blade?.live?.66:blade?.p>.92?.17+sat(f.act.charge*2)*.43:.084'],['return {root,pose,sword,shield,promote}', 'return {root,pose,sword,shield,promote,head,chest,limbs,bow}'])\nEOF",
+      "number": 43,
+      "by": "Codex"
+    },
+    {
+      "ms": 6255057,
+      "command": "exit",
+      "detail": "",
+      "number": 43,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6255162,
+      "command": "diff",
+      "detail": "修改 src/act/feng/blade.js，修改 src/act/feng/knight.js",
+      "number": 43,
+      "changed": [
+        {
+          "file": "src/act/feng/blade.js",
+          "op": "修改",
+          "patch": "@@ -1,21 +1,26 @@\n import {T,V,C,put,sat,sin,cos,PI,mix,max,min,clamp,abs} from './form.js'\n // Swing coordinates are in the same space as the knight's pelvis: +X is his left.\n+const ease=x=>x*x*(3-2*x)\n export function swing(f,ride){\n- let a=f.act\n+ const a=f.act\n  if(!a)return null\n  const s=a.side,p=sat(a.age/a.wind),q=sat((a.age-a.wind)/a.cut),finish=sat((a.age-a.wind-a.cut)/a.rest)\n- const w=p*p*(3-2*p)*(1-finish*finish*(3-2*finish))\n- let theta=ride?mix(2.17,.09,q):mix(1.74,-1.35,q)\n- let phi=ride?mix(1.12,-.99,sat(q*1.62)):mix(1.06,-.63,sat(q*1.43))\n- let v=V(s*sin(theta)*cos(phi),sin(phi),cos(theta)*cos(phi))\n- let reach=ride?.706:.61\n- let h=V(s*reach*sin(theta),mix(.833,ride?.026:.242,sat(q*1.54)),max(.149,cos(theta)*reach)+.073)\n- if(!ride&&a.rider)h.y+=.626*sin(q*PI)\n- let weight=min(1,q*1.5)\n- let twist=s*(.469-.914*q)+(s===1?.73:.02)\n- return {v,h,s,q,w,p,twist:twist*w,lean:-s*weight*w*(ride?.332:.126),live:a.age>=a.wind+.012&&q<.966}\n+ const hold=sat(a.charge/.49),w=ease(p)*(1-ease(finish))\n+ // Pelvis space; a curved, accelerating tip path with a late wrist roll.\n+ let u=ease(q),edge=ease(sat((q-.037)*1.116)),cut=ease(sat((q-.048)*1.613))\n+ const theta=ride?mix(2.39+.197*hold,-.265,u):mix(2.04,-1.33,u)\n+ const phi=mix(.89+.15*hold,ride?-.583:-.483,cut)+.163*sin(u*PI)\n+ const v=V(s*sin(theta)*cos(phi),sin(phi),cos(theta)*cos(phi))\n+ const arm=ride?.665:.606\n+ const reach=arm+.067*sin(edge*PI)\n+ let h=V(s*reach*sin(theta),mix(.898+hold*.109,ride?.127:.26,cut),cos(theta)*reach*.73+.235)\n+ h.z=max(h.z,-.093)\n+ if(s>0)h.z+=.127*(1-cut)\n+ if(!ride&&a.rider)h.y+=.63*sin(q*PI)\n+ const twist=mix(s>0?1.52:-.89,s>0?-.1:.97,ease(sat(q*1.29)))+s*hold*.147*(1-u)\n+ return {v,h,s,q,w,p,twist:twist*w,lean:-s*cut*w*(ride?.414:.174),live:a.age>=a.wind+.018&&q<.953}\n }\n-export const attack=(side,wind=.304,cut=.289,rest=.286)=>({side,wind,cut,rest,age:0,charge:0,hit:new Set(),released:false})\n+export const attack=(side,wind=.337,cut=.312,rest=.334)=>({side,wind,cut,rest,age:0,charge:0,hit:new Set(),released:false})\n export function advance(f,h,held,sound){\n  const a=f.act\n  if(!a)return\n@@ -32,7 +37,7 @@\n  let a=swing(f,mounted)\n  if(!a?.live)return\n  const dir=V(0,1,0),h=a.h.clone().applyAxisAngle(dir,f.ch.yaw).add(V(...f.ch.feet))\n- h.y+=mounted?1.699:f.walk.h\n+ h.y+=mounted?1.699+(f.lift||0):f.walk.h\n  let v=a.v.clone().applyAxisAngle(dir,f.ch.yaw)\n  return {base:h.clone().addScaledVector(v,.137),end:h.addScaledVector(v,1.239)}\n }\n@@ -59,14 +64,14 @@\n  let o=put(scene,new T.Mesh(g,m));o.frustumCulled=false;o.visible=false;o.renderOrder=18\n  return (dt,edge)=>{\n    pts.forEach(p=>p.life-=dt)\n-   if(edge)pts.unshift({...edge,life:.151})\n+   if(edge)pts.unshift({...edge,life:.184})\n    pts=pts.filter(p=>p.life>0)\n    o.visible=pts.length>1\n    if(!o.visible)return\n    pts.forEach(({base,end,life},i)=>{\n-    let k=life/.151,v=end.clone().lerp(base,.397*k)\n+    let k=life/.184,v=end.clone().lerp(base,.397*k)\n     a.setXYZ(2*i,v.x,v.y,v.z);a.setXYZ(2*i+1,end.x,end.y,end.z)\n-    let c=C(color).multiplyScalar(k*.478)\n+    let c=C(color).multiplyScalar(k*.745)\n     col.setXYZ(2*i,.024,.019,0);col.setXYZ(2*i+1,c.r,c.g,c.b)\n    })\n    a.needsUpdate=col.needsUpdate=true;g.setDrawRange(0,(pts.length-1)*6)\n",
+          "hash": "e6fce387a705987c32db2d3e09c8652f08797186791743ec486c974b9e2ccd36"
+        },
+        {
+          "file": "src/act/feng/knight.js",
+          "op": "修改",
+          "patch": "@@ -27,6 +27,21 @@\n   bulb(armor,gold,.189*s,.606,.121,.039,.04,.025,1)\n  }\n  loft(armor,coat,[[.615,.244,.195],[.686,.224,.158],[.762,.144,.132]],11)\n+ if(style==='rider'){\n+  for(let s of [-1,1]){\n+    for(let j=0;j<3;j++){\n+     let x=s*(.257+j*.025)\n+     box(armor,0x263345,x,.457-j*.041,.015,.174,.135,.395,0,0,-s*.28)\n+     box(armor,gold,x,.414-j*.041,.016,.181,.02,.401,0,0,-s*.28)\n+     bulb(armor,gold,x+.067*s,.443-j*.041,.211,.022,.018,.019)\n+    }\n+    for(let j=0;j<4;j++)bulb(armor,gold,s*(.173+j*.011),.246+j*.074,.113,.012,.013,.023)\n+    rod(armor,gold,[s*.218,.545,.162],[0,.423,.219],.016)\n+    rod(armor,leather,[s*.192,.598,.084],[s*.343,.329,-.063],.023)\n+    loft(armor,iron,[[-.232,.064,.216,0,s*.254],[.088,.053,.152,.005,s*.211]],7)\n+  }\n+  crest(armor,0,.349,.226,.097)\n+ }\n  bake(armor)\n  let head=group(chest,0,.71,.015)\n  loft(head,steel,[[.016,.144,.143],[.144,.149,.163,.008],[.244,.151,.169],[.313,.105,.134],[.352,.03,.041]],12)\n@@ -48,7 +63,17 @@\n  rod(head,gold,[0,.293,0],[0,.385,0],.044,.032)\n  loft(head,coat,[[-.298,.021,.039,.219],[-.22,.047,.086,.309],[-.098,.061,.08,.398],[0,.052,.079,.41],[.078,.017,.032,.417]],7,true)\n  }\n+ if(style==='rider')for(let k of [-1,1]){\n+   rod(head,gold,[k*.03,.311,.078],[k*.118,.267,.091],.022)\n+   for(let i=0;i<4;i++)rod(head,i===0?gold:iron,[k*.115,.21-i*.04,-.105],[k*.14,.171-i*.047,-.135],.037,.056)\n+   rod(head,gold,[k*.05,.209,.173],[k*.168,.232,.039],.011)\n+ }\n  bake(head)\n+ const plume=group(head)\n+ if(style==='rider'){\n+  for(let i=-1;i<2;i++)loft(plume,i?0x9a2015:0xdd3b17,[[-.586+.1*abs(i),.007,.018,.269,i*.078],[-.337,.036,.055,.387,i*.042],[-.135,.036,.091,.462,i*.035],[0,.03,.041,.439,i*.025]],7,true)\n+  bake(plume)\n+ }\n  let cloak=group(chest,0,.625,-.135)\n  const cloth=new T.BufferGeometry(),cols=[],idx=[],points=[]\n  const rows=[0,.119,.22,.33,.45,.59,.71,.82,.901,.929,.97,1],width=17\n@@ -140,15 +165,26 @@\n  }\n  function pose(t,speed,turn,horse,walk=null,f=null){\n   let k=sat(speed/14),foot=walk?1:0,move=sat(speed/2),swing=walk?.phase||0,duck=walk?.crouch||0\n-  chest.rotation.set(.066+k*(foot?.24:.37)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n+  let gait=horse?.flight,beat=gait?.phase||0\n+  plume.rotation.x=-.21*k+.062*sin(t*6+beat)\n+  plume.rotation.y=-turn*.28+.1*sin(t*7.4)\n+  chest.rotation.set(.066+k*(foot?.24:.293)+.056*k*sin(beat+.84)+.136*(gait?.thrust||0)+.017*sin(t*2.4)+duck*.49,turn*.11+foot*.11*cos(swing)*move,turn*.13)\n   const blade=f?swordPose(f,!walk):null,block=f?.block||0\n+  let pulse=f?.hurt||0,snap=f?.loose||0\n   chest.rotation.y+=blade?.twist||-block*.223\n+  chest.rotation.x-=.31*pulse\n+  chest.rotation.z+=.219*pulse*(f?.hurtDir||1)\n   chest.rotation.z+=blade?.lean||0\n   chest.rotation.x-=.241*block+(f?.stun>0?.229:0)+(blade?.w||0)*(.267-(blade?.q||0)*.317)\n   head.rotation.set(-k*.238-duck*.39,turn*.37+.051*sin(t*1.8),0)\n-  head.rotation.y-=chest.rotation.y*.67\n-  if(f?.bow){chest.rotation.y+=f.torso||0;chest.rotation.x=mix(chest.rotation.x,f.bowPitch||0,.86)}\n-  cloak.rotation.x=(foot?.27:.55)+k*.42\n+  head.rotation.y-=chest.rotation.y*.732;head.rotation.x+=.196*pulse+.184*(blade?.w||0)\n+  if(f?.bow){\n+   const brace=sat(f.draw*3+snap*2)\n+   chest.rotation.set(mix(chest.rotation.x,f.bowPitch*.72-.113*snap,brace),(f.torso||0)-.794*brace-snap*.19,-.114*brace,'YXZ')\n+   head.rotation.set(f.bowPitch*.31,.781*brace,.053)\n+  }\n+  cloak.rotation.x=(foot?.27:.56)+k*.376+.127*k*sin(beat-1.06)\n+  cloak.rotation.y=-chest.rotation.y*.47-turn*.326\n   for(let j=0;j<rows.length;j++)for(let i=0;i<width;i++){\n    let u=i/8-1,v=rows[j],bend=v*v\n    let wave=bend*(.076+k*.074)*sin(t*5.3+u*3.9-v*5)\n@@ -160,7 +196,7 @@\n   clothPos.needsUpdate=true;cloth.computeVertexNormals()\n   for(let l of limbs){\n    let {s,arm,fore,fist,boot,stir,calf,thigh,knee,belt}=l\n-   let a=[s*.162,.018,0],b=[s*.428,-.302,.296],d=[s*.465,-.777,.082]\n+   let a=[s*.162,.018,0],b=[s*.428,-.302+.011*k,.296+k*.061],d=[s*.465,-.777-(gait?.stand||0),.082-.11*k]\n    belt.visible=stir.visible=!foot\n    if(foot){\n     let lift=max(0,sin(swing)*s)*move,reach=cos(swing)*s*move*(.255+k*.298)\n@@ -177,7 +213,9 @@\n     hand=[s*.369,.11+k*.18,.136-wave*.225]\n    }\n    if(s<0&&blade){\n-    const goal=blade.h.clone().applyQuaternion(chest.quaternion.clone().invert())\n+    const goal=blade.h.clone()\n+    if(horse)goal.applyAxisAngle(V(0,1,0),root.rotation.y).applyQuaternion(root.quaternion.clone().invert())\n+    goal.applyQuaternion(chest.quaternion.clone().invert())\n     hand=V(...hand).lerp(goal,blade.w).toArray()\n     elbow=V(-.31,.536,0).lerp(V(...hand),.51).add(V(-.128,-.107,-.132)).toArray()\n    }\n@@ -186,11 +224,34 @@\n     elbow=V(...elbow).lerp(V(.422,.318,.177),block).toArray()\n    }\n    if(archer||f?.bow){\n-    let t=f.draw||0\n-    hand=s>0?[.26+.122*t,.295+.335*t,.35+.442*t]:[-.143,.321+.345*t,.31-.234*t]\n-    elbow=s>0?[.343,.375,.253]:[-.366,.353+t*.229,-.089-.203*t]\n-    bow.rotation.z=.69*(1-t)\n+    if(f?.bow&&style==='rider'){\n+     // Align both fists and nock on the very same world ray used at loose.\n+     const local=chest.getWorldQuaternion(new T.Quaternion()).invert()\n+     let dir=V(sin(f.aimYaw)*cos(f.aimPitch),-sin(f.aimPitch),cos(f.aimYaw)*cos(f.aimPitch)).applyQuaternion(local)\n+     let pull=sat(f.draw),snap=f.loose||0,up=sat(pull*3+snap*1.65)\n+     const nock=V(...f.ch.feet).add(V(0,(foot?1.49:2.333)+(f.lift||0),0))\n+     nock.addScaledVector(V(cos(f.aimYaw),0,-sin(f.aimYaw)),-.088)\n+     let n=chest.worldToLocal(nock),grip=n.clone().addScaledVector(dir,.783)\n+     const target=s>0?grip:n.clone().addScaledVector(dir,.525*(1-pull)-snap*.66)\n+     hand=V(s>0?.29:-.213,.238,.398).lerp(target,up).toArray()\n+     elbow=s>0?[.523,.38+.144*up,.175]:[-.48,.36+.303*up,-.389*up]\n+     bow.quaternion.copy(local).multiply(new T.Quaternion().setFromEuler(new T.Euler(f.aimPitch,f.aimYaw,.763*(1-up)+snap*.216,'YXZ')))\n+    }else{\n+     let t=f.draw||0\n+     hand=s>0?[.26+.122*t,.295+.335*t,.35+.442*t]:[-.143,.321+.345*t,.31-.234*t]\n+     elbow=s>0?[.343,.375,.253]:[-.366,.353+t*.229,-.089-.203*t]\n+     bow.rotation.z=.69*(1-t)\n+    }\n    }\n+   if(style==='rider'){\n+    // Two segment elbow with an outward pole keeps the arm from cutting through the breastplate.\n+    const shoulder=V(s*.3,.53,0),axis=V(...hand).sub(shoulder),distance=axis.length()\n+    axis.normalize()\n+    let mid=shoulder.clone().addScaledVector(axis,distance*.49)\n+    let pole=V(...elbow).sub(mid)\n+    pole.addScaledVector(axis,-axis.dot(pole)).normalize()\n+    elbow=mid.addScaledVector(pole,Math.sqrt(max(.001,.355**2-distance*distance*.25))).toArray()\n+   }\n    aim(arm,[s*.3,.53,0],elbow);aim(fore,elbow,hand);fist.position.set(...hand)\n   }\n   if(bow){\n@@ -201,22 +262,24 @@\n     o.visible=on\n     if(on){\n      let start=V(0,i?.771:-.771,-.237).applyQuaternion(bow.quaternion).add(handle)\n-     aim(o,start.toArray(),f.draw>.12?tail:[handle.x,handle.y,handle.z-.213])\n+     aim(o,start.toArray(),f.draw>.12?tail:V(0,0,-.237).applyQuaternion(bow.quaternion).add(handle).toArray())\n     }\n    })\n    bow.userData.arrow.visible=on&&f.draw>.08\n-   if(bow.userData.arrow.visible)aim(bow.userData.arrow,tail,[handle.x,handle.y,handle.z+.18])\n+   if(bow.userData.arrow.visible)aim(bow.userData.arrow,tail,V(0,0,.29).applyQuaternion(bow.quaternion).add(handle).toArray())\n   }\n   shield.rotation.y=mix(-.51,-1.342,block);shield.position.x=mix(foot?.107:.314,.028,block);shield.position.z=mix(-.061,.106,block)\n   sword.rotation.set(foot?1.79:1.15+.12*k,-.51,-.113)\n   if(blade){\n-   let v=blade.v.clone().applyQuaternion(chest.quaternion.clone().invert())\n+   let v=blade.v.clone()\n+   if(horse)v.applyAxisAngle(V(0,1,0),root.rotation.y).applyQuaternion(root.quaternion.clone().invert())\n+   v.applyQuaternion(chest.quaternion.clone().invert())\n    let goal=new T.Quaternion().setFromUnitVectors(V(0,1,0),v)\n    sword.quaternion.slerp(goal,blade.w)\n   }else sword.rotateY(.8)\n-  sword.children[0].material.emissive.setScalar(blade?.live?.45:.084)\n+  sword.children[0].material.emissive.setScalar(blade?.live?.66:blade?.p>.92?.17+sat(f.act.charge*2)*.43:.084)\n   if(foe&&blade&&blade.p>.61&&!blade.live&&blade.q===0)sword.children[0].material.emissive.setRGB(.84,.225,.071)\n   horse?.rein(f?.bow||block>.4?null:limbs[1].fist.getWorldPosition(V()),t)\n  }\n- return {root,pose,sword,shield,promote}\n+ return {root,pose,sword,shield,promote,head,chest,limbs,bow}\n }\n",
+          "hash": "b3a73d11377594dd047b7dad4350619b10fcf32c015c7a82cc8a1c72d8d9b2eb"
+        }
+      ]
+    },
+    {
+      "ms": 6281478,
+      "command": "exec",
+      "detail": "cd src/act/feng; cat >/tmp/ride14.cjs <<'EOF'\nrequire('/tmp/edit.cjs')\nedit('ride.js',[\"   if(i.pressed.has('KeyR'))barn.recall()\".trim(),`if(i.pressed.has('KeyR')){\n   if(!ride.mounted)barn.recall()\n   else if(!fort.counter.end)ride.profile=((ride.profile||0)+1)%3\n  }\n  if(!ride.mounted||i.look[0]||i.look[1]||i.lockHeld||i.down.roll||i.guard||cmd.active||fort.mode!=='idle'||battle.war.state==='lost')ride.profile=0`],\n['let {bob,pitch}=horse.pose','let {bob,pitch,roll,stand,phase}=horse.pose'],['hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob','hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob+stand'],['hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008','hero.root.rotation.set(pitch*.52,ch.yaw,roll*.83'],[\"  if(battle.player.bow&&battle.war.state!=='lost'){\",`  battle.player.lift=ride.mounted?bob+stand:0\n  if(battle.player.bow&&battle.war.state!=='lost'){\n   battle.player.aimYaw=cam.yaw;battle.player.aimPitch=cam.pitch`],['  fort.counter.view();cmd.view()',`  if(ride.profile){\n    let side=ride.profile===1?1:-1,lead=1.03*v/15+.223,center=V(x,y+1.589,z)\n    const arm=V(-cos(dir)*side,.112,sin(dir)*side).normalize()\n    const span=6.39+v*.087\n    const stop=phys.sweepBall(center.toArray(),arm.toArray(),span,.143,ch.collider,true)\n    if(stop>2.31){\n     camera.position.copy(center).addScaledVector(arm,stop)\n     camera.lookAt(center.add(V(sin(dir)*lead,0,cos(dir)*lead)))\n     camera.fov=43;camera.updateProjectionMatrix()\n     horse.root.visible=hero.root.visible=true\n    }\n  }\n  hud.classList.toggle('profileRide',!!ride.profile)\n  fort.counter.view();cmd.view()`],[\"  if(!ride.mounted){\\n    $('mode')\",`  $('gait').dataset.side=ride.mounted?(ride.profile===2?'R　追尾视角':ride.profile?'R　换侧':'R　侧骑视角'):''\n  if(!ride.mounted){\n    $('mode')`])\nedit('bows.js',['  const arch={'.trim(),'const arch={'],[' function read(i,dt){',` function origin(){\n  return V(...ch.feet).add(V(-cos(cam.yaw)*.088,(ride.mounted?2.333:1.49)+(player.lift||0),sin(cam.yaw)*.088))\n }\n function read(i,dt){`],['const start=V(...ch.feet).add(V(0,ride.mounted?2.333:1.49,0))','const start=origin()'],['arrow(start,v,18+25*player.draw)','arrow(start,v,18+25*player.draw);player.loose=.56+player.draw*.44;sound(\"string\",.7)'],['  let p=V(...ch.feet);p.y+=ride.mounted?2.333:1.49','  let p=origin()'],['camera.fov=arch.focus?33:51','camera.fov=(arch.focus?33:51)-2.27*player.draw+1.61*(player.loose||0)'])\nedit('sounds.js',[\"  if(id==='gear')\", \"  if(id==='string'){hit(409,83,.196,.133);hit(3175,584,.159,.26,true);hit(169,109,.246,.152)}\\n  if(id==='gear')\"])\nedit('spar.js',['  player.stun=max(0,player.stun-h);', '  player.loose=max(0,(player.loose||0)-h*3.6);player.hurt=max(0,(player.hurt||0)-h*3.57)\\n  player.stun=max(0,player.stun-h);'],[\"  let label=a?(a.side===1?'左':'右')+(a.age<=a.wind?' · 蓄势':a.age<a.wind+a.cut?' · 挥斩':' · 收势')\",`  let label=a?(a.side===1?'左':'右')+(a.age<=a.wind?a.charge>.3?' · 劲满':' · 蓄势':a.age<a.wind+a.cut?' · 挥斩':' · 收势')`],['  skill.textContent=label',`  skill.textContent=label\n  skill.style.setProperty('--charge',(a?sat((a.age+a.charge)/(a.wind+.3))*100:0)+'%')\n  if(player.hurt>.34)flash.style.opacity=.56*player.hurt`])\nedit('skirmish.js',['  war.inv=.619;','  deck.player.hurt=1;deck.player.hurtDir=sin(dir(ch.feet,e.ch.feet)-ch.yaw)>0?1:-1\\n  war.inv=.619;'])\nedit('camp.js',['F 上下马，R 召马','F 上下马，骑乘时 R 侧看/换侧/追尾，步行时 R 召马'])\nEOF\nnode /tmp/ride14.cjs\ncat >> riding.css <<'EOF'\n#gait:after{content:attr(data-side);position:absolute;left:0;top:calc(100% + 6px);white-space:nowrap;font-size:11px;color:#ffe8ab}\n.profileRide :is(#compass,.bowSight,.foeTag,.seller,.rally){display:none!important}\n.skill:not(:empty):after{display:block;content:'';width:var(--charge);height:2px;background:#ffd878;box-shadow:0 0 6px orange}\nEOF\ncd /work;node /kit/build.mjs; grep -n 'origin\\|let p=' src/act/feng/bows.js",
+      "number": 44,
+      "by": "Codex"
+    },
+    {
+      "ms": 6281986,
+      "command": "exit",
+      "detail": "play.html ready 15970272 bytes\n36: function origin(){\n50:    const start=origin()\n62:  let p=origin()\n77:      let p=V(...e.ch.feet);p.y+=1.563\n",
+      "number": 44,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6282096,
+      "command": "diff",
+      "detail": "修改 src/act/feng/bows.js，修改 src/act/feng/camp.js，修改 src/act/feng/ride.js，修改 src/act/feng/riding.css，修改 src/act/feng/skirmish.js，修改 src/act/feng/sounds.js，修改 src/act/feng/spar.js",
+      "number": 44,
+      "changed": [
+        {
+          "file": "src/act/feng/bows.js",
+          "op": "修改",
+          "patch": "@@ -33,6 +33,9 @@\n   arrows.push({o,v:dir.multiplyScalar(speed),bad,who,life:4.16,tail})\n   sound('swish',.72)\n  }\n+ function origin(){\n+  return V(...ch.feet).add(V(-cos(cam.yaw)*.088,(ride.mounted?2.333:1.49)+(player.lift||0),sin(cam.yaw)*.088))\n+ }\n  function read(i,dt){\n   if(i.pressed.has('KeyU')&&war.state!=='lost')toggle()\n   if(!player.bow)return\n@@ -44,9 +47,9 @@\n   if(arch.charging){\n    player.draw=min(1,player.draw+dt*1.24)\n    if(!i.attack&&!i.attackPressed){\n-    const start=V(...ch.feet).add(V(0,ride.mounted?2.333:1.49,0))\n+    const start=origin()\n     let v=V(sin(cam.yaw)*cos(cam.pitch),-sin(cam.pitch),cos(cam.yaw)*cos(cam.pitch))\n-    arrow(start,v,18+25*player.draw)\n+    arrow(start,v,18+25*player.draw);player.loose=.56+player.draw*.44;sound(\"string\",.7)\n     w.arrows--;war.save();arch.fired++;arch.charging=false;arch.cd=.401;player.draw=0\n    }\n   }\n@@ -56,13 +59,13 @@\n  }\n  function aimCam(dt){\n   if(!player.bow)return\n-  let p=V(...ch.feet);p.y+=ride.mounted?2.333:1.49\n+  let p=origin()\n   let a=cam.yaw,v=V(sin(a)*cos(cam.pitch),-sin(cam.pitch),cos(a)*cos(cam.pitch))\n   let offset=v.clone().multiplyScalar(arch.focus?-2.65:-6.18).add(V(cos(a)*1.38,1.11,-sin(a)*1.38))\n   let stop=phys.sweepBall(p.toArray(),offset.clone().normalize().toArray(),offset.length(),.223,ch.collider)\n   camera.position.copy(p).addScaledVector(offset,min(1,(stop-.1)/offset.length()))\n   camera.lookAt(p.clone().addScaledVector(v,17))\n-  camera.fov=arch.focus?33:51;camera.updateProjectionMatrix()\n+  camera.fov=(arch.focus?33:51)-2.27*player.draw+1.61*(player.loose||0);camera.updateProjectionMatrix()\n   let target=p.clone().addScaledVector(v,10);target.y-=4.91*(10/(18+25*(player.draw||1)))**2;camera.updateMatrixWorld();target.project(camera)\n   aim.style.left=(target.x+1)*50+'%';aim.style.top=(1-target.y)*50+'%'\n  }\n",
+          "hash": "4a74189ebafdfba20303ea5728ed9d8fd4b5f4119b04470a38334eeda74566f3"
+        },
+        {
+          "file": "src/act/feng/camp.js",
+          "op": "修改",
+          "patch": "@@ -44,7 +44,7 @@\n  }\n  const options=[\n  ['驭马与探路','W 前进，A / D 转向，S 勒停，Z 缓行，Shift 疾驰。鼠标拖动环视，滚轮缩放；Q / E 也能转镜头。'],\n- ['下马与招募','F 上下马，R 召马，空格跃栏。右靶旁 1 招赤盾、2 招林弓；过栏粮摊 3 买粮、5 补箭，两处按 4 医治。'],\n+ ['下马与招募','F 上下马，骑乘时 R 侧看/换侧/追尾，步行时 R 召马，空格跃栏。右靶旁 1 招赤盾、2 招林弓；过栏粮摊 3 买粮、5 补箭，两处按 4 医治。'],\n  ['剑盾与骑射','H 左斩、J 或左键右斩，蓄势后松手，K 或右键盾挡。U 换弓，按住 J 拉弦，K 聚焦，鼠标或 Q/E、I/O 瞄准。'],\n  ['临阵与号令','B 迎战，停马再按 B 转向敌人。Tab 指挥，1 / 2 / 3 选盾、弓、全队，X 变阵，点地面坚守，C 冲锋，V 跟随。战败 T 起身。'],\n  ['经商与远征','据点 G 买卖和换装。M 开地图，点击目的地或 1～5 选城、6/7 选敌，空格行军。P 保存位置，战斗需结束后保存。'],\n",
+          "hash": "cf95ffcfc04e2a427823c165c4e5ffbfe23ab989fd715afa8c805da030c99820"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -73,6 +73,7 @@\n   let nearby=!ride.mounted&&barn.canRide(),act=ride.mounted?'下马':nearby?'上马':'唤马'\n   input.showAct(act)\n   $('place').textContent=hypot(x-10,z-33)<22?'风车驿':hypot(x-48,z-105)<26?'烬石堡':'赤鬃谷'\n+  $('gait').dataset.side=ride.mounted?(ride.profile===2?'R　追尾视角':ride.profile?'R　换侧':'R　侧骑视角'):''\n   if(!ride.mounted){\n     $('mode').textContent=ch.crouch?'潜 行':ch.anim.speed>6?'奔 跑':'步 行'\n     $('meter').textContent='战马  '+Math.round(barn.dist())+' 米'\n@@ -132,7 +133,11 @@\n   fort.read(i)\n   battle.read(i,dt)\n   if(i.talkPressed&&battle.war.state!=='lost'){ barn.interact();if(!ride.mounted&&cam.pitch<.152)cam.pitch=.152}\n-  if(i.pressed.has('KeyR'))barn.recall()\n+  if(i.pressed.has('KeyR')){\n+   if(!ride.mounted)barn.recall()\n+   else if(!fort.counter.end)ride.profile=((ride.profile||0)+1)%3\n+  }\n+  if(!ride.mounted||i.look[0]||i.look[1]||i.lockHeld||i.down.roll||i.guard||cmd.active||fort.mode!=='idle'||battle.war.state==='lost')ride.profile=0\n   if(i.jumpPressed)jumpQ=.17\n   bank+=max(0,dt*(slowed?.235:1)-battle.freeze)\n   battle.freeze=max(0,battle.freeze-dt)\n@@ -159,7 +164,7 @@\n   horse.root.position.set(hx,hy,hz);horse.root.rotation.y=dir\n   let slope=(H(hx+.7*sin(dir),hz+.7*cos(dir))-H(hx-.7*sin(dir),hz-.7*cos(dir)))/1.4\n   let jump=sat((hy-H(hx,hz)-.06)*3)\n-  let {bob,pitch}=horse.pose(dt,time,ride.mounted?v:ride.hv,ride.turn,jump,slope)\n+  let {bob,pitch,roll,stand,phase}=horse.pose(dt,time,ride.mounted?v:ride.hv,ride.turn,jump,slope)\n   const tr=ride.transfer\n   let seated=ride.mounted\n   if(tr){\n@@ -170,12 +175,14 @@\n    hero.root.position.y+=1.699-.791*q+.34*sin(u*PI)\n    hero.root.rotation.set(.246*sin(u*PI),tr.yaw,.19*sin(u*PI),'YXZ')\n   }else if(ride.mounted){\n-   hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob\n-   hero.root.rotation.set(pitch*.71,ch.yaw,ride.turn*v*.008,'YXZ')\n+   hero.root.position.copy(horse.root.position);hero.root.position.y+=1.699+bob+stand\n+   hero.root.rotation.set(pitch*.52,ch.yaw,roll*.83,'YXZ')\n   }else{\n    hero.root.position.set(x,y+ride.walk.h,z);hero.root.rotation.set(0,ch.yaw,0,'YXZ')\n   }\n+  battle.player.lift=ride.mounted?bob+stand:0\n   if(battle.player.bow&&battle.war.state!=='lost'){\n+   battle.player.aimYaw=cam.yaw;battle.player.aimPitch=cam.pitch\n    if(!seated)hero.root.rotation.y=cam.yaw\n    battle.player.torso=seated?Math.atan2(sin(cam.yaw-ch.yaw),cos(cam.yaw-ch.yaw)):0\n    battle.player.bowPitch=clamp(cam.pitch,-.28,.46)\n@@ -197,6 +204,19 @@\n    o.material.opacity=max(0,o.life*.62);o.position.y+=dt*.42;o.position.x+=dt*o.u\n   }\n   battle.arch.aimCam(dt)\n+  if(ride.profile){\n+    let side=ride.profile===1?1:-1,lead=1.03*v/15+.223,center=V(x,y+1.589,z)\n+    const arm=V(-cos(dir)*side,.112,sin(dir)*side).normalize()\n+    const span=6.39+v*.087\n+    const stop=phys.sweepBall(center.toArray(),arm.toArray(),span,.143,ch.collider,true)\n+    if(stop>2.31){\n+     camera.position.copy(center).addScaledVector(arm,stop)\n+     camera.lookAt(center.add(V(sin(dir)*lead,0,cos(dir)*lead)))\n+     camera.fov=43;camera.updateProjectionMatrix()\n+     horse.root.visible=hero.root.visible=true\n+    }\n+  }\n+  hud.classList.toggle('profileRide',!!ride.profile)\n   fort.counter.view();cmd.view()\n   if(slowed)horse.root.visible=true\n   sun.position.set(x+22,y+26,z-24);sun.target.position.set(x,y,z)\n",
+          "hash": "666267f9edc44f4d415688a17be94923e03cd5d01afacd352178997d688bca43"
+        },
+        {
+          "file": "src/act/feng/riding.css",
+          "op": "修改",
+          "patch": "@@ -92,3 +92,6 @@\n #tent .legionSheet button{padding:13px 24px;margin:6px}\n #tent .legionSheet p{margin:12px}\n @media(max-width:800px){.army .corps{bottom:17%;font-size:11px}.corps span{padding:3px 7px}.corps small{font-size:10px}.army .strength{top:14%}.army .rally{font-size:11px}}\n+#gait:after{content:attr(data-side);position:absolute;left:0;top:calc(100% + 6px);white-space:nowrap;font-size:11px;color:#ffe8ab}\n+.profileRide :is(#compass,.bowSight,.foeTag,.seller,.rally){display:none!important}\n+.skill:not(:empty):after{display:block;content:'';width:var(--charge);height:2px;background:#ffd878;box-shadow:0 0 6px orange}\n",
+          "hash": "759542774863341b21aa373f18c58ff4865eb8a092fa686f154627c4b5e14be4"
+        },
+        {
+          "file": "src/act/feng/skirmish.js",
+          "op": "修改",
+          "patch": "@@ -61,6 +61,7 @@\n  }\n  function hit(e){\n   if(war.inv>0||war.state!=='fight')return\n+  deck.player.hurt=1;deck.player.hurtDir=sin(dir(ch.feet,e.ch.feet)-ch.yaw)>0?1:-1\n   war.inv=.619;war.hp=max(0,war.hp-Math.round((e.idx===0?22:16)*(war.kit?.coat?.65:1)))\n   if(!war.hp)finish(false)\n  }\n",
+          "hash": "fe89fe420dfc12b1db719cec20bc84d1fe970a485a87c434e0cb234308c693e3"
+        },
+        {
+          "file": "src/act/feng/sounds.js",
+          "op": "修改",
+          "patch": "@@ -37,6 +37,7 @@\n    hit(147,37,.32,.47);hit(981,114,.32,.74,true);hit(3041,700,.128,.34,true)\n   }\n   if(id==='whistle'){hit(991,1521,.28,.083);hit(1547,1263,.5,.06,false,.138)}\n+  if(id==='string'){hit(409,83,.196,.133);hit(3175,584,.159,.26,true);hit(169,109,.246,.152)}\n   if(id==='gear'){hit(2780,1890,.32,.071,true);hit(101,74,.17,.127)}\n  }\n }\n",
+          "hash": "dfd173ceb6311cabb761983897df90eda32007a2cfd5a297a1e48f17be294e6e"
+        },
+        {
+          "file": "src/act/feng/spar.js",
+          "op": "修改",
+          "patch": "@@ -123,6 +123,7 @@\n  }\n  function playerStep(i){\n   let a=player.act\n+  player.loose=max(0,(player.loose||0)-h*3.6);player.hurt=max(0,(player.hurt||0)-h*3.57)\n   player.stun=max(0,player.stun-h);player.parry-=h\n   player.block=damp(player.block,i.guard&&!a&&player.stun<=0?1:0,21,h)\n   advance(player,h,a?.fromLeft?i.leftCut:i.attack,sound)\n@@ -302,8 +303,10 @@\n   }\n   if(war.state==='won'||war.state==='lost')notice.style.opacity=0\n   let a=player.act\n-  let label=a?(a.side===1?'左':'右')+(a.age<=a.wind?' · 蓄势':a.age<a.wind+a.cut?' · 挥斩':' · 收势'):player.block>.32?'举 盾':''\n+  let label=a?(a.side===1?'左':'右')+(a.age<=a.wind?a.charge>.3?' · 劲满':' · 蓄势':a.age<a.wind+a.cut?' · 挥斩':' · 收势'):player.block>.32?'举 盾':''\n   skill.textContent=label\n+  skill.style.setProperty('--charge',(a?sat((a.age+a.charge)/(a.wind+.3))*100:0)+'%')\n+  if(player.hurt>.34)flash.style.opacity=.56*player.hurt\n   let z=ch.feet[2]\n   let message='H 左斩　J 右斩　K 格挡'\n   if(war.state==='fight')message='H 左斩　J 右斩　K 格挡　Shift 冲撞'\n",
+          "hash": "d0989ed78d4ec34484936f1ef7397ddbf962202c0006f2ef9039b45eb20e0880"
+        }
+      ]
+    },
+    {
+      "ms": 6387475,
+      "command": "feedback",
+      "detail": "再给你一组我独立跑过的可重复输入，留给 V16。V13 公网新局，V 入场，1 X，3 C，主角站在阵线后不动，第 4.5 秒下 V 召回、第 9 秒下 C 再冲。第 4.5 秒我方 7 骑已剩 2，撤回到第 9 秒只带回来 1 骑，再冲到第 14 秒全倒。对照看第一次交错时双方的速度、回旋空间，和玩家有没有二次投入的机会即可。",
+      "watching": "V13 · 赤原会战",
+      "key": "note-14"
+    },
+    {
+      "ms": 6395273,
+      "command": "exec",
+      "detail": "cat >/tmp/r14.js <<'EOF'\nawait tap('KeyR');await shot('ride14')\nawait dn('KeyJ');await tick(46);await shot('brace14')\nawait up('KeyJ');await tick(4);await shot('cut14');await tick(44)\nawait tap('KeyU')\nawait dn('KeyJ');await tick(49);await shot('aim14');await up('KeyJ')\nawait tick(42);await shot('hit14')\nawait tap('KeyU');await dn('KeyW');await dn('ShiftLeft');await tick(67);await shot('go14')\nawait tap('Space');await tick(31);await shot('jump14')\nawait tick(24);await shot('run14')\nawait up('KeyW');await up('ShiftLeft')\nconsole.log(await ev(()=>{let {battle:b,view,ride}=__act;return [ride.speed,b.arch.fired,b.arch.hits,b.spar,view.horse.flight]}))\nEOF\ntimeout 27 node /tmp/run.mjs r14",
+      "number": 45,
+      "by": "Codex"
+    },
+    {
+      "ms": 6406368,
+      "command": "exit",
+      "detail": "[\n  14.100000000000001,\n  1,\n  1,\n  {\n    hp: 5,\n    max: 5,\n    shields: 0,\n    wins: 0,\n    hits: 1,\n    charges: 0,\n    misses: 1,\n    blocks: 0,\n    cutL: 0,\n    cutR: 0\n  },\n  {\n    bob: 0.0025191388281353387,\n    pitch: 0.1635711041844238,\n    roll: 0.023745014655210957,\n    phase: 31.840823885377986,\n    stand: 0.02137052002374136,\n    thrust: -0.38126249951716135\n  }\n]\n",
+      "number": 45,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6406453,
+      "command": "feedback/sent",
+      "detail": "补充已交给本轮作者",
+      "keys": [
+        "note-14"
+      ]
+    },
+    {
+      "ms": 6406510,
+      "command": "view",
+      "detail": "/tmp/ride14.jpg",
+      "screen": "look-64.jpg"
+    },
+    {
+      "ms": 6406570,
+      "command": "view",
+      "detail": "/tmp/brace14.jpg",
+      "screen": "look-65.jpg"
+    },
+    {
+      "ms": 6406628,
+      "command": "view",
+      "detail": "/tmp/aim14.jpg",
+      "screen": "look-66.jpg"
+    },
+    {
+      "ms": 6406687,
+      "command": "view",
+      "detail": "/tmp/run14.jpg",
+      "screen": "look-67.jpg"
+    },
+    {
+      "ms": 6419205,
+      "command": "message",
+      "detail": "记下这组可重复输入了。V16 会让主角原地不动，按 4.5 秒召回、9 秒再冲，记录 4.5、9、14 秒的人数与位置。V14 的侧视实测里，拉弓后箭已能命中右靶；我还会核对剑尖轨迹，避免画面劈到、判定却落空。"
+    },
+    {
+      "ms": 6419323,
+      "command": "view",
+      "detail": "/tmp/cut14.jpg",
+      "screen": "look-68.jpg"
+    },
+    {
+      "ms": 6419383,
+      "command": "view",
+      "detail": "/tmp/go14.jpg",
+      "screen": "look-69.jpg"
+    },
+    {
+      "ms": 6419439,
+      "command": "view",
+      "detail": "/tmp/jump14.jpg",
+      "screen": "look-70.jpg"
+    },
+    {
+      "ms": 6433883,
+      "command": "exec",
+      "detail": "cd src/act/feng; node -r /tmp/edit.cjs <<'EOF'\nedit('ride.js',[' function frame(ms){',` function stride(){\n   const mount=ride.mounted?ch:ride.mount,[x,y,z]=mount.feet,a=mount.yaw\n   horse.root.position.set(x,y,z);horse.root.rotation.y=a\n   let slope=clamp((H(x+.7*sin(a),z+.7*cos(a))-H(x-.7*sin(a),z-.7*cos(a)))/1.4,-.53,.53)\n   let jump=sat((y-H(x,z)-.06)*3)\n   const {bob,stand}=horse.pose(DT,time,ride.mounted?ride.speed:ride.hv,ride.turn,jump,slope)\n   battle.player.lift=ride.mounted?bob+stand:0\n }\n function frame(ms){`],['while(bank>=DT){step(i);battle.step(i);','while(bank>=DT){step(i);stride();battle.step(i);'],['  let slope=(H(hx+.7*sin(dir),hz+.7*cos(dir))-H(hx-.7*sin(dir),hz-.7*cos(dir)))/1.4\\n  let jump=sat((hy-H(hx,hz)-.06)*3)\\n  let {bob,pitch,roll,stand,phase}=horse.pose(dt,time,ride.mounted?v:ride.hv,ride.turn,jump,slope)','  let {bob,pitch,roll,stand}=horse.flight'],['camera.fov=43','camera.fov=46'])\nedit('courser.js',['-.063*surge+jump*.116','-.063*surge-jump*.089'])\nEOF\ncd /work; cat >/tmp/blade.js <<'EOF'\nawait ev(()=>__act.map.moveTo(0,8.28,0))\nawait tap('KeyR');await dn('KeyJ');await tick(51)\nawait up('KeyJ')\nconsole.log(await ev(()=>new Promise(r=>{\nlet out=[]\nfunction scan(){\n const {view:{hero},battle:b}=__act,a=b.player.act\n if(!a)return r([out,b.spar])\n if(a.last){\n let point=hero.sword.localToWorld(a.last.end.clone().set(0,1.239,0))\n out.push([a.age.toFixed(3),point.distanceTo(a.last.end)])\n }\n requestAnimationFrame(scan)\n}\nscan()\n})))\nawait shot('blade14')\nEOF\ntimeout 16 node /tmp/run.mjs blade",
+      "number": 46,
+      "by": "Codex"
+    },
+    {
+      "ms": 6440573,
+      "command": "exit",
+      "detail": "[\n  [\n    [ '0.437', 9.930136612989092e-16 ],\n    [ '0.487', 8.881784197001252e-16 ],\n    [ '0.487', 8.881784197001252e-16 ],\n    [ '0.570', 8.881784197001252e-16 ]\n  ],\n  {\n    hp: 5,\n    max: 5,\n    shields: 0,\n    wins: 0,\n    hits: 1,\n    charges: 0,\n    misses: 0,\n    blocks: 0,\n    cutL: 0,\n    cutR: 1\n  }\n]\n",
+      "number": 46,
+      "code": 0,
+      "by": "Codex"
+    },
+    {
+      "ms": 6440665,
+      "command": "diff",
+      "detail": "修改 src/act/feng/courser.js，修改 src/act/feng/ride.js",
+      "number": 46,
+      "changed": [
+        {
+          "file": "src/act/feng/courser.js",
+          "op": "修改",
+          "patch": "@@ -128,7 +128,7 @@\n   let a=phase*tau\n   const land=sin(a-.52),compress=max(0,-land)**2\n   let bob=.011*sin(t*2)+k*mix((.013+.037*trot)*sin(a*2-.64),.082*land-.045*compress,fast)+jump*.042\n-  let pitch=-lean+.022*sin(a)*k+.085*fast*cos(a-.5)-.063*surge+jump*.116\n+  let pitch=-lean+.022*sin(a)*k+.085*fast*cos(a-.5)-.063*surge-jump*.089\n   let roll=.024*k*sin(a+1)+.154*turn*run\n   body.rotation.set(pitch,turn*run*.046,roll,'YXZ')\n   body.position.copy(V(0,1.28,0).applyQuaternion(body.quaternion)).multiplyScalar(-1).add(V(0,1.28+bob,0))\n",
+          "hash": "e608ca89e0800d803fa5310a5707d189f6254334bedf60f5476b67d0af388553"
+        },
+        {
+          "file": "src/act/feng/ride.js",
+          "op": "修改",
+          "patch": "@@ -118,6 +118,14 @@\n   if(v>1&&hypot(ch.feet[0]-before[0],ch.feet[2]-before[2])<v*DT*.28)v=0\n   ride.speed=v\n  }\n+ function stride(){\n+   const mount=ride.mounted?ch:ride.mount,[x,y,z]=mount.feet,a=mount.yaw\n+   horse.root.position.set(x,y,z);horse.root.rotation.y=a\n+   let slope=clamp((H(x+.7*sin(a),z+.7*cos(a))-H(x-.7*sin(a),z-.7*cos(a)))/1.4,-.53,.53)\n+   let jump=sat((y-H(x,z)-.06)*3)\n+   const {bob,stand}=horse.pose(DT,time,ride.mounted?ride.speed:ride.hv,ride.turn,jump,slope)\n+   battle.player.lift=ride.mounted?bob+stand:0\n+ }\n  function frame(ms){\n   const dt=min(.15,max(.001,(ms-prev)*.001));prev=ms\n   let i=input.read(dt)\n@@ -141,7 +149,7 @@\n   if(i.jumpPressed)jumpQ=.17\n   bank+=max(0,dt*(slowed?.235:1)-battle.freeze)\n   battle.freeze=max(0,battle.freeze-dt)\n-  while(bank>=DT){step(i);battle.step(i);fort.tick();bank-=DT;if(battle.freeze>0){bank=0;break}}\n+  while(bank>=DT){step(i);stride();battle.step(i);fort.tick();bank-=DT;if(battle.freeze>0){bank=0;break}}\n   let [x,y,z]=ch.feet,v=ride.speed\n   let turnKey=(i.lockHeld?1:0)-(i.down.roll?1:0)\n   i.look[0]+=turnKey*dt*2.26\n@@ -162,9 +170,7 @@\n   camera.fov=damp(camera.fov,(corps.active?57:48)+v*.43,4,dt);camera.updateProjectionMatrix()\n   let mount=ride.mounted?ch:ride.mount,[hx,hy,hz]=mount.feet,dir=mount.yaw\n   horse.root.position.set(hx,hy,hz);horse.root.rotation.y=dir\n-  let slope=(H(hx+.7*sin(dir),hz+.7*cos(dir))-H(hx-.7*sin(dir),hz-.7*cos(dir)))/1.4\n-  let jump=sat((hy-H(hx,hz)-.06)*3)\n-  let {bob,pitch,roll,stand,phase}=horse.pose(dt,time,ride.mounted?v:ride.hv,ride.turn,jump,slope)\n+  let {bob,pitch,roll,stand}=horse.flight\n   const tr=ride.transfer\n   let seated=ride.mounted\n   if(tr){\n@@ -212,7 +218,7 @@\n     if(stop>2.31){\n      camera.position.copy(center).addScaledVector(arm,stop)\n      camera.lookAt(center.add(V(sin(dir)*lead,0,cos(dir)*lead)))\n-     camera.fov=43;camera.updateProjectionMatrix()\n+     camera.fov=46;camera.updateProjectionMatrix()\n      horse.root.visible=hero.root.visible=true\n     }\n   }\n",
+          "hash": "d47747edab98deab39d9f0142242e5e73d22e3641925f42a22f1c3ceb290e86a"
+        }
+      ]
+    },
+    {
+      "ms": 6447230,
+      "command": "view",
+      "detail": "/tmp/blade14.jpg",
+      "screen": "look-71.jpg"
+    },
+    {
+      "ms": 6458297,
+      "command": "exec",
+      "detail": "workbox_preview\nconst f=frame();await f.waitForFunction(()=>window.__act?.steps>0)\nawait page.keyboard.press('KeyR');await f.waitForFunction(()=>__act.ride.profile===1&&document.querySelector('.profileRide'))\nawait page.keyboard.down('KeyJ')\nawait f.waitForFunction(()=>__act.battle.player.act?.charge>.3)\nawait page.keyboard.up('KeyJ')\nawait f.waitForFunction(()=>!__act.battle.player.act)\nawait page.keyboard.down('KeyW')\nawait f.waitForFunction(()=>__act.ride.speed>3&&__act.view.horse.flight.stand>0)\nawait page.keyboard.up('KeyW')\nreturn true",
+      "number": 47,
+      "by": "Codex"
+    },
+    {
+      "ms": 6464984,
+      "command": "exit",
+      "detail": "阶段操作通过",
+      "number": 47,
+      "by": "Codex",
+      "code": 0
+    },
+    {
+      "ms": 6465112,
+      "command": "stage",
+      "detail": "骑马按 R 看侧面，再按换侧、第三次回追尾。Shift+W 疾驰，空格越栏；长按 J 或 H 蓄劲松手劈砍。U 换弓后按住 J 看拉弦、松手射靶，K 进瞄准。",
+      "step": 15,
+      "title": "V14 · 赤鬃踏风",
+      "number": 47,
+      "hash": "aff287063fc38973946d8e7835aa9b79e55806d8c8558c6457b56024b283e4e7",
+      "demo": [
+        {
+          "keys": [
+            "KeyR"
+          ],
+          "ms": 350
+        },
+        {
+          "keys": [
+            "KeyJ"
+          ],
+          "ms": 1100
+        },
+        {
+          "keys": [],
+          "ms": 950
+        },
+        {
+          "keys": [
+            "KeyU"
+          ],
+          "ms": 220
+        },
+        {
+          "keys": [
+            "KeyJ"
+          ],
+          "ms": 1200
+        },
+        {
+          "keys": [],
+          "ms": 750
+        },
+        {
+          "keys": [
+            "KeyU"
+          ],
+          "ms": 160
+        },
+        {
+          "keys": [
+            "KeyW",
+            "ShiftLeft"
+          ],
+          "ms": 1330
+        },
+        {
+          "keys": [
+            "KeyW",
+            "Space",
+            "ShiftLeft"
+          ],
+          "ms": 640
+        },
+        {
+          "keys": [
+            "KeyS"
+          ],
+          "ms": 1000
+        }
+      ],
+      "note": "R 切换两侧和追尾。实测举剑、挥砍、开弓、越栏，脚本命中右靶。Q 横看冲到木栏，U 后按 K 和 J，木人仍会挡住视线，已把位置和按键发回作者。",
+      "photos": [
+        {
+          "image": "stage-15-1.jpg",
+          "caption": "侧骑挥砍"
+        },
+        {
+          "image": "stage-15-2.jpg",
+          "caption": "拉弓"
+        },
+        {
+          "image": "stage-15-3.jpg",
+          "caption": "箭中右靶"
+        },
+        {
+          "image": "stage-15-4.jpg",
+          "caption": "疾驰"
+        },
+        {
+          "image": "stage-15-5.jpg",
+          "caption": "越栏"
+        },
+        {
+          "image": "stage-15-6.jpg",
+          "caption": "同路举剑"
+        },
+        {
+          "image": "stage-15-7.jpg",
+          "caption": "同路出手"
+        },
+        {
+          "image": "stage-15-8.jpg",
+          "caption": "贴靶遮挡"
+        }
+      ],
+      "cover": "stage-15.jpg"
     }
   ]
 }
