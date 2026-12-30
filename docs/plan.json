@@ -6857,7 +6857,7 @@
         "同等开局对比被动和主动防御，玩家选择有可见后果。",
         "实拍对照骑战动作、参战人数和城镇活动，留存可玩版本、真实操作与尚未解决的差距。"
       ],
-      "note": "12-30 从 V11 继续用工厂实际修改《烽原》。V11 双弩加固后可以不动获胜。V12 同样开局实测两局，城门耐久同为 8；放任双弩失守，左梯落石、调兵回守夺胜。新增追改分轮回放和指定镜头对照。继续做野战、骑战动作和聚落。",
+      "note": "12-30 从 V11 继续用工厂实际修改《烽原》。V12 同一布防，放任双弩失守，调兵守旗取胜。V13 实测新局 37 对 40，增募读档后 50 对 40。两次突击骑兵在约 7 秒内损失殆尽，已在同一任务里追改。继续看骑战动作、聚落和野战节奏。",
       "factory": {
         "layer": "创作流程",
         "gain": "可以拿旧作的实战问题回到同一个工程，回看修改前后的操作差异。",
@@ -7052,7 +7052,7 @@
   ],
   "fromSince": "SC",
   "entry": {
-    "now": "[直接玩《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1) · [逐版试玩、看截图和开发过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers)。V11 双弩加固后可以不动获胜。V12 同样开局实测两局，城门耐久同为 8；放任双弩失守，左梯落石、调兵回守夺胜。新增追改分轮回放和指定镜头对照。继续做野战、骑战动作和聚落。",
+    "now": "[直接玩《烽原》](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers&game=1) · [逐版试玩、看截图和开发过程](https://coolnextai.github.io/game-loop-factory/lab/live/?example=embers)。V12 同一布防，放任双弩失守，调兵守旗取胜。V13 实测新局 37 对 40，增募读档后 50 对 40。两次突击骑兵在约 7 秒内损失殆尽，已在同一任务里追改。继续看骑战动作、聚落和野战节奏。",
     "read": [
       {
         "path": "docs/00-主线.md",
